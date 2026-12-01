@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "898342478672",
+    "project_id": "quizio-15d8c",
+    "storage_bucket": "quizio-15d8c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:898342478672:android:dbd08781d9a054998d0255",
+        "android_client_info": {
+          "package_name": "com.example.quizio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUShXK8H21k0rRrqp5X7QWgwdU_jUBh_M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
