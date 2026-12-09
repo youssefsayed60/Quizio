@@ -12,7 +12,20 @@
           "package_name": "com.example.quizio"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "898342478672-3nice2uclqmcneai4j2irclfh4os1560.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.quizio",
+            "certificate_hash": "716ddb402651c3d9d6134f4da04902cc5ac55bcf"
+          }
+        },
+        {
+          "client_id": "898342478672-2mo6uqa09c7s4rjdmsb1jtj65ha7t2c6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDUShXK8H21k0rRrqp5X7QWgwdU_jUBh_M"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "898342478672-2mo6uqa09c7s4rjdmsb1jtj65ha7t2c6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "898342478672-u31a0f7ssc2j75purdumml7ajio8u8jt.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.quizio"
+              }
+            }
+          ]
         }
       }
     }
