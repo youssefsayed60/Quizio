@@ -10,13 +10,13 @@ class GeminiService {
   }
 
   Future<String> testGemini() async {
+    final response = await _model.generateContent([
+      Content.text(
+        'Generate 3 simple multiple-choice questions '
+            'about Flutter. Return the questions in English.',
+      ),
+    ]);
     try {
-      final response = await _model.generateContent([
-        Content.text(
-          'Generate 3 simple multiple-choice questions '
-              'about Flutter. Return the questions in English.',
-        ),
-      ]);
 
       return response.text ?? 'No response received';
     } catch (e) {

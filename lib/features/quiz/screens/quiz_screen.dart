@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/service/gemini_service.dart';
+import '../../../core/utils/Gemini/gemini_service.dart';
 import '../../../core/theme/app_colors.dart';
 
 class QuizScreen extends StatelessWidget {
