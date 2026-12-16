@@ -30,15 +30,18 @@ class AppTopBar extends StatelessWidget {
             height: 38.w,
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Colors.black,
               borderRadius: BorderRadius.circular(10.r),
               border: Border.all(
                 color: AppColors.primaryLight.withValues(alpha: 0.35),
               ),
             ),
-            child: Image.asset(
-              AppConstants.logoAsset,
-              fit: BoxFit.contain,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7.r),
+              child: Image.asset(
+                AppConstants.logoAsset,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           SizedBox(width: 10.w),
