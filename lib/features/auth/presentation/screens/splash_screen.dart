@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../home/screens/home_screen.dart';
 import '../../../quiz/screens/quiz_screen.dart';
 import 'onboarding_screen.dart';
 import 'auth_screen.dart';
@@ -80,7 +81,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       if (!hasCompletedOnboarding) {
         targetScreen = const OnboardingScreen();
       } else if (currentUser != null) {
-        targetScreen = const QuizScreen();
+        targetScreen = const HomeScreen();
       } else {
         targetScreen = const AuthScreen();
       }

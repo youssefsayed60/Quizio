@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quizio/features/home/screens/home_screen.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -96,13 +97,11 @@ class _AuthViewState extends State<AuthView> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
-        debugPrint('[UI] AuthState -> ${state.runtimeType}${state is AuthAuthenticated ? ' provider=${state.provider}' : ''}${state is AuthError ? ' msg=${state.message}' : ''}');
         if (state is AuthAuthenticated) {
           void goToApp() {
-            debugPrint('[UI] navigating to TestSuccessScreen');
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const TestSuccessScreen()),
+              MaterialPageRoute(builder: (context) => const HomeScreen()),
             );
           }
 
@@ -137,7 +136,7 @@ class _AuthViewState extends State<AuthView> {
             onVerified: () {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const TestSuccessScreen()),
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
               );
             },
           );
