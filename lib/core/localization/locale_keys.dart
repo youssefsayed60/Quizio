@@ -1,0 +1,168 @@
+abstract class LocaleKeys {
+  // Header
+  static const String homeSubtitle = 'home.subtitle';
+  static const String streakShort = 'home.streak_short';
+
+  // Greeting card
+  static const String greetingTitle = 'home.greeting_title';
+  static const String greetingSubtitle = 'home.greeting_subtitle';
+  static const String neuralSync = 'home.neural_sync';
+  static const String statusOptimal = 'home.status_optimal';
+
+  // Streak & XP card
+  static const String dayStreak = 'home.day_streak';
+  static const String hotBadge = 'home.hot_badge';
+  static const String nextMilestone = 'home.next_milestone';
+  static const String levelLabel = 'home.level_label';
+  static const String streakShieldActive = 'home.streak_shield_active';
+  static const String daysProgress = 'home.days_progress';
+  static const String dailyQuestBoostActive = 'home.daily_quest_boost_active';
+  static const String xpBonusCountdown = 'home.xp_bonus_countdown';
+
+  // Quick actions
+  static const String quickActions = 'home.quick_actions';
+  static const String aiPowered = 'home.ai_powered';
+  static const String actionUploadTitle = 'home.action_upload_title';
+  static const String actionUploadSubtitle = 'home.action_upload_subtitle';
+  static const String actionGenQuizTitle = 'home.action_gen_quiz_title';
+  static const String actionGenQuizSubtitle = 'home.action_gen_quiz_subtitle';
+  static const String actionArenaTitle = 'home.action_arena_title';
+  static const String actionArenaSubtitle = 'home.action_arena_subtitle';
+
+  // Daily missions
+  static const String dailyMissions = 'home.daily_missions';
+  static const String missionsDoneCount = 'home.missions_done_count';
+  static const String missionDoneXp = 'home.mission_done_xp';
+  static const String missionRewardXp = 'home.mission_reward_xp';
+  static const String missionXpOnly = 'home.mission_xp_only';
+  static const String missionFight = 'home.mission_fight';
+  static const String missionMinutesProgress = 'home.mission_minutes_progress';
+
+  // Study materials
+  static const String studyMaterials = 'home.study_materials';
+  static const String viewAllCount = 'home.view_all_count';
+  static const String masteryScore = 'home.mastery_score';
+  static const String quizzesReadyCount = 'home.quizzes_ready_count';
+  static const String materialPagesTag = 'home.material_pages_tag';
+  static const String materialSlidesTag = 'home.material_slides_tag';
+
+  // Recommended quizzes
+  static const String recommendedForYou = 'home.recommended_for_you';
+  static const String adaptiveDifficulty = 'home.adaptive_difficulty';
+  static const String minutesShort = 'home.minutes_short';
+  static const String questionsShort = 'home.questions_short';
+  static const String xpShort = 'home.xp_short';
+  static const String startQuiz = 'home.start_quiz';
+  static const String difficultyEasy = 'home.difficulty_easy';
+  static const String difficultyMedium = 'home.difficulty_medium';
+  static const String difficultyHard = 'home.difficulty_hard';
+
+  // Bottom navigation
+  static const String navHome = 'nav.home';
+  static const String navLibrary = 'nav.library';
+  static const String navArena = 'nav.arena';
+  static const String navRanks = 'nav.ranks';
+  static const String navProfile = 'nav.profile';
+
+  // Placeholder tabs & feedback
+  static const String comingSoon = 'common.coming_soon';
+  static const String retry = 'common.retry';
+  static const String loadError = 'common.load_error';
+  static const String notificationsTitle = 'home.notifications_title';
+  static const String noNewNotifications = 'home.no_new_notifications';
+  static const String changeLanguage = 'home.change_language';
+
+  // Seeded sample content keys
+  static const String rankScholar = 'home.sample.rank_scholar';
+  static const String mission1Title = 'home.sample.mission_1_title';
+  static const String mission2Title = 'home.sample.mission_2_title';
+  static const String mission3Title = 'home.sample.mission_3_title';
+  static const String material1Title = 'home.sample.material_1_title';
+  static const String material1Subtitle = 'home.sample.material_1_subtitle';
+  static const String material2Title = 'home.sample.material_2_title';
+  static const String material2Subtitle = 'home.sample.material_2_subtitle';
+  static const String quiz1Category = 'home.sample.quiz_1_category';
+  static const String quiz1Title = 'home.sample.quiz_1_title';
+  static const String quiz1Desc = 'home.sample.quiz_1_desc';
+  static const String quiz2Category = 'home.sample.quiz_2_category';
+  static const String quiz2Title = 'home.sample.quiz_2_title';
+  static const String quiz2Desc = 'home.sample.quiz_2_desc';
+
+  // Profile header & sections
+  static const String profileSubtitle = 'profile.subtitle';
+  static const String masteryAndRanking = 'profile.mastery_and_ranking';
+  static const String seasonTag = 'profile.season_tag';
+  static const String lvlShort = 'profile.lvl_short';
+  static const String totalXpEarned = 'profile.total_xp_earned';
+  static const String toNextLevelMaster = 'profile.to_next_level_master';
+  static const String streakFrozen = 'profile.streak_frozen';
+  static const String streakActive = 'profile.streak_active';
+  static const String daysUnit = 'profile.days_unit';
+  static const String consistentStreak = 'profile.consistent_streak';
+  static const String profileNextMilestone = 'profile.next_milestone';
+  static const String topPercent = 'profile.top_percent';
+  static const String rankInCohort = 'profile.rank_in_cohort';
+  static const String promotedDaysAgo = 'profile.promoted_days_ago';
+  static const String testsCount = 'profile.tests_count';
+  static const String avgAccuracy = 'profile.avg_accuracy';
+
+  // Achievements
+  static const String achievements = 'profile.achievements';
+  static const String unlockedCount = 'profile.unlocked_count';
+  static const String viewAll = 'profile.view_all';
+
+  // Recent battles
+  static const String recentBattles = 'profile.recent_battles';
+  static const String matchLogs = 'profile.match_logs';
+  static const String battleVs = 'profile.battle_vs';
+  static const String battleScoreLine = 'profile.battle_score_line';
+  static const String battleWinShort = 'profile.battle_win_short';
+  static const String battleLossShort = 'profile.battle_loss_short';
+  static const String eloDelta = 'profile.elo_delta';
+
+  // Preferences & systems
+  static const String preferencesAndSystems = 'profile.preferences_and_systems';
+  static const String aiStudyPersona = 'profile.ai_study_persona';
+  static const String aiStudyPersonaSubtitle =
+      'profile.ai_study_persona_subtitle';
+  static const String displayLanguage = 'profile.display_language';
+  static const String displayLanguageSubtitle =
+      'profile.display_language_subtitle';
+  static const String themeMode = 'profile.theme_mode';
+  static const String themeModeDarkSubtitle =
+      'profile.theme_mode_dark_subtitle';
+  static const String themeModeLightSubtitle =
+      'profile.theme_mode_light_subtitle';
+  static const String pushAlerts = 'profile.push_alerts';
+  static const String pushAlertsSubtitle = 'profile.push_alerts_subtitle';
+  static const String alertsAllActive = 'profile.alerts_all_active';
+  static const String alertsPaused = 'profile.alerts_paused';
+  static const String privacyVisibility = 'profile.privacy_visibility';
+  static const String privacyVisibilitySubtitle =
+      'profile.privacy_visibility_subtitle';
+
+  // Support & account
+  static const String helpCenterFaqs = 'profile.help_center_faqs';
+  static const String accountSecurityPasskeys =
+      'profile.account_security_passkeys';
+  static const String signOutFromApp = 'profile.sign_out_from_app';
+  static const String signedOutMessage = 'profile.signed_out_message';
+  static const String profileLoadError = 'profile.load_error';
+
+  // Engine footer
+  static const String neuralEngineOnline = 'profile.neural_engine_online';
+  static const String encryptedKnowledgeBase =
+      'profile.encrypted_knowledge_base';
+
+  // Profile sample fallback keys
+  static const String sampleTrack = 'profile.sample.academic_track';
+  static const String sampleBio = 'profile.sample.bio';
+  static const String sampleAch1Title = 'profile.sample.ach_1_title';
+  static const String sampleAch1Subtitle = 'profile.sample.ach_1_subtitle';
+  static const String sampleAch2Title = 'profile.sample.ach_2_title';
+  static const String sampleAch2Subtitle = 'profile.sample.ach_2_subtitle';
+  static const String sampleAch3Title = 'profile.sample.ach_3_title';
+  static const String sampleAch3Subtitle = 'profile.sample.ach_3_subtitle';
+  static const String sampleBattle1Time = 'profile.sample.battle_1_time';
+  static const String sampleBattle2Time = 'profile.sample.battle_2_time';
+}

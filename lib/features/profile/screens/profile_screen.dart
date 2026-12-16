@@ -1,0 +1,233 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/di/service_locator.dart';
+import '../../../core/localization/locale_keys.dart';
+import '../../../core/theme/app_colors.dart';
+import '../bloc/profile_bloc.dart';
+import '../bloc/profile_event.dart';
+import '../bloc/profile_state.dart';
+import '../models/user_profile_model.dart';
+import '../widgets/achievements_section.dart';
+import '../widgets/mastery_ranking_section.dart';
+import '../widgets/preferences_systems_section.dart';
+import '../widgets/profile_app_bar.dart';
+import '../widgets/profile_header_card.dart';
+import '../widgets/recent_battles_section.dart';
+
+class ProfileScreen extends StatelessWidget {
+  final ProfileBloc? bloc;
+  final String? userId;
+
+  const ProfileScreen({
+    super.key,
+    this.bloc,
+    this.userId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<ProfileBloc>(
+      create: (_) =>
+          (bloc ?? getIt<ProfileBloc>())..add(ProfileStarted(userId: userId)),
+      child: _ProfileView(userId: userId),
+    );
+  }
+}
+
+class _ProfileView extends StatelessWidget {
+  final String? userId;
+
+  const _ProfileView({this.userId});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<ProfileBloc, ProfileState>(
+      listener: (context, state) {
+        if (state.status == ProfileStatus.signedOut) {
+          _showSnackBar(
+            context,
+            LocaleKeys.signedOutMessage.tr(
+              namedArgs: {'app': AppConstants.appName},
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        return ColoredBox(
+          color: AppColors.background,
+          child: switch (state.status) {
+            ProfileStatus.initial || ProfileStatus.loading => const Center(
+                child: CircularProgressIndicator(color: AppColors.primaryLight),
+              ),
+            ProfileStatus.error => _ProfileErrorView(
+                onRetry: () => context
+                    .read<ProfileBloc>()
+                    .add(ProfileStarted(userId: userId)),
+              ),
+            ProfileStatus.loaded || ProfileStatus.signedOut =>
+              state.profile == null
+                  ? const SizedBox.shrink()
+                  : _ProfileLoadedBody(
+                      profile: state.profile!,
+                      userId: userId,
+                    ),
+          },
+        );
+      },
+    );
+  }
+
+  void _showSnackBar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.surface,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+}
+
+class _ProfileLoadedBody extends StatelessWidget {
+  final UserProfileModel profile;
+  final String? userId;
+
+  const _ProfileLoadedBody({
+    required this.profile,
+    this.userId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<ProfileBloc>();
+
+    return Column(
+      children: [
+        ProfileAppBar(
+          profile: profile,
+          onNotificationTap: () {
+            bloc.add(const ProfileNotificationsCleared());
+            _showSnackBar(context, LocaleKeys.noNewNotifications.tr());
+          },
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.primaryLight,
+            backgroundColor: AppColors.surface,
+            onRefresh: () async {
+              bloc.add(ProfileRefreshed(userId: userId));
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                AppConstants.horizontalPadding.w,
+                8.h,
+                AppConstants.horizontalPadding.w,
+                28.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ProfileHeaderCard(
+                    profile: profile,
+                    onEditTap: () => _showSnackBar(
+                      context,
+                      LocaleKeys.comingSoon.tr(
+                        namedArgs: {'feature': LocaleKeys.navProfile.tr()},
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  MasteryRankingSection(profile: profile),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  AchievementsSection(
+                    profile: profile,
+                    onViewAllTap: () => _showSnackBar(
+                      context,
+                      LocaleKeys.comingSoon.tr(
+                        namedArgs: {'feature': LocaleKeys.achievements.tr()},
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  RecentBattlesSection(battles: profile.recentBattles),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  PreferencesSystemsSection(
+                    profile: profile,
+                    onLanguageChanged: (langCode) {
+                      context.setLocale(Locale(langCode));
+                      bloc.add(ProfileLanguageChanged(langCode));
+                    },
+                    onThemeToggled: (isDark) =>
+                        bloc.add(ProfileThemeModeToggled(isDark)),
+                    onPushAlertsToggled: (enabled) =>
+                        bloc.add(ProfilePushAlertsToggled(enabled)),
+                    onSignOutTap: () =>
+                        bloc.add(const ProfileSignOutRequested()),
+                    onItemInfoTap: (title) => _showSnackBar(
+                      context,
+                      LocaleKeys.comingSoon.tr(namedArgs: {'feature': title}),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showSnackBar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.surface,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+}
+
+class _ProfileErrorView extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const _ProfileErrorView({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(24.w),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              size: 42.sp,
+              color: AppColors.error,
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              LocaleKeys.profileLoadError.tr(),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            SizedBox(height: 16.h),
+            ElevatedButton(
+              onPressed: onRetry,
+              child: Text(LocaleKeys.retry.tr()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
