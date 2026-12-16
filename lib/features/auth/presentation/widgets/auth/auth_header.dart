@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/theme/app_colors.dart';
 
 class AuthHeader extends StatelessWidget {
@@ -18,25 +19,16 @@ class AuthHeader extends StatelessWidget {
               BoxShadow(color: AppColors.primary.withValues(alpha: 0.4), blurRadius: 20, spreadRadius: 5),
             ],
           ),
-          child: const Icon(Icons.psychology, size: 40, color: AppColors.primaryLight),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primaryLight),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(Icons.bolt, color: AppColors.tertiary, size: 14),
-              SizedBox(width: 4),
-              Text('ADAPTIVE AI BETA', style: TextStyle(color: AppColors.primaryLight, fontSize: 11, fontWeight: FontWeight.bold)),
-            ],
+          child: ClipOval(
+            child: Image.asset(
+              AppConstants.logoAsset,
+              width: 55,
+              height:55,
+              fit: BoxFit.cover,
+            ),
           ),
         ),
+
         const SizedBox(height: 12),
         const Text(
           'Join Quizio',
