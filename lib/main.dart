@@ -4,6 +4,7 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'core/di/service_locator.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
 import 'firebase_options.dart';
@@ -18,6 +19,8 @@ Future<void> main() async {
   );
 
   await FirebaseAppCheck.instance.activate();
+
+  setupServiceLocator();
 
   runApp(
     EasyLocalization(
