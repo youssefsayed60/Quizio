@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:quizio/core/widgets/app_top_bar.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
@@ -15,7 +16,6 @@ import '../widgets/achievements_section.dart';
 import '../widgets/edit_profile_bottom_sheet.dart';
 import '../widgets/mastery_ranking_section.dart';
 import '../widgets/preferences_systems_section.dart';
-import '../widgets/profile_app_bar.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/recent_battles_section.dart';
 
@@ -114,13 +114,7 @@ class _ProfileLoadedBody extends StatelessWidget {
 
     return Column(
       children: [
-        ProfileAppBar(
-          profile: profile,
-          onNotificationTap: () {
-            bloc.add(const ProfileNotificationsCleared());
-            _showSnackBar(context, LocaleKeys.noNewNotifications.tr());
-          },
-        ),
+        AppTopBar(),
         Expanded(
           child: RefreshIndicator(
             color: AppColors.primaryLight,

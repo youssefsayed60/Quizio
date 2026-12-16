@@ -5,6 +5,8 @@ import '../../features/upload/data/services/document_parser_service.dart';
 import '../../features/upload/data/services/file_picker_service.dart';
 import '../../features/upload/data/services/quiz_storage_service.dart';
 import '../../features/upload/data/services/upload_ai_service.dart';
+import '../../features/upload/data/services/material_storage_service.dart';
+import '../../features/upload/data/services/quiz_material_persistence_service.dart';
 import '../../features/upload/domain/repositories/upload_repository.dart';
 import '../../features/upload/domain/usecases/fetch_user_quizzes_usecase.dart';
 import '../../features/upload/domain/usecases/generate_quiz_usecase.dart';
@@ -33,6 +35,16 @@ Future<void> setupServiceLocator() async {
   if (!getIt.isRegistered<QuizStorageService>()) {
     getIt.registerLazySingleton<QuizStorageService>(QuizStorageService.new);
   }
+  if (!getIt.isRegistered<MaterialStorageService>()) {
+    getIt.registerLazySingleton<MaterialStorageService>(
+      MaterialStorageService.new,
+    );
+  }
+  if (!getIt.isRegistered<QuizMaterialPersistenceService>()) {
+    getIt.registerLazySingleton<QuizMaterialPersistenceService>(
+      QuizMaterialPersistenceService.new,
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Upload Feature - Repository
@@ -44,6 +56,8 @@ Future<void> setupServiceLocator() async {
         documentParserService: getIt<DocumentParserService>(),
         uploadAiService: getIt<UploadAiService>(),
         quizStorageService: getIt<QuizStorageService>(),
+        materialPersistenceService: getIt<QuizMaterialPersistenceService>(),
+        materialStorageService: getIt<MaterialStorageService>(),
       ),
     );
   }

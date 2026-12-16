@@ -31,6 +31,12 @@ class GenerateQuizUseCase {
       );
     }
 
+    if (config.knowledgeDomain.trim().isEmpty) {
+      throw const InvalidQuizConfigException(
+        'Please select a knowledge domain.',
+      );
+    }
+
     final normalizedConfig = config.copyWith(subjectTitle: normalizedTitle);
 
     return _repository.generateAndSaveQuiz(

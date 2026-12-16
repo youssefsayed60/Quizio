@@ -9,6 +9,8 @@ import '../models/quiz_config_model.dart';
 import '../models/uploaded_document_model.dart';
 import '../services/document_parser_service.dart';
 import '../services/file_picker_service.dart';
+import '../services/material_storage_service.dart';
+import '../services/quiz_material_persistence_service.dart';
 import '../services/quiz_storage_service.dart';
 import '../services/upload_ai_service.dart';
 
@@ -18,6 +20,8 @@ class UploadRepositoryImpl implements UploadRepository {
   final DocumentParserService _documentParserService;
   final UploadAiService _uploadAiService;
   final QuizStorageService _quizStorageService;
+  final QuizMaterialPersistenceService _materialPersistenceService;
+  final MaterialStorageService _materialStorageService;
   final Uuid _uuid;
 
   UploadRepositoryImpl({
@@ -25,6 +29,8 @@ class UploadRepositoryImpl implements UploadRepository {
     required this._documentParserService,
     required this._uploadAiService,
     required this._quizStorageService,
+    required this._materialPersistenceService,
+    required this._materialStorageService,
     Uuid? uuid,
   }) : _uuid = uuid ?? const Uuid();
 
@@ -82,6 +88,36 @@ class UploadRepositoryImpl implements UploadRepository {
     required QuizConfigModel config,
     UploadProgressCallback? onProgress,
   }) async {
+    onProgress?.call(UploadOperationStage.savingQuiz, 0.05);
+
+    final localFilePath = await _materialPersistenceService.copyMaterialLocally(document);
+
+    await _materialPersistenceService.saveSubmission(
+      document: document,
+      config: config,
+      localFilePath: localFilePath,
+      supabaseFilePath: null,
+    );
+
+    String? supabaseFilePath;
+    try {
+      supabaseFilePath = await _materialStorageService.uploadMaterial(
+        document: document,
+        localFilePath: localFilePath,
+      );
+
+      await _materialPersistenceService.saveSubmission(
+        document: document,
+        config: config,
+        localFilePath: localFilePath,
+        supabaseFilePath: supabaseFilePath,
+      );
+    } on MaterialStorageException {
+      rethrow;
+    }
+
+    onProgress?.call(UploadOperationStage.savingQuiz, 0.15);
+
     final questions = await _uploadAiService.generateQuizQuestions(
       document: document,
       config: config,

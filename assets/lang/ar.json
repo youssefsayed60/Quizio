@@ -144,5 +144,34 @@
       "battle_1_time": "منذ ساعتين",
       "battle_2_time": "أمس"
     }
+  },
+  "upload": {
+    "drop_title": "انقر لتصفح الملفات أو أسقطها هنا",
+    "drop_subtitle": "يدعم PDF، PPTX، DOCX، PNG (حتى 50 ميجابايت)",
+    "encrypted_ingestion": "معالجة ذكاء اصطناعي مشفرة بالكامل",
+    "file_info_parsed": "{size} ميجابايت • {count} {unit} تم تحليلها",
+    "deck_title_label": "عنوان مادة الدراسة",
+    "knowledge_domain": "المجال المعرفي",
+    "ai_suggested": "مقترح بواسطة الذكاء الاصطناعي",
+    "add_custom_domain": "+ مخصص",
+    "quiz_config_header": "إعدادات الاختبار",
+    "question_quantity": "عدد الأسئلة",
+    "questions_time_estimate": "{count} سؤال (~{mins} دقائق)",
+    "target_rigor": "مستوى الصعوبة",
+    "rigor_easy": "سهل",
+    "rigor_medium": "متوسط",
+    "rigor_hard": "صعب",
+    "question_archetypes": "أنواع الأسئلة",
+    "archetype_mcq": "اختيار من متعدد (نمط الاختبارات الشاملة)",
+    "archetype_tf": "تدريب سريع صح / خطأ",
+    "archetype_fitb": "استدعاء إكمال الفراغات",
+    "badge_primary": "أساسي",
+    "badge_included": "مشمول",
+    "badge_optional": "اختياري",
+    "generate_quiz_button": "إنشاء اختبار تفاعلي",
+    "credit_guarantee": "يستهلك 1 رصيد ذكاء اصطناعي • دقة عالية مضمونة",
+    "custom_domain_prompt": "إضافة مجال معرفي مخصص",
+    "custom_domain_hint": "مثال: الكيمياء الحيوية، التشريح العصبي",
+    "add": "إضافة"
   }
 }

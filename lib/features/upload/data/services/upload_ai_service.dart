@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../core/utils/Gemini/gemini_service.dart';
 import '../../domain/errors/upload_exception.dart';
 import '../../domain/repositories/upload_repository.dart';
 import '../models/ai_suggestion_model.dart';
@@ -16,29 +17,11 @@ class UploadAiService {
   static const int _maxSuggestionTextChars = 6000;
   static const int _maxQuizTextChars = 75000;
 
-  final GenerativeModel Function({
-    GenerationConfig? generationConfig,
-    Content? systemInstruction,
-  }) _modelBuilder;
   final Uuid _uuid;
 
   UploadAiService({
-    GenerativeModel Function({
-      GenerationConfig? generationConfig,
-      Content? systemInstruction,
-    })? modelBuilder,
     Uuid? uuid,
-  })  : _modelBuilder = modelBuilder ??
-            (({
-              GenerationConfig? generationConfig,
-              Content? systemInstruction,
-            }) =>
-                FirebaseAI.googleAI().generativeModel(
-                  model: defaultModelName,
-                  generationConfig: generationConfig,
-                  systemInstruction: systemInstruction,
-                )),
-        _uuid = uuid ?? const Uuid();
+  }) : _uuid = uuid ?? const Uuid();
 
   /// Suggests a concise study subject title and relevant knowledge domains.
   Future<AiDocumentSuggestionModel> suggestDocumentMetadata(
@@ -64,18 +47,6 @@ class UploadAiService {
       },
     );
 
-    final model = _modelBuilder(
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-        responseSchema: schema,
-      ),
-      systemInstruction: Content.system(
-        'You are an academic study assistant. Analyze the provided study material '
-        'and return a clean subject title and academic knowledge domains matching '
-        'the language of the material (Arabic if Arabic, English if English).',
-      ),
-    );
-
     final parts = _buildDocumentParts(
       document: document,
       maxChars: _maxSuggestionTextChars,
@@ -86,7 +57,15 @@ class UploadAiService {
     );
 
     try {
-      final response = await model.generateContent([Content.multi(parts)]);
+      final response = await GeminiService.generateContent(
+        model: defaultModelName,
+        parts: parts,
+        systemInstruction:
+            'You are an academic study assistant. Analyze the provided study material '
+            'and return a clean subject title and academic knowledge domains matching '
+            'the language of the material (Arabic if Arabic, English if English).',
+        responseSchema: schema,
+      );
       final rawJson = _extractJsonPayload(response.text);
       final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
       final suggestion = AiDocumentSuggestionModel.fromJson(decoded);
@@ -154,18 +133,6 @@ class UploadAiService {
       },
     );
 
-    final model = _modelBuilder(
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-        responseSchema: responseSchema,
-      ),
-      systemInstruction: Content.system(
-        'You are an expert medical and academic exam author. '
-        'Generate accurate, high-yield quiz questions strictly grounded in the '
-        'provided study material. Always return valid JSON matching the schema.',
-      ),
-    );
-
     final prompt = _buildQuizPrompt(document: document, config: config);
     final parts = _buildDocumentParts(
       document: document,
@@ -174,7 +141,15 @@ class UploadAiService {
     );
 
     try {
-      final response = await model.generateContent([Content.multi(parts)]);
+      final response = await GeminiService.generateContent(
+        model: defaultModelName,
+        parts: parts,
+        systemInstruction:
+            'You are an expert medical and academic exam author. '
+            'Generate accurate, high-yield quiz questions strictly grounded in the '
+            'provided study material. Always return valid JSON matching the schema.',
+        responseSchema: responseSchema,
+      );
       onProgress?.call(UploadOperationStage.generatingQuestions, 0.8);
 
       final rawJson = _extractJsonPayload(response.text);
@@ -195,14 +170,17 @@ class UploadAiService {
           fallbackId: _uuid.v4(),
           fallbackDifficulty: config.difficulty,
         );
-        if (parsed.question.isNotEmpty && parsed.correctAnswer.isNotEmpty) {
+        if (parsed.question.isNotEmpty &&
+            parsed.correctAnswer.isNotEmpty &&
+            config.questionTypes.contains(parsed.type)) {
           questions.add(parsed);
+          if (questions.length == config.questionCount) break;
         }
       }
 
-      if (questions.isEmpty) {
-        throw const QuizGenerationException(
-          'Generated questions could not be parsed cleanly.',
+      if (questions.length != config.questionCount) {
+        throw QuizGenerationException(
+          'Gemini returned ${questions.length} valid questions; expected exactly ${config.questionCount}.',
         );
       }
 

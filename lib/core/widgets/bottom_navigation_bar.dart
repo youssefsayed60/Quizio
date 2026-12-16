@@ -1,18 +1,18 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../core/constants/app_constants.dart';
-import '../../../core/localization/locale_keys.dart';
-import '../../../core/theme/app_colors.dart';
-import 'crossed_swords_icon.dart';
+import '../constants/app_constants.dart';
+import '../localization/locale_keys.dart';
+import '../theme/app_colors.dart';
+import '../../features/home/widgets/crossed_swords_icon.dart';
 
-class HomeBottomNavBar extends StatelessWidget {
-  final int currentIndex;
+class AppBottomNavigationBar extends StatelessWidget {
+  final int? currentIndex;
   final ValueChanged<int> onTap;
 
-  const HomeBottomNavBar({
+  const AppBottomNavigationBar({
     super.key,
-    required this.currentIndex,
+    this.currentIndex,
     required this.onTap,
   });
 

@@ -29,6 +29,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     await _loadData(emit);
   }
 
+  void _onTabChanged(
+    HomeTabChanged event,
+    Emitter<HomeState> emit,
+  ) {
+    if (event.index == state.selectedTabIndex) return;
+    emit(state.copyWith(selectedTabIndex: event.index));
+  }
+
   Future<void> _loadData(Emitter<HomeState> emit) async {
     try {
       final data = await _repository.fetchHomeData();
@@ -47,14 +55,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         ),
       );
     }
-  }
-
-  void _onTabChanged(
-    HomeTabChanged event,
-    Emitter<HomeState> emit,
-  ) {
-    if (event.index == state.selectedTabIndex) return;
-    emit(state.copyWith(selectedTabIndex: event.index));
   }
 
   Future<void> _onMissionActionPressed(

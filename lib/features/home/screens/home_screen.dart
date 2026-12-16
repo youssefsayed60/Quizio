@@ -2,20 +2,21 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:quizio/core/widgets/app_top_bar.dart';
+import 'package:quizio/core/widgets/bottom_navigation_bar.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../quiz/screens/quiz_screen.dart';
+import '../../upload/presentation/UI/upload_presenter.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
 import '../models/home_data_model.dart';
 import '../widgets/daily_missions_card.dart';
 import '../widgets/greeting_card.dart';
-import '../widgets/home_app_bar.dart';
-import '../widgets/home_bottom_nav_bar.dart';
 import '../widgets/quick_actions_section.dart';
 import '../widgets/recommended_quizzes_section.dart';
 import '../widgets/streak_xp_card.dart';
@@ -48,10 +49,9 @@ class _HomeView extends StatelessWidget {
             bottom: false,
             child: _buildBody(context, state),
           ),
-          bottomNavigationBar: HomeBottomNavBar(
+          bottomNavigationBar: AppBottomNavigationBar(
             currentIndex: state.selectedTabIndex,
-            onTap: (index) =>
-                context.read<HomeBloc>().add(HomeTabChanged(index)),
+            onTap: (index) => context.read<HomeBloc>().add(HomeTabChanged(index)),
           ),
         );
       },
@@ -136,15 +136,7 @@ class _HomeDashboardContent extends StatelessWidget {
 
     return Column(
       children: [
-        HomeAppBar(
-          stats: data.stats,
-          onNotificationTap: () {
-            bloc.add(const HomeNotificationsCleared());
-            _showSnackBar(context, LocaleKeys.noNewNotifications.tr());
-          },
-          onAvatarTap: () => bloc.add(const HomeTabChanged(4)),
-          onLanguageToggle: onToggleLanguage,
-        ),
+        const AppTopBar(),
         Expanded(
           child: RefreshIndicator(
             color: AppColors.primaryLight,
@@ -212,10 +204,9 @@ class _HomeDashboardContent extends StatelessWidget {
   ) {
     switch (action) {
       case QuickActionType.upload:
-        _showSnackBar(
-          context,
-          LocaleKeys.comingSoon.tr(
-            namedArgs: {'feature': LocaleKeys.actionUploadTitle.tr()},
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const UploadPresenter(showBackButton: true),
           ),
         );
       case QuickActionType.generateQuiz:

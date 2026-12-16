@@ -78,6 +78,7 @@ class QuizConfigModel extends Equatable {
 
   bool get isValid =>
       subjectTitle.trim().isNotEmpty &&
+      knowledgeDomain.trim().isNotEmpty &&
       questionCount > 0 &&
       questionTypes.isNotEmpty;
 

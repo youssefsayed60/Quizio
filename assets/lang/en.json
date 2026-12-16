@@ -144,5 +144,34 @@
       "battle_1_time": "2 hrs ago",
       "battle_2_time": "Yesterday"
     }
+  },
+  "upload": {
+    "drop_title": "Tap to browse files or drop here",
+    "drop_subtitle": "Supports PDF, PPTX, DOCX, PNG (up to 50MB)",
+    "encrypted_ingestion": "End-to-End Encrypted AI Ingestion",
+    "file_info_parsed": "{size} MB • {count} {unit} Parsed",
+    "deck_title_label": "Material Deck Title",
+    "knowledge_domain": "Knowledge Domain",
+    "ai_suggested": "AI Suggested",
+    "add_custom_domain": "+ Custom",
+    "quiz_config_header": "Quiz Configuration",
+    "question_quantity": "Question Quantity",
+    "questions_time_estimate": "{count} Questions (~{mins} mins)",
+    "target_rigor": "Target Rigor",
+    "rigor_easy": "Easy",
+    "rigor_medium": "Medium",
+    "rigor_hard": "Hard",
+    "question_archetypes": "Question Archetypes",
+    "archetype_mcq": "Multiple Choice (USMLE/Board format)",
+    "archetype_tf": "True / False Rapid Drill",
+    "archetype_fitb": "Fill-in-the-Blank Recall",
+    "badge_primary": "Primary",
+    "badge_included": "Included",
+    "badge_optional": "Optional",
+    "generate_quiz_button": "GENERATE INTERACTIVE QUIZ",
+    "credit_guarantee": "Consumes 1 AI Credit • High accuracy guaranteed",
+    "custom_domain_prompt": "Add Custom Knowledge Domain",
+    "custom_domain_hint": "e.g., Biochemistry, Neuroanatomy",
+    "add": "Add"
   }
 }
