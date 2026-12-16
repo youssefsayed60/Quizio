@@ -14,6 +14,10 @@ import '../../features/upload/domain/usecases/pick_and_parse_document_usecase.da
 import '../../features/upload/domain/usecases/process_dropped_file_usecase.dart';
 import '../../features/upload/domain/usecases/suggest_document_metadata_usecase.dart';
 import '../../features/upload/presentation/BLoC/upload_bloc.dart';
+import '../../features/home/bloc/home_bloc.dart';
+import '../../features/home/repository/home_repository.dart';
+import '../../features/profile/bloc/profile_bloc.dart';
+import '../../features/profile/repository/profile_repository.dart';
 
 final getIt = GetIt.instance;
 
@@ -104,4 +108,28 @@ Future<void> setupServiceLocator() async {
       ),
     );
   }
+
+  if (!getIt.isRegistered<HomeRepository>()) {
+    getIt.registerLazySingleton<HomeRepository>(
+      () => FirestoreHomeRepository(),
+    );
+  }
+  if (!getIt.isRegistered<HomeBloc>()) {
+    getIt.registerFactory<HomeBloc>(
+      () => HomeBloc(repository: getIt<HomeRepository>()),
+    );
+  }
+
+  if (!getIt.isRegistered<ProfileRepository>()) {
+    getIt.registerLazySingleton<ProfileRepository>(
+      () => FirestoreProfileRepository(),
+    );
+  }
+  if (!getIt.isRegistered<ProfileBloc>()) {
+    getIt.registerFactory<ProfileBloc>(
+      () => ProfileBloc(repository: getIt<ProfileRepository>()),
+    );
+  }
 }
+
+

@@ -6,24 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/models/uploaded_document_model.dart';
 
 class MaterialStorageService {
-  static const String bucket = String.fromEnvironment(
-    'SUPABASE_BUCKET',
-    defaultValue: 'materials',
-  );
+  static const String bucket = 'materials';
 
-  bool get isConfigured =>
-      const String.fromEnvironment('SUPABASE_URL').isNotEmpty &&
-      const String.fromEnvironment('SUPABASE_ANON_KEY').isNotEmpty;
 
   Future<String> uploadMaterial({
     required UploadedDocumentModel document,
     required String localFilePath,
   }) async {
-    if (!isConfigured) {
-      throw const MaterialStorageException(
-        'Supabase is not configured. Add SUPABASE_URL and SUPABASE_ANON_KEY.',
-      );
-    }
+
 
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || uid.isEmpty) {

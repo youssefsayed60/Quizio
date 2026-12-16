@@ -21,11 +21,9 @@ Future<void> main() async {
 
   await FirebaseAppCheck.instance.activate();
 
-  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-  if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
-    await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
-  }
+
+    await Supabase.initialize(url: 'https://grvmaivyfagahrkstjcz.supabase.co', anonKey: 'sb_anon_vZXtIFGStbzdwecPkjvL-Q_t3i96pu8');
+
 
   await setupServiceLocator();
 
