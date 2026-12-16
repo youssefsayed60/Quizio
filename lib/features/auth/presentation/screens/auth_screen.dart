@@ -12,7 +12,9 @@ import '../widgets/auth/education_level_grid.dart';
 import '../widgets/auth/auth_submit_button.dart';
 import '../widgets/auth/success_dialog.dart';
 import '../widgets/auth/verification_dialog.dart';
-import 'test_success_screen.dart';
+import '../widgets/auth/validation_dialog.dart';
+import 'forgot_password_screen.dart';
+
 
 class AuthScreen extends StatelessWidget {
   const AuthScreen({super.key});
@@ -43,7 +45,7 @@ class _AuthViewState extends State<AuthView> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _agreeToTerms = true;
+  bool _agreeToTerms = false;
 
   String _selectedEducationalLevel = 'University / College';
 
@@ -57,9 +59,25 @@ class _AuthViewState extends State<AuthView> {
   }
 
   void _submit(BuildContext context) {
-    if (isSignUp && !_agreeToTerms) {
-      _showMessage(context, 'Please agree to the Terms of Service & Privacy Policy');
-      return;
+    if (isSignUp) {
+      final missing = <String>[
+        if (_usernameController.text.trim().isEmpty) 'Username',
+        if (_universityController.text.trim().isEmpty) 'University / School Name',
+        if (_emailController.text.trim().isEmpty) 'Email Address',
+        if (_passwordController.text.isEmpty) 'Password',
+      ];
+
+      if (missing.isNotEmpty || !_agreeToTerms) {
+        final buffer = StringBuffer('Please complete the following before continuing:\n');
+        if (missing.isNotEmpty) {
+          buffer.write('• Fill in: ${missing.join(', ')}\n');
+        }
+        if (!_agreeToTerms) {
+          buffer.write('• Check the "I agree to the Terms of Service & Privacy Policy" box');
+        }
+        showValidationDialog(context, buffer.toString());
+        return;
+      }
     }
 
     if (!_formKey.currentState!.validate()) return;
@@ -194,7 +212,6 @@ class _AuthViewState extends State<AuthView> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: const [
                               Text('Username ', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
-                              Text('Mandatory', style: TextStyle(color: AppColors.error, fontSize: 11, fontWeight: FontWeight.bold)),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -202,7 +219,7 @@ class _AuthViewState extends State<AuthView> {
                             controller: _usernameController,
                             style: const TextStyle(color: AppColors.textPrimary),
                             decoration: const InputDecoration(
-                              hintText: '@alex_morgan (auto-generated if empty)',
+                              hintText: 'alex_morgan',
                               prefixIcon: Icon(Icons.alternate_email, color: AppColors.textSecondary),
                             ),
                             validator: (v) {
@@ -231,7 +248,6 @@ class _AuthViewState extends State<AuthView> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: const [
                               Text('University / School Name', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
-                              Text('Mandatory', style: TextStyle(color: AppColors.error, fontSize: 11, fontWeight: FontWeight.bold)),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -256,15 +272,10 @@ class _AuthViewState extends State<AuthView> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            isSignUp ? 'Email Address' : 'Email or Username / Account ID',
+                            'Email Address',
                             style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                           ),
-                          if (isSignUp)
-                            const Row(
-                              children: [
-                                Text('Mandatory', style: TextStyle(color: AppColors.error, fontSize: 11, fontWeight: FontWeight.bold)),
-                              ],
-                            ),
+
                         ],
                       ),
                     ),
@@ -274,7 +285,7 @@ class _AuthViewState extends State<AuthView> {
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
-                        hintText: isSignUp ? 'alex@university.edu' : 'alex@university.edu or @username',
+                        hintText: 'alex@university.edu',
                         prefixIcon: const Icon(Icons.mail_outline, color: AppColors.textSecondary),
                       ),
                       validator: (v) {
@@ -365,13 +376,10 @@ class _AuthViewState extends State<AuthView> {
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () {
-                          if (_emailController.text.isEmpty) {
-                            _showMessage(context, 'Please enter your email or username to reset password');
-                            return;
-                          }
-                          context.read<AuthBloc>().add(
-                                AuthPasswordResetRequested(email: _emailController.text),
-                              );
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const ForgotPasswordScreen()),
+                          );
                         },
                         child: const Text(
                           'Forgot Password?',

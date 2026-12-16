@@ -27,6 +27,39 @@ class AuthService {
     }
   }
 
+  String extractOobCode(String link) {
+    try {
+      final uri = Uri.parse(link);
+      return uri.queryParameters['oobCode'] ?? uri.queryParameters['token'] ?? link.trim();
+    } catch (e) {
+      return link.trim();
+    }
+  }
+
+  Future<String> verifyPasswordResetCode(String code) async {
+    try {
+      return await _auth.verifyPasswordResetCode(code.trim());
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    } catch (e) {
+      throw e.toString();
+    }
+  }
+
+  Future<void> confirmPasswordReset({String? code, String? oobCode, required String newPassword}) async {
+    try {
+      final resolvedCode = (code ?? oobCode ?? '').trim();
+      await _auth.confirmPasswordReset(
+        code: resolvedCode,
+        newPassword: newPassword.trim(),
+      );
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    } catch (e) {
+      throw e.toString();
+    }
+  }
+
   Future<UserModel?> signUpWithEmail({
     required String email,
     required String password,

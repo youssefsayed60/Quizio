@@ -3,7 +3,7 @@ abstract class AppConstants {
   static const String fontFamily = 'Plus Jakarta Sans';
 
   // Assets
-  static const String logoAsset = 'assets/images/logo.png';
+  static const String logoAsset = 'assets/images/QuiZioicon.png';
   static const String translationsPath = 'assets/lang';
 
   // Design dimensions (ScreenUtil)
