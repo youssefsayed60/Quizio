@@ -119,16 +119,23 @@ class UserProfileModel extends Equatable {
     final rawTrack = map['academicTrack'] as String?;
     final rawBio = map['bio'] as String?;
 
+    final cleanedUsername =
+        (rawUsername != null && rawUsername.trim().isNotEmpty)
+            ? rawUsername.trim().replaceFirst(RegExp(r'^@+'), '')
+            : defaults.username;
+    final trimmedName = rawName?.trim() ?? '';
+    final isPlaceholderName = trimmedName.isEmpty ||
+        const {'student', 'apple user', 'user', 'null'}
+            .contains(trimmedName.toLowerCase());
+
     return UserProfileModel(
       uid: uid,
-      displayName:
-          (rawName != null && rawName.trim().isNotEmpty)
-              ? rawName
-              : defaults.displayName,
-      username:
-          (rawUsername != null && rawUsername.trim().isNotEmpty)
-              ? rawUsername.replaceFirst('@', '')
-              : defaults.username,
+      displayName: !isPlaceholderName
+          ? trimmedName
+          : (rawUsername != null && rawUsername.trim().isNotEmpty
+              ? cleanedUsername
+              : defaults.displayName),
+      username: cleanedUsername,
       photoUrl: (map['photoUrl'] ?? map['avatarUrl']) as String?,
       isVerified: map['isVerified'] as bool? ?? defaults.isVerified,
       academicTrackKey:
@@ -285,8 +292,10 @@ class UserProfileModel extends Equatable {
     String? photoUrl,
     bool? isVerified,
     String? academicTrackKey,
+    bool clearAcademicTrackKey = false,
     String? academicTrack,
     String? bioKey,
+    bool clearBioKey = false,
     String? bio,
     int? totalXp,
     int? level,
@@ -322,9 +331,11 @@ class UserProfileModel extends Equatable {
       username: username ?? this.username,
       photoUrl: photoUrl ?? this.photoUrl,
       isVerified: isVerified ?? this.isVerified,
-      academicTrackKey: academicTrackKey ?? this.academicTrackKey,
+      academicTrackKey: clearAcademicTrackKey
+          ? null
+          : (academicTrackKey ?? this.academicTrackKey),
       academicTrack: academicTrack ?? this.academicTrack,
-      bioKey: bioKey ?? this.bioKey,
+      bioKey: clearBioKey ? null : (bioKey ?? this.bioKey),
       bio: bio ?? this.bio,
       totalXp: totalXp ?? this.totalXp,
       level: level ?? this.level,

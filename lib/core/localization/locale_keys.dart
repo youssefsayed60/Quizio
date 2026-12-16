@@ -148,6 +148,14 @@ abstract class LocaleKeys {
   static const String signOutFromApp = 'profile.sign_out_from_app';
   static const String signedOutMessage = 'profile.signed_out_message';
   static const String profileLoadError = 'profile.load_error';
+  static const String editProfile = 'profile.edit_profile';
+  static const String saveChanges = 'profile.save_changes';
+  static const String cancel = 'profile.cancel';
+  static const String displayNameLabel = 'profile.display_name_label';
+  static const String usernameLabel = 'profile.username_label';
+  static const String academicTrackLabel = 'profile.academic_track_label';
+  static const String bioLabel = 'profile.bio_label';
+  static const String profileUpdated = 'profile.profile_updated';
 
   // Engine footer
   static const String neuralEngineOnline = 'profile.neural_engine_online';

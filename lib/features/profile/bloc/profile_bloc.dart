@@ -13,6 +13,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<ProfileThemeModeToggled>(_onThemeModeToggled);
     on<ProfilePushAlertsToggled>(_onPushAlertsToggled);
     on<ProfileNotificationsCleared>(_onNotificationsCleared);
+    on<ProfileUpdated>(_onProfileUpdated);
     on<ProfileSignOutRequested>(_onSignOutRequested);
   }
 
@@ -135,6 +136,38 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         profile: current.copyWith(hasUnreadNotifications: false),
       ),
     );
+  }
+
+  Future<void> _onProfileUpdated(
+    ProfileUpdated event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final current = state.profile;
+    if (current == null) return;
+
+    try {
+      final updatedProfile = await _repository.updateUserProfile(
+        currentProfile: current,
+        displayName: event.displayName,
+        username: event.username,
+        academicTrack: event.academicTrack,
+        bio: event.bio,
+      );
+
+      emit(
+        state.copyWith(
+          status: ProfileStatus.loaded,
+          profile: updatedProfile,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          errorMessage: e.toString(),
+        ),
+      );
+      rethrow;
+    }
   }
 
   Future<void> _onSignOutRequested(

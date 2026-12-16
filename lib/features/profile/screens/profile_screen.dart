@@ -6,11 +6,13 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../auth/presentation/screens/auth_screen.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
 import '../models/user_profile_model.dart';
 import '../widgets/achievements_section.dart';
+import '../widgets/edit_profile_bottom_sheet.dart';
 import '../widgets/mastery_ranking_section.dart';
 import '../widgets/preferences_systems_section.dart';
 import '../widgets/profile_app_bar.dart';
@@ -52,6 +54,10 @@ class _ProfileView extends StatelessWidget {
             LocaleKeys.signedOutMessage.tr(
               namedArgs: {'app': AppConstants.appName},
             ),
+          );
+          Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const AuthScreen()),
+            (route) => false,
           );
         }
       },
@@ -135,12 +141,7 @@ class _ProfileLoadedBody extends StatelessWidget {
                 children: [
                   ProfileHeaderCard(
                     profile: profile,
-                    onEditTap: () => _showSnackBar(
-                      context,
-                      LocaleKeys.comingSoon.tr(
-                        namedArgs: {'feature': LocaleKeys.navProfile.tr()},
-                      ),
-                    ),
+                    onEditTap: () => _openEditProfile(context, profile, bloc),
                   ),
                   SizedBox(height: AppConstants.sectionSpacing.h),
                   MasteryRankingSection(profile: profile),
@@ -167,8 +168,7 @@ class _ProfileLoadedBody extends StatelessWidget {
                         bloc.add(ProfileThemeModeToggled(isDark)),
                     onPushAlertsToggled: (enabled) =>
                         bloc.add(ProfilePushAlertsToggled(enabled)),
-                    onSignOutTap: () =>
-                        bloc.add(const ProfileSignOutRequested()),
+                    onSignOutTap: () => _showSignOutConfirmation(context, bloc),
                     onItemInfoTap: (title) => _showSnackBar(
                       context,
                       LocaleKeys.comingSoon.tr(namedArgs: {'feature': title}),
@@ -180,6 +180,94 @@ class _ProfileLoadedBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _showSignOutConfirmation(BuildContext context, ProfileBloc bloc) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
+        ),
+        title: Text(
+          LocaleKeys.signOutFromApp.tr(
+            namedArgs: {'app': AppConstants.appName},
+          ),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to sign out from your account?',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5.sp,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 13.sp,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              elevation: 0,
+            ),
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              bloc.add(const ProfileSignOutRequested());
+            },
+            child: Text(
+              LocaleKeys.signOutFromApp.tr(
+                namedArgs: {'app': AppConstants.appName},
+              ),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openEditProfile(
+    BuildContext context,
+    UserProfileModel profile,
+    ProfileBloc bloc,
+  ) {
+    EditProfileBottomSheet.show(
+      context,
+      profile: profile,
+      onSave: ({
+        required String displayName,
+        required String username,
+        required String academicTrack,
+        required String bio,
+      }) async {
+        bloc.add(
+          ProfileUpdated(
+            displayName: displayName,
+            username: username,
+            academicTrack: academicTrack,
+            bio: bio,
+          ),
+        );
+        _showSnackBar(context, LocaleKeys.profileUpdated.tr());
+      },
     );
   }
 
