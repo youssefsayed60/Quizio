@@ -1,0 +1,93 @@
+import 'package:get_it/get_it.dart';
+
+import '../../features/upload/data/repositories/upload_repository_impl.dart';
+import '../../features/upload/data/services/document_parser_service.dart';
+import '../../features/upload/data/services/file_picker_service.dart';
+import '../../features/upload/data/services/quiz_storage_service.dart';
+import '../../features/upload/data/services/upload_ai_service.dart';
+import '../../features/upload/domain/repositories/upload_repository.dart';
+import '../../features/upload/domain/usecases/fetch_user_quizzes_usecase.dart';
+import '../../features/upload/domain/usecases/generate_quiz_usecase.dart';
+import '../../features/upload/domain/usecases/pick_and_parse_document_usecase.dart';
+import '../../features/upload/domain/usecases/process_dropped_file_usecase.dart';
+import '../../features/upload/domain/usecases/suggest_document_metadata_usecase.dart';
+import '../../features/upload/presentation/BLoC/upload_bloc.dart';
+
+final getIt = GetIt.instance;
+
+Future<void> setupServiceLocator() async {
+  // ---------------------------------------------------------------------------
+  // Upload Feature - Services
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<FilePickerService>()) {
+    getIt.registerLazySingleton<FilePickerService>(FilePickerService.new);
+  }
+  if (!getIt.isRegistered<DocumentParserService>()) {
+    getIt.registerLazySingleton<DocumentParserService>(
+      DocumentParserService.new,
+    );
+  }
+  if (!getIt.isRegistered<UploadAiService>()) {
+    getIt.registerLazySingleton<UploadAiService>(UploadAiService.new);
+  }
+  if (!getIt.isRegistered<QuizStorageService>()) {
+    getIt.registerLazySingleton<QuizStorageService>(QuizStorageService.new);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Upload Feature - Repository
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<UploadRepository>()) {
+    getIt.registerLazySingleton<UploadRepository>(
+      () => UploadRepositoryImpl(
+        filePickerService: getIt<FilePickerService>(),
+        documentParserService: getIt<DocumentParserService>(),
+        uploadAiService: getIt<UploadAiService>(),
+        quizStorageService: getIt<QuizStorageService>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Upload Feature - Use Cases
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<PickAndParseDocumentUseCase>()) {
+    getIt.registerLazySingleton<PickAndParseDocumentUseCase>(
+      () => PickAndParseDocumentUseCase(getIt<UploadRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<ProcessDroppedFileUseCase>()) {
+    getIt.registerLazySingleton<ProcessDroppedFileUseCase>(
+      () => ProcessDroppedFileUseCase(getIt<UploadRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<SuggestDocumentMetadataUseCase>()) {
+    getIt.registerLazySingleton<SuggestDocumentMetadataUseCase>(
+      () => SuggestDocumentMetadataUseCase(getIt<UploadRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<GenerateQuizUseCase>()) {
+    getIt.registerLazySingleton<GenerateQuizUseCase>(
+      () => GenerateQuizUseCase(getIt<UploadRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<FetchUserQuizzesUseCase>()) {
+    getIt.registerLazySingleton<FetchUserQuizzesUseCase>(
+      () => FetchUserQuizzesUseCase(getIt<UploadRepository>()),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Upload Feature - Presentation (BLoC)
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<UploadBloc>()) {
+    getIt.registerFactory<UploadBloc>(
+      () => UploadBloc(
+        pickAndParseDocument: getIt<PickAndParseDocumentUseCase>(),
+        processDroppedFile: getIt<ProcessDroppedFileUseCase>(),
+        suggestDocumentMetadata: getIt<SuggestDocumentMetadataUseCase>(),
+        generateQuiz: getIt<GenerateQuizUseCase>(),
+      ),
+    );
+  }
+}

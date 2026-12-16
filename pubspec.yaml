@@ -58,6 +58,10 @@ dependencies:
   tesseract_ocr: ^0.6.0
   image: ^4.5.0
   path_provider: ^2.1.5
+  archive: ^4.0.0
+  xml: ^7.0.0
+  path: ^1.9.1
+  uuid: ^4.5.0
   get_it: ^9.3.0
   flutter_screenutil: ^5.9.3
   easy_localization: ^3.0.8
