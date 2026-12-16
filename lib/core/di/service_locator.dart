@@ -8,7 +8,9 @@ final GetIt getIt = GetIt.instance;
 
 void setupServiceLocator() {
   if (!getIt.isRegistered<HomeRepository>()) {
-    getIt.registerLazySingleton<HomeRepository>(() => MockHomeRepository());
+    getIt.registerLazySingleton<HomeRepository>(
+      () => FirestoreHomeRepository(),
+    );
   }
 
   if (!getIt.isRegistered<HomeBloc>()) {

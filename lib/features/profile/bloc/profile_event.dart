@@ -56,6 +56,23 @@ final class ProfileNotificationsCleared extends ProfileEvent {
   const ProfileNotificationsCleared();
 }
 
+final class ProfileUpdated extends ProfileEvent {
+  final String displayName;
+  final String username;
+  final String academicTrack;
+  final String bio;
+
+  const ProfileUpdated({
+    required this.displayName,
+    required this.username,
+    required this.academicTrack,
+    required this.bio,
+  });
+
+  @override
+  List<Object?> get props => [displayName, username, academicTrack, bio];
+}
+
 final class ProfileSignOutRequested extends ProfileEvent {
   const ProfileSignOutRequested();
 }

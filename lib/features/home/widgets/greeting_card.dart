@@ -18,6 +18,9 @@ class GreetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final displayName = stats.userName.trim().isNotEmpty
+        ? stats.userName.trim()
+        : 'Student';
 
     return Container(
       width: double.infinity,
@@ -46,7 +49,7 @@ class GreetingCard extends StatelessWidget {
               children: [
                 Text(
                   LocaleKeys.greetingTitle.tr(
-                    namedArgs: {'name': stats.userName},
+                    namedArgs: {'name': displayName},
                   ),
                   style: textTheme.headlineSmall?.copyWith(
                     fontSize: 20.sp,

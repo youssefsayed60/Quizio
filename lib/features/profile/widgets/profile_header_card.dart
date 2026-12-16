@@ -58,7 +58,7 @@ class ProfileHeaderCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            profile.displayName,
+                            profile.username,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.titleLarge?.copyWith(
@@ -79,13 +79,7 @@ class ProfileHeaderCard extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 2.h),
-                    Text(
-                      '@${profile.username}',
-                      style: textTheme.bodySmall?.copyWith(
-                        fontSize: 12.5.sp,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
+
                     SizedBox(height: 8.h),
                     AppBadge(
                       label: trackText,

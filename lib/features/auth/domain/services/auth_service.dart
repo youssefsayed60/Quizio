@@ -142,10 +142,12 @@ class AuthService {
       }
 
       // If user document doesn't exist yet in Firestore, create it
+      final emailPrefix = resolvedEmail.split('@').first;
+      final authName = user.displayName?.trim();
       final userModel = UserModel(
         uid: user.uid,
-        name: user.displayName ?? 'Student',
-        username: resolvedEmail.split('@').first,
+        name: (authName != null && authName.isNotEmpty) ? authName : emailPrefix,
+        username: emailPrefix,
         email: resolvedEmail,
         universityName: 'Not specified',
         educationalLevel: 'University / College',
