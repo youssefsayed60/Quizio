@@ -172,6 +172,8 @@
     "credit_guarantee": "Consumes 1 AI Credit • High accuracy guaranteed",
     "custom_domain_prompt": "Add Custom Knowledge Domain",
     "custom_domain_hint": "e.g., Biochemistry, Neuroanatomy",
-    "add": "Add"
+    "add": "Add",
+    "add_more_files": "Add more files",
+    "files_summary": "{count} files • {size} MB total"
   }
 }

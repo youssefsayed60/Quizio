@@ -36,7 +36,9 @@ class QuizStorageService {
       final userRef = _resolvedFirestore.collection('users').doc(uid);
       final quizRef = userRef.collection('quizzes').doc(quiz.id);
 
+      debugPrint('[QuizStorageService] Saving quiz to Firestore path: users/$uid/quizzes/${quiz.id}');
       await quizRef.set(quiz.toMap());
+      debugPrint('[QuizStorageService] Quiz saved successfully');
 
       // Decrement aiCredits only if the user document defines it, keeping
       // compatibility with user documents created before credits tracking.
@@ -47,8 +49,10 @@ class QuizStorageService {
         final nextCredits =
             (currentCredits - quiz.creditsConsumed).clamp(0, currentCredits);
         await userRef.update({'aiCredits': nextCredits});
+        debugPrint('[QuizStorageService] Credits updated: $currentCredits -> $nextCredits');
       }
     } catch (e) {
+      debugPrint('[QuizStorageService] Error saving quiz: $e');
       throw QuizPersistenceException(
         'Failed to save generated quiz: $e',
         cause: e,

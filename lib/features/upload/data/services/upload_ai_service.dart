@@ -23,15 +23,22 @@ class UploadAiService {
     Uuid? uuid,
   }) : _uuid = uuid ?? const Uuid();
 
-  /// Suggests a concise study subject title and relevant knowledge domains.
-  Future<AiDocumentSuggestionModel> suggestDocumentMetadata(
-    UploadedDocumentModel document,
+  /// Suggests a concise study subject title and relevant knowledge domains
+  /// across one or more uploaded documents.
+  Future<AiDocumentSuggestionModel> suggestDocumentsMetadata(
+    List<UploadedDocumentModel> documents,
   ) async {
+    if (documents.isEmpty) {
+      throw const DocumentParsingException(
+        'Please upload at least one document before requesting suggestions.',
+      );
+    }
+
     final schema = Schema.object(
       properties: {
         'suggestedTitle': Schema.string(
           description:
-              'Concise, descriptive study topic title in the same language as the document.',
+              'Concise, descriptive study topic title in the same language as the document(s).',
         ),
         'primaryDomain': Schema.string(
           description: 'Most fitting knowledge domain name.',
@@ -47,12 +54,13 @@ class UploadAiService {
       },
     );
 
-    final parts = _buildDocumentParts(
-      document: document,
-      maxChars: _maxSuggestionTextChars,
+    final fileNames = documents.map((d) => '"${d.fileName}"').join(', ');
+    final parts = _buildDocumentsParts(
+      documents: documents,
+      maxTotalChars: _maxSuggestionTextChars,
       prompt:
-          'Analyze this study material (filename: "${document.fileName}") and '
-          'suggest a concise course/topic title, primary knowledge domain, and '
+          'Analyze these study materials (files: $fileNames) and suggest one '
+          'unified concise course/topic title, primary knowledge domain, and '
           '3-4 related knowledge domain chips.',
     );
 
@@ -71,7 +79,7 @@ class UploadAiService {
       final suggestion = AiDocumentSuggestionModel.fromJson(decoded);
 
       if (suggestion.suggestedTitle.isEmpty) {
-        return _buildFallbackSuggestion(document);
+        return _buildFallbackSuggestion(documents.first);
       }
       return suggestion;
     } catch (e) {
@@ -82,12 +90,19 @@ class UploadAiService {
     }
   }
 
-  /// Generates an interactive quiz matching the user's configuration.
+  /// Generates an interactive quiz matching the user's configuration
+  /// synthesized across all uploaded documents.
   Future<List<QuizQuestionModel>> generateQuizQuestions({
-    required UploadedDocumentModel document,
+    required List<UploadedDocumentModel> documents,
     required QuizConfigModel config,
     UploadProgressCallback? onProgress,
   }) async {
+    if (documents.isEmpty) {
+      throw const DocumentParsingException(
+        'Please upload at least one study document first.',
+      );
+    }
+
     onProgress?.call(UploadOperationStage.generatingQuestions, 0.35);
 
     final allowedTypes = config.questionTypes.map((e) => e.value).toList();
@@ -133,10 +148,10 @@ class UploadAiService {
       },
     );
 
-    final prompt = _buildQuizPrompt(document: document, config: config);
-    final parts = _buildDocumentParts(
-      document: document,
-      maxChars: _maxQuizTextChars,
+    final prompt = _buildQuizPrompt(documents: documents, config: config);
+    final parts = _buildDocumentsParts(
+      documents: documents,
+      maxTotalChars: _maxQuizTextChars,
       prompt: prompt,
     );
 
@@ -195,27 +210,38 @@ class UploadAiService {
     }
   }
 
-  List<Part> _buildDocumentParts({
-    required UploadedDocumentModel document,
-    required int maxChars,
+  List<Part> _buildDocumentsParts({
+    required List<UploadedDocumentModel> documents,
+    required int maxTotalChars,
     required String prompt,
   }) {
     final parts = <Part>[TextPart(prompt)];
+    final perDocCharBudget = (maxTotalChars / documents.length).floor().clamp(1000, maxTotalChars);
+    var hasAnyUsablePayload = false;
 
-    if (document.hasExtractedText) {
-      final text = document.extractedText.length > maxChars
-          ? document.extractedText.substring(0, maxChars)
-          : document.extractedText;
-      parts.add(TextPart('\n\n--- STUDY MATERIAL ---\n$text'));
+    for (var i = 0; i < documents.length; i++) {
+      final document = documents[i];
+      if (document.hasExtractedText) {
+        hasAnyUsablePayload = true;
+        final text = document.extractedText.length > perDocCharBudget
+            ? document.extractedText.substring(0, perDocCharBudget)
+            : document.extractedText;
+        parts.add(
+          TextPart(
+            '\n\n--- STUDY MATERIAL ${i + 1}/${documents.length}: ${document.fileName} ---\n$text',
+          ),
+        );
+      }
+
+      if (document.requiresMultimodalFallback && document.rawBytes != null) {
+        hasAnyUsablePayload = true;
+        parts.add(InlineDataPart(document.mimeType, document.rawBytes!));
+      }
     }
 
-    if (document.requiresMultimodalFallback && document.rawBytes != null) {
-      parts.add(InlineDataPart(document.mimeType, document.rawBytes!));
-    }
-
-    if (!document.hasExtractedText && document.rawBytes == null) {
+    if (!hasAnyUsablePayload) {
       throw const DocumentParsingException(
-        'No readable text or visual data was extracted from this file.',
+        'No readable text or visual data was extracted from the uploaded files.',
       );
     }
 
@@ -223,7 +249,7 @@ class UploadAiService {
   }
 
   String _buildQuizPrompt({
-    required UploadedDocumentModel document,
+    required List<UploadedDocumentModel> documents,
     required QuizConfigModel config,
   }) {
     final typeDescriptions = config.questionTypes.map((type) {
@@ -237,6 +263,15 @@ class UploadAiService {
       };
     }).join('\n');
 
+    final sourceSummary = documents
+        .asMap()
+        .entries
+        .map(
+          (entry) =>
+              '  ${entry.key + 1}. "${entry.value.fileName}" (${entry.value.unitCount} ${entry.value.isSlideBased ? 'slides' : 'pages'})',
+        )
+        .join('\n');
+
     final languageHint = config.quizLanguage != null
         ? 'Write all questions, options, and explanations in language "${config.quizLanguage}".'
         : 'Match the primary language of the study material (or the subject title "${config.subjectTitle}" if bilingual).';
@@ -245,12 +280,14 @@ class UploadAiService {
 Create an interactive quiz with the following exact parameters:
 - Subject Title: "${config.subjectTitle}"
 - Knowledge Domain: "${config.knowledgeDomain.isEmpty ? 'General' : config.knowledgeDomain}"
-- Source File: "${document.fileName}" (${document.unitCount} ${document.isSlideBased ? 'slides' : 'pages'})
+- Source Files (${documents.length}):
+$sourceSummary
 - Exact Question Count: ${config.questionCount}
 - Difficulty Level: ${config.difficulty.value}
 - Allowed Question Types:
 $typeDescriptions
 - Language Rule: $languageHint
+- Cover key concepts across all uploaded source files proportionally.
 - Balance the generated questions across the selected question types.
 - Provide a clear explanation for every answer.
 ''';

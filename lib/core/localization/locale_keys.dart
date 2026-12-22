@@ -203,4 +203,6 @@ abstract class LocaleKeys {
   static const String uploadCustomDomainPrompt = 'upload.custom_domain_prompt';
   static const String uploadCustomDomainHint = 'upload.custom_domain_hint';
   static const String uploadAdd = 'upload.add';
+  static const String uploadAddMoreFiles = 'upload.add_more_files';
+  static const String uploadFilesSummary = 'upload.files_summary';
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../data/models/quiz_config_model.dart';
@@ -26,6 +26,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     on<PickDocumentRequested>(_onPickDocumentRequested);
     on<ReplaceDocumentRequested>(_onReplaceDocumentRequested);
     on<DropDocumentRequested>(_onDropDocumentRequested);
+    on<DropDocumentsRequested>(_onDropDocumentsRequested);
     on<RemoveDocumentRequested>(_onRemoveDocumentRequested);
     on<RequestAiMetadataSuggestion>(_onRequestAiMetadataSuggestion);
     on<SubjectTitleChanged>(_onSubjectTitleChanged);
@@ -44,20 +45,31 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     PickDocumentRequested event,
     Emitter<UploadState> emit,
   ) async {
-    await _handlePickAndParse(event.source, emit);
+    await _handlePickAndParse(
+      source: event.source,
+      append: event.append,
+      emit: emit,
+    );
   }
 
   Future<void> _onReplaceDocumentRequested(
     ReplaceDocumentRequested event,
     Emitter<UploadState> emit,
   ) async {
-    await _handlePickAndParse(event.source, emit);
+    await _handlePickAndParse(
+      source: event.source,
+      append: false,
+      replaceDocumentId: event.documentId,
+      emit: emit,
+    );
   }
 
-  Future<void> _handlePickAndParse(
-    UploadPickSource source,
-    Emitter<UploadState> emit,
-  ) async {
+  Future<void> _handlePickAndParse({
+    required UploadPickSource source,
+    required bool append,
+    required Emitter<UploadState> emit,
+    String? replaceDocumentId,
+  }) async {
     final previousStatus =
         state.hasDocument ? UploadStatus.ready : UploadStatus.initial;
 
@@ -72,8 +84,9 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     );
 
     try {
-      final document = await _pickAndParseDocument(
+      final pickedDocuments = await _pickAndParseDocument(
         source: source,
+        allowMultiple: replaceDocumentId == null,
         onProgress: (stage, progress) {
           emit(
             state.copyWith(
@@ -85,7 +98,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         },
       );
 
-      if (document == null) {
+      if (pickedDocuments.isEmpty) {
         emit(
           state.copyWith(
             status: previousStatus,
@@ -96,7 +109,14 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         return;
       }
 
-      await _applyParsedDocument(document, emit);
+      final updatedDocuments = _mergeDocuments(
+        existing: state.documents,
+        incoming: pickedDocuments,
+        append: append,
+        replaceDocumentId: replaceDocumentId,
+      );
+
+      await _applyParsedDocuments(updatedDocuments, emit);
     } catch (e) {
       debugPrint('[UploadBloc] pick/parse error: $e');
       emit(
@@ -114,6 +134,36 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     DropDocumentRequested event,
     Emitter<UploadState> emit,
   ) async {
+    await _handleDroppedBatch(
+      files: [
+        DroppedFilePayload(
+          filePath: event.filePath,
+          fileName: event.fileName,
+          bytes: event.bytes,
+        ),
+      ],
+      append: event.append,
+      emit: emit,
+    );
+  }
+
+  Future<void> _onDropDocumentsRequested(
+    DropDocumentsRequested event,
+    Emitter<UploadState> emit,
+  ) async {
+    if (event.files.isEmpty) return;
+    await _handleDroppedBatch(
+      files: event.files,
+      append: event.append,
+      emit: emit,
+    );
+  }
+
+  Future<void> _handleDroppedBatch({
+    required List<DroppedFilePayload> files,
+    required bool append,
+    required Emitter<UploadState> emit,
+  }) async {
     emit(
       state.copyWith(
         status: UploadStatus.pickingAndParsing,
@@ -125,22 +175,34 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     );
 
     try {
-      final document = await _processDroppedFile(
-        filePath: event.filePath,
-        fileName: event.fileName,
-        bytes: event.bytes,
-        onProgress: (stage, progress) {
-          emit(
-            state.copyWith(
-              status: UploadStatus.pickingAndParsing,
-              activeStage: stage,
-              progress: progress,
-            ),
-          );
-        },
+      final parsedDocuments = <UploadedDocumentModel>[];
+      for (var i = 0; i < files.length; i++) {
+        final file = files[i];
+        final doc = await _processDroppedFile(
+          filePath: file.filePath,
+          fileName: file.fileName,
+          bytes: file.bytes,
+          onProgress: (stage, fileProgress) {
+            final overall = 0.1 + (0.9 * ((i + fileProgress) / files.length));
+            emit(
+              state.copyWith(
+                status: UploadStatus.pickingAndParsing,
+                activeStage: stage,
+                progress: overall.clamp(0.0, 1.0),
+              ),
+            );
+          },
+        );
+        parsedDocuments.add(doc);
+      }
+
+      final updatedDocuments = _mergeDocuments(
+        existing: state.documents,
+        incoming: parsedDocuments,
+        append: append,
       );
 
-      await _applyParsedDocument(document, emit);
+      await _applyParsedDocuments(updatedDocuments, emit);
     } catch (e) {
       debugPrint('[UploadBloc] drop/parse error: $e');
       emit(
@@ -154,18 +216,56 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     }
   }
 
-  Future<void> _applyParsedDocument(
-    UploadedDocumentModel document,
+  List<UploadedDocumentModel> _mergeDocuments({
+    required List<UploadedDocumentModel> existing,
+    required List<UploadedDocumentModel> incoming,
+    required bool append,
+    String? replaceDocumentId,
+  }) {
+    if (replaceDocumentId != null) {
+      final replaceIndex =
+          existing.indexWhere((doc) => doc.id == replaceDocumentId);
+      if (replaceIndex >= 0) {
+        final updated = List<UploadedDocumentModel>.from(existing);
+        updated.replaceRange(replaceIndex, replaceIndex + 1, incoming);
+        return updated;
+      }
+    }
+
+    if (!append) {
+      return List<UploadedDocumentModel>.from(incoming);
+    }
+
+    final merged = List<UploadedDocumentModel>.from(existing);
+    for (final doc in incoming) {
+      final isDuplicate = merged.any(
+        (existingDoc) =>
+            existingDoc.fileName == doc.fileName &&
+            existingDoc.sizeBytes == doc.sizeBytes &&
+            existingDoc.filePath == doc.filePath,
+      );
+      if (!isDuplicate) {
+        merged.add(doc);
+      }
+    }
+    return merged;
+  }
+
+  Future<void> _applyParsedDocuments(
+    List<UploadedDocumentModel> documents,
     Emitter<UploadState> emit,
   ) async {
-    final initialTitle = document.fileNameWithoutExtension;
+    final initialTitle = state.config.subjectTitle.trim().isNotEmpty &&
+            state.hasDocument
+        ? state.config.subjectTitle
+        : documents.first.fileNameWithoutExtension;
 
     emit(
       state.copyWith(
         status: UploadStatus.ready,
         clearActiveStage: true,
         progress: 1.0,
-        document: document,
+        documents: documents,
         isSuggestingMetadata: true,
         clearAiSuggestion: true,
         clearError: true,
@@ -176,7 +276,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     );
 
     await _runMetadataSuggestion(
-      document: document,
+      documents: documents,
       emit: emit,
       emitErrorOnFailure: false,
     );
@@ -186,8 +286,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     RequestAiMetadataSuggestion event,
     Emitter<UploadState> emit,
   ) async {
-    final document = state.document;
-    if (document == null) return;
+    if (!state.hasDocument) return;
 
     emit(
       state.copyWith(
@@ -197,21 +296,22 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     );
 
     await _runMetadataSuggestion(
-      document: document,
+      documents: state.documents,
       emit: emit,
       emitErrorOnFailure: true,
     );
   }
 
   Future<void> _runMetadataSuggestion({
-    required UploadedDocumentModel document,
+    required List<UploadedDocumentModel> documents,
     required Emitter<UploadState> emit,
     required bool emitErrorOnFailure,
   }) async {
+    final targetIds = documents.map((d) => d.id).toList();
     try {
-      final suggestion = await _suggestDocumentMetadata(document);
-      // Guard against document being removed/replaced while suggestion ran.
-      if (state.document?.id != document.id) return;
+      final suggestion = await _suggestDocumentMetadata(documents);
+      final currentIds = state.documents.map((d) => d.id).toList();
+      if (!listEquals(targetIds, currentIds)) return;
 
       final mergedDomains = _mergeDomains(
         existing: state.config.availableDomains,
@@ -241,7 +341,8 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       );
     } catch (e) {
       debugPrint('[UploadBloc] AI suggestion failed: $e');
-      if (state.document?.id != document.id) return;
+      final currentIds = state.documents.map((d) => d.id).toList();
+      if (!listEquals(targetIds, currentIds)) return;
 
       emit(
         state.copyWith(
@@ -253,16 +354,41 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     }
   }
 
-  void _onRemoveDocumentRequested(
+  Future<void> _onRemoveDocumentRequested(
     RemoveDocumentRequested event,
     Emitter<UploadState> emit,
-  ) {
+  ) async {
+    final targetId = event.documentId;
+    if (targetId == null) {
+      _emitEmptyDocumentsState(emit);
+      return;
+    }
+
+    final remaining =
+        state.documents.where((doc) => doc.id != targetId).toList();
+
+    if (remaining.isEmpty) {
+      _emitEmptyDocumentsState(emit);
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        status: UploadStatus.ready,
+        documents: remaining,
+        clearGeneratedQuiz: true,
+        clearError: true,
+      ),
+    );
+  }
+
+  void _emitEmptyDocumentsState(Emitter<UploadState> emit) {
     emit(
       state.copyWith(
         status: UploadStatus.initial,
         clearActiveStage: true,
         progress: 0.0,
-        clearDocument: true,
+        documents: const [],
         clearAiSuggestion: true,
         clearGeneratedQuiz: true,
         isSuggestingMetadata: false,
@@ -382,12 +508,11 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     GenerateQuizRequested event,
     Emitter<UploadState> emit,
   ) async {
-    final document = state.document;
-    if (document == null) {
+    if (!state.hasDocument) {
       emit(
         state.copyWith(
           status: UploadStatus.error,
-          errorMessage: 'Please upload a study document first.',
+          errorMessage: 'Please upload at least one study document first.',
         ),
       );
       return;
@@ -405,7 +530,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
 
     try {
       final quiz = await _generateQuiz(
-        document: document,
+        documents: state.documents,
         config: state.config,
         onProgress: (stage, progress) {
           emit(

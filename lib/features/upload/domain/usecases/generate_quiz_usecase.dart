@@ -4,20 +4,27 @@ import '../../data/models/uploaded_document_model.dart';
 import '../errors/upload_exception.dart';
 import '../repositories/upload_repository.dart';
 
-/// Validates quiz configuration, generates questions via AI, and saves the quiz.
+/// Validates quiz configuration, generates questions via AI across all
+/// uploaded documents, and saves the quiz.
 class GenerateQuizUseCase {
   final UploadRepository _repository;
 
   const GenerateQuizUseCase(this._repository);
 
   Future<GeneratedQuizModel> call({
-    required UploadedDocumentModel document,
+    required List<UploadedDocumentModel> documents,
     required QuizConfigModel config,
     UploadProgressCallback? onProgress,
   }) {
+    if (documents.isEmpty) {
+      throw const DocumentParsingException(
+        'Please upload at least one study document first.',
+      );
+    }
+
     final normalizedTitle = config.subjectTitle.trim().isNotEmpty
         ? config.subjectTitle.trim()
-        : document.fileNameWithoutExtension;
+        : documents.first.fileNameWithoutExtension;
 
     if (config.questionTypes.isEmpty) {
       throw const InvalidQuizConfigException(
@@ -40,7 +47,7 @@ class GenerateQuizUseCase {
     final normalizedConfig = config.copyWith(subjectTitle: normalizedTitle);
 
     return _repository.generateAndSaveQuiz(
-      document: document,
+      documents: documents,
       config: normalizedConfig,
       onProgress: onProgress,
     );

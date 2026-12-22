@@ -102,13 +102,14 @@ class QuizQuestionModel extends Equatable {
       ];
 }
 
-/// Complete quiz generated from an uploaded document.
+/// Complete quiz generated from one or more uploaded documents.
 class GeneratedQuizModel extends Equatable {
   final String id;
   final String userId;
   final String title;
   final String knowledgeDomain;
   final String sourceFileName;
+  final List<String> sourceFileNames;
   final int sourceFileSizeBytes;
   final int sourceUnitCount;
   final QuizConfigModel config;
@@ -122,6 +123,7 @@ class GeneratedQuizModel extends Equatable {
     required this.title,
     required this.knowledgeDomain,
     required this.sourceFileName,
+    this.sourceFileNames = const [],
     required this.sourceFileSizeBytes,
     required this.sourceUnitCount,
     required this.config,
@@ -135,12 +137,16 @@ class GeneratedQuizModel extends Equatable {
   int get estimatedMinutes => config.estimatedMinutes;
 
   Map<String, dynamic> toMap() {
+    final resolvedNames = sourceFileNames.isNotEmpty
+        ? sourceFileNames
+        : (sourceFileName.isNotEmpty ? [sourceFileName] : const <String>[]);
     return {
       'id': id,
       'userId': userId,
       'title': title,
       'knowledgeDomain': knowledgeDomain,
       'sourceFileName': sourceFileName,
+      'sourceFileNames': resolvedNames,
       'sourceFileSizeBytes': sourceFileSizeBytes,
       'sourceUnitCount': sourceUnitCount,
       'config': config.toMap(),
@@ -177,13 +183,21 @@ class GeneratedQuizModel extends Equatable {
       createdAt = DateTime.now();
     }
 
+    final sourceFileName = map['sourceFileName'] as String? ?? '';
+    final parsedFileNames = (map['sourceFileNames'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        (sourceFileName.isNotEmpty ? [sourceFileName] : const <String>[]);
+
     return GeneratedQuizModel(
       id: map['id'] as String? ?? '',
       userId: map['userId'] as String? ?? '',
       title: map['title'] as String? ?? config.subjectTitle,
       knowledgeDomain:
           map['knowledgeDomain'] as String? ?? config.knowledgeDomain,
-      sourceFileName: map['sourceFileName'] as String? ?? '',
+      sourceFileName: sourceFileName,
+      sourceFileNames: parsedFileNames,
       sourceFileSizeBytes: (map['sourceFileSizeBytes'] as num?)?.toInt() ?? 0,
       sourceUnitCount: (map['sourceUnitCount'] as num?)?.toInt() ?? 0,
       config: config,
@@ -200,6 +214,7 @@ class GeneratedQuizModel extends Equatable {
         title,
         knowledgeDomain,
         sourceFileName,
+        sourceFileNames,
         sourceFileSizeBytes,
         sourceUnitCount,
         config,

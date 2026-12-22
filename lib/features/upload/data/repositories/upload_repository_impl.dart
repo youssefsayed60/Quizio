@@ -1,7 +1,7 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/errors/upload_exception.dart';
 import '../../domain/repositories/upload_repository.dart';
 import '../models/ai_suggestion_model.dart';
 import '../models/generated_quiz_model.dart';
@@ -14,7 +14,7 @@ import '../services/quiz_material_persistence_service.dart';
 import '../services/quiz_storage_service.dart';
 import '../services/upload_ai_service.dart';
 
-/// Concrete [UploadRepository] coordinating local parsing, Gemini AI, and Firestore.
+/// Concrete [UploadRepository] coordinating local parsing, Gemini AI, and storage.
 class UploadRepositoryImpl implements UploadRepository {
   final FilePickerService _filePickerService;
   final DocumentParserService _documentParserService;
@@ -35,28 +35,56 @@ class UploadRepositoryImpl implements UploadRepository {
   }) : _uuid = uuid ?? const Uuid();
 
   @override
-  Future<UploadedDocumentModel?> pickAndParseDocument({
+  Future<List<UploadedDocumentModel>> pickAndParseDocuments({
+    bool allowMultiple = true,
     UploadProgressCallback? onProgress,
   }) async {
     onProgress?.call(UploadOperationStage.pickingFile, 0.05);
-    final picked = await _filePickerService.pickDocument();
-    if (picked == null) return null;
+    final pickedList =
+        await _filePickerService.pickDocuments(allowMultiple: allowMultiple);
+    if (pickedList.isEmpty) return const [];
 
     onProgress?.call(UploadOperationStage.validatingFile, 0.15);
-    return _documentParserService.parse(picked, onProgress: onProgress);
+    return _parsePayloads(pickedList, onProgress: onProgress);
   }
 
   @override
-  Future<UploadedDocumentModel?> pickAndParseImage({
+  Future<List<UploadedDocumentModel>> pickAndParseImages({
     required bool fromCamera,
+    bool allowMultiple = true,
     UploadProgressCallback? onProgress,
   }) async {
     onProgress?.call(UploadOperationStage.pickingFile, 0.05);
-    final picked = await _filePickerService.pickImage(fromCamera: fromCamera);
-    if (picked == null) return null;
+    final pickedList = await _filePickerService.pickImages(
+      fromCamera: fromCamera,
+      allowMultiple: allowMultiple,
+    );
+    if (pickedList.isEmpty) return const [];
 
     onProgress?.call(UploadOperationStage.validatingFile, 0.15);
-    return _documentParserService.parse(picked, onProgress: onProgress);
+    return _parsePayloads(pickedList, onProgress: onProgress);
+  }
+
+  Future<List<UploadedDocumentModel>> _parsePayloads(
+    List<PickedFilePayload> payloads, {
+    UploadProgressCallback? onProgress,
+  }) async {
+    final parsedDocuments = <UploadedDocumentModel>[];
+    final total = payloads.length;
+
+    for (var i = 0; i < total; i++) {
+      final payload = payloads[i];
+      final doc = await _documentParserService.parse(
+        payload,
+        onProgress: (stage, fileProgress) {
+          final overallProgress = 0.15 + (0.85 * ((i + fileProgress) / total));
+          onProgress?.call(stage, overallProgress.clamp(0.0, 1.0));
+        },
+      );
+      parsedDocuments.add(doc);
+    }
+
+    return parsedDocuments;
   }
 
   @override
@@ -76,64 +104,93 @@ class UploadRepositoryImpl implements UploadRepository {
   }
 
   @override
-  Future<AiDocumentSuggestionModel> suggestDocumentMetadata(
-    UploadedDocumentModel document,
+  Future<AiDocumentSuggestionModel> suggestDocumentsMetadata(
+    List<UploadedDocumentModel> documents,
   ) {
-    return _uploadAiService.suggestDocumentMetadata(document);
+    return _uploadAiService.suggestDocumentsMetadata(documents);
   }
 
   @override
   Future<GeneratedQuizModel> generateAndSaveQuiz({
-    required UploadedDocumentModel document,
+    required List<UploadedDocumentModel> documents,
     required QuizConfigModel config,
     UploadProgressCallback? onProgress,
   }) async {
+    if (documents.isEmpty) {
+      throw const DocumentParsingException(
+        'Please upload at least one study document first.',
+      );
+    }
+
     onProgress?.call(UploadOperationStage.savingQuiz, 0.05);
 
-    final localFilePath = await _materialPersistenceService.copyMaterialLocally(document);
-
-    await _materialPersistenceService.saveSubmission(
-      document: document,
-      config: config,
-      localFilePath: localFilePath,
-      supabaseFilePath: null,
-    );
-
-    String? supabaseFilePath;
-    try {
-      supabaseFilePath = await _materialStorageService.uploadMaterial(
-        document: document,
-        localFilePath: localFilePath,
+    for (var i = 0; i < documents.length; i++) {
+      final document = documents[i];
+      final localFilePath =
+          await _materialPersistenceService.copyMaterialLocally(document);
+      debugPrint(
+        '[UPLOAD] File ${i + 1}/${documents.length} copied locally: $localFilePath',
       );
 
       await _materialPersistenceService.saveSubmission(
         document: document,
         config: config,
         localFilePath: localFilePath,
-        supabaseFilePath: supabaseFilePath,
+        supabaseFilePath: null,
       );
-    } on MaterialStorageException {
-      rethrow;
+
+      try {
+        final supabaseFilePath = await _materialStorageService.uploadMaterial(
+          document: document,
+          localFilePath: localFilePath,
+        );
+        debugPrint(
+          '[UPLOAD] Uploaded ${document.fileName} to Supabase: $supabaseFilePath',
+        );
+
+        await _materialPersistenceService.saveSubmission(
+          document: document,
+          config: config,
+          localFilePath: localFilePath,
+          supabaseFilePath: supabaseFilePath,
+        );
+      } on MaterialStorageException {
+        debugPrint('[UPLOAD] Supabase upload failed for ${document.fileName}');
+        rethrow;
+      }
+
+      onProgress?.call(
+        UploadOperationStage.savingQuiz,
+        0.05 + (0.15 * ((i + 1) / documents.length)),
+      );
     }
 
-    onProgress?.call(UploadOperationStage.savingQuiz, 0.15);
-
     final questions = await _uploadAiService.generateQuizQuestions(
-      document: document,
+      documents: documents,
       config: config,
       onProgress: onProgress,
     );
+
+    final totalSizeBytes =
+        documents.fold<int>(0, (sum, doc) => sum + doc.sizeBytes);
+    final totalUnitCount =
+        documents.fold<int>(0, (sum, doc) => sum + doc.unitCount);
+    final sourceFileNames = documents.map((d) => d.fileName).toList();
+    final primarySourceLabel = documents.length == 1
+        ? documents.first.fileName
+        : '${documents.first.fileName} (+${documents.length - 1})';
 
     final quiz = GeneratedQuizModel(
       id: _uuid.v4(),
       userId: _quizStorageService.currentUserId,
       title: config.subjectTitle.trim().isNotEmpty
           ? config.subjectTitle.trim()
-          : document.fileNameWithoutExtension,
+          : documents.first.fileNameWithoutExtension,
       knowledgeDomain: config.knowledgeDomain,
-      sourceFileName: document.fileName,
-      sourceFileSizeBytes: document.sizeBytes,
-      sourceUnitCount: document.unitCount,
+      sourceFileName: primarySourceLabel,
+      sourceFileNames: sourceFileNames,
+      sourceFileSizeBytes: totalSizeBytes,
+      sourceUnitCount: totalUnitCount,
       config: config,
       questions: questions,
       creditsConsumed: config.creditsRequired,
@@ -142,6 +199,7 @@ class UploadRepositoryImpl implements UploadRepository {
 
     onProgress?.call(UploadOperationStage.savingQuiz, 0.9);
     await _quizStorageService.saveGeneratedQuiz(quiz);
+    debugPrint('[UPLOAD] Quiz saved to Firestore: ${quiz.id}');
     onProgress?.call(UploadOperationStage.savingQuiz, 1.0);
 
     return quiz;

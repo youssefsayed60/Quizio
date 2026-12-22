@@ -23,20 +23,22 @@ typedef UploadProgressCallback = void Function(
 
 /// Abstract contract for the upload & quiz generation feature.
 abstract class UploadRepository {
-  /// Opens the platform file picker and parses the selected document.
-  /// Returns `null` if the user cancels the picker.
-  Future<UploadedDocumentModel?> pickAndParseDocument({
+  /// Opens the platform file picker allowing one or multiple documents.
+  /// Returns an empty list if the user cancels the picker.
+  Future<List<UploadedDocumentModel>> pickAndParseDocuments({
+    bool allowMultiple = true,
     UploadProgressCallback? onProgress,
   });
 
-  /// Opens the gallery or camera via `image_picker` and parses/OCRs the image.
-  /// Returns `null` if the user cancels the picker.
-  Future<UploadedDocumentModel?> pickAndParseImage({
+  /// Opens the gallery (multi-select supported) or camera and parses/OCRs images.
+  /// Returns an empty list if the user cancels the picker.
+  Future<List<UploadedDocumentModel>> pickAndParseImages({
     required bool fromCamera,
+    bool allowMultiple = true,
     UploadProgressCallback? onProgress,
   });
 
-  /// Validates and parses a file received via drag-and-drop or share intent.
+  /// Validates and parses a single file received via drag-and-drop or share intent.
   Future<UploadedDocumentModel> parseDroppedFile({
     required String filePath,
     String? fileName,
@@ -44,15 +46,16 @@ abstract class UploadRepository {
     UploadProgressCallback? onProgress,
   });
 
-  /// Uses AI to suggest a subject title and knowledge domain chips.
-  Future<AiDocumentSuggestionModel> suggestDocumentMetadata(
-    UploadedDocumentModel document,
+  /// Uses AI to suggest a subject title and knowledge domain chips
+  /// across one or more uploaded documents.
+  Future<AiDocumentSuggestionModel> suggestDocumentsMetadata(
+    List<UploadedDocumentModel> documents,
   );
 
-  /// Generates a quiz from the parsed document and user configuration,
-  /// and persists it for the current user.
+  /// Generates a quiz from one or more parsed documents and user configuration,
+  /// and persists both the source materials and generated quiz.
   Future<GeneratedQuizModel> generateAndSaveQuiz({
-    required UploadedDocumentModel document,
+    required List<UploadedDocumentModel> documents,
     required QuizConfigModel config,
     UploadProgressCallback? onProgress,
   });

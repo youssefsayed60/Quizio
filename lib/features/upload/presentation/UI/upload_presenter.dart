@@ -1,13 +1,9 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../data/models/uploaded_document_model.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/bottom_navigation_bar.dart';
@@ -16,6 +12,7 @@ import '../../domain/usecases/pick_and_parse_document_usecase.dart';
 import '../BLoC/upload_bloc.dart';
 import '../BLoC/upload_event.dart';
 import '../BLoC/upload_state.dart';
+import 'helpers/upload_helpers.dart';
 import 'widgets/drop_zone_card.dart';
 import 'widgets/generate_quiz_button.dart';
 import 'widgets/quiz_config_card.dart';
@@ -76,13 +73,15 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
         if (state.status == UploadStatus.quizGenerated &&
             state.generatedQuiz != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            const SnackBar(
               content: Text('Quiz Generated Successfully!'),
               backgroundColor: AppColors.primaryLight,
             ),
           );
           Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const QuizScreen()),
+            MaterialPageRoute<void>(
+              builder: (_) => QuizScreen(quiz: state.generatedQuiz),
+            ),
           );
         }
 
@@ -129,6 +128,7 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                               onTap: () => bloc.add(
                                 const PickDocumentRequested(
                                   source: UploadPickSource.filePicker,
+                                  append: true,
                                 ),
                               ),
                             ),
@@ -146,25 +146,37 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               UploadedDocumentCard(
-                                document: state.document!,
+                                documents: state.documents,
                                 config: state.config,
                                 isSuggesting: state.isSuggestingMetadata,
+                                isAddingFiles: state.isParsingDocument,
                                 titleController: _titleController,
                                 onTitleChanged: (val) =>
                                     bloc.add(SubjectTitleChanged(val)),
                                 onDomainSelected: (domain) =>
                                     bloc.add(KnowledgeDomainSelected(domain)),
                                 onAddCustomDomain: () =>
-                                    _showAddCustomDomainDialog(context, bloc),
-                                onReplaceTap: () => bloc.add(
-                                  const ReplaceDocumentRequested(
+                                    UploadHelpers.showAddCustomDomainDialog(
+                                  context,
+                                  bloc,
+                                ),
+                                onAddMoreFilesTap: () => bloc.add(
+                                  const PickDocumentRequested(
+                                    source: UploadPickSource.filePicker,
+                                    append: true,
+                                  ),
+                                ),
+                                onReplaceTap: (doc) => bloc.add(
+                                  ReplaceDocumentRequested(
+                                    documentId: doc.id,
                                     source: UploadPickSource.filePicker,
                                   ),
                                 ),
-                                onRemoveTap: () =>
-                                    bloc.add(const RemoveDocumentRequested()),
-                                onPreviewTap: () =>
-                                    _openDocument(context, state.document!),
+                                onRemoveTap: (doc) => bloc.add(
+                                  RemoveDocumentRequested(documentId: doc.id),
+                                ),
+                                onPreviewTap: (doc) =>
+                                    UploadHelpers.openDocument(context, doc),
                               ),
                               SizedBox(height: 16.h),
                               QuizConfigCard(
@@ -202,101 +214,5 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
         );
       },
     );
-  }
-
-  void _showAddCustomDomainDialog(BuildContext context, UploadBloc bloc) {
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
-        ),
-        title: Text(
-          LocaleKeys.uploadCustomDomainPrompt.tr(),
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
-          decoration: InputDecoration(
-            hintText: LocaleKeys.uploadCustomDomainHint.tr(),
-            hintStyle: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13.sp,
-            ),
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
-              borderSide: BorderSide(color: AppColors.border),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              LocaleKeys.cancel.tr(),
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13.sp),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryLight,
-              elevation: 0,
-            ),
-            onPressed: () {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) {
-                bloc.add(CustomDomainAdded(text));
-              }
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(
-              LocaleKeys.uploadAdd.tr(),
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13.sp,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _openDocument(
-    BuildContext context,
-    UploadedDocumentModel document,
-  ) async {
-    if (document.filePath.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The document file is not available locally.')),
-      );
-      return;
-    }
-
-    final uri = Uri.file(document.filePath);
-    final opened = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
-
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not open ${document.fileName}.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
   }
 }

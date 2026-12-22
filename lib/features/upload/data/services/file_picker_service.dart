@@ -26,45 +26,76 @@ class PickedFilePayload {
   });
 }
 
-/// Handles selecting files or images and validating extension and size limits.
+/// Handles selecting single or multiple files/images and validating extension and size limits.
 class FilePickerService {
   final ImagePicker _imagePicker;
 
   FilePickerService({ImagePicker? imagePicker})
       : _imagePicker = imagePicker ?? ImagePicker();
 
-  /// Opens the OS file picker filtered to supported document & image types.
-  /// Returns `null` when the user cancels.
-  Future<PickedFilePayload?> pickDocument() async {
+  /// Opens the OS file picker allowing one or multiple supported documents.
+  /// Returns an empty list when the user cancels.
+  Future<List<PickedFilePayload>> pickDocuments({
+    bool allowMultiple = true,
+  }) async {
     const typeGroup = XTypeGroup(
       label: 'Study Documents',
       extensions: SupportedDocumentType.allowedExtensions,
     );
 
-    final XFile? file = await openFile(acceptedTypeGroups: [typeGroup]);
-    if (file == null) return null;
+    final List<XFile> files;
+    if (allowMultiple) {
+      files = await openFiles(acceptedTypeGroups: [typeGroup]);
+    } else {
+      final single = await openFile(acceptedTypeGroups: [typeGroup]);
+      files = single != null ? [single] : const [];
+    }
 
-    return validateAndBuildPayload(
-      filePath: file.path,
-      fileName: file.name,
-      xFile: file,
-    );
+    if (files.isEmpty) return const [];
+
+    final payloads = <PickedFilePayload>[];
+    for (final file in files) {
+      payloads.add(
+        await validateAndBuildPayload(
+          filePath: file.path,
+          fileName: file.name,
+          xFile: file,
+        ),
+      );
+    }
+    return payloads;
   }
 
-  /// Opens the gallery or camera to pick a PNG/JPG study image.
-  /// Returns `null` when the user cancels.
-  Future<PickedFilePayload?> pickImage({required bool fromCamera}) async {
-    final XFile? image = await _imagePicker.pickImage(
-      source: fromCamera ? ImageSource.camera : ImageSource.gallery,
-      imageQuality: 95,
-    );
-    if (image == null) return null;
+  /// Opens the gallery (multi-select supported) or camera to pick PNG/JPG study images.
+  /// Returns an empty list when the user cancels.
+  Future<List<PickedFilePayload>> pickImages({
+    required bool fromCamera,
+    bool allowMultiple = true,
+  }) async {
+    final List<XFile> images;
+    if (fromCamera || !allowMultiple) {
+      final single = await _imagePicker.pickImage(
+        source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+        imageQuality: 95,
+      );
+      images = single != null ? [single] : const [];
+    } else {
+      images = await _imagePicker.pickMultiImage(imageQuality: 95);
+    }
 
-    return validateAndBuildPayload(
-      filePath: image.path,
-      fileName: image.name,
-      xFile: image,
-    );
+    if (images.isEmpty) return const [];
+
+    final payloads = <PickedFilePayload>[];
+    for (final image in images) {
+      payloads.add(
+        await validateAndBuildPayload(
+          filePath: image.path,
+          fileName: image.name,
+          xFile: image,
+        ),
+      );
+    }
+    return payloads;
   }
 
   /// Validates a dropped, shared, or picked file against format and 50 MB limits.
@@ -91,7 +122,10 @@ class FilePickerService {
       sizeBytes = resolvedBytes.lengthInBytes;
     } else if (xFile != null) {
       sizeBytes = await xFile.length();
-      if (kIsWeb || docType == SupportedDocumentType.pptx || docType == SupportedDocumentType.docx || docType.isImage) {
+      if (kIsWeb ||
+          docType == SupportedDocumentType.pptx ||
+          docType == SupportedDocumentType.docx ||
+          docType.isImage) {
         resolvedBytes = await xFile.readAsBytes();
       }
     } else if (!kIsWeb && filePath.isNotEmpty) {

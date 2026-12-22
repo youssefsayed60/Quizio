@@ -9,26 +9,30 @@ import '../../../data/models/uploaded_document_model.dart';
 import '../helpers/upload_helpers.dart';
 
 class UploadedDocumentCard extends StatelessWidget {
-  final UploadedDocumentModel document;
+  final List<UploadedDocumentModel> documents;
   final QuizConfigModel config;
   final bool isSuggesting;
+  final bool isAddingFiles;
   final TextEditingController titleController;
   final ValueChanged<String> onTitleChanged;
   final ValueChanged<String> onDomainSelected;
   final VoidCallback onAddCustomDomain;
-  final VoidCallback onReplaceTap;
-  final VoidCallback onRemoveTap;
-  final VoidCallback onPreviewTap;
+  final VoidCallback onAddMoreFilesTap;
+  final ValueChanged<UploadedDocumentModel> onReplaceTap;
+  final ValueChanged<UploadedDocumentModel> onRemoveTap;
+  final ValueChanged<UploadedDocumentModel> onPreviewTap;
 
   const UploadedDocumentCard({
     super.key,
-    required this.document,
+    required this.documents,
     required this.config,
     required this.isSuggesting,
+    this.isAddingFiles = false,
     required this.titleController,
     required this.onTitleChanged,
     required this.onDomainSelected,
     required this.onAddCustomDomain,
+    required this.onAddMoreFilesTap,
     required this.onReplaceTap,
     required this.onRemoveTap,
     required this.onPreviewTap,
@@ -36,8 +40,9 @@ class UploadedDocumentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sizeMb = UploadHelpers.formatFileSizeMb(document.sizeBytes);
-    final unitLabel = document.isSlideBased ? 'Slides' : 'Pages';
+    final totalBytes =
+        documents.fold<int>(0, (sum, doc) => sum + doc.sizeBytes);
+    final totalSizeMb = UploadHelpers.formatFileSizeMb(totalBytes);
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -49,69 +54,123 @@ class UploadedDocumentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
-            ),
-            child: Row(
+          if (documents.length > 1) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  width: 38.w,
-                  height: 38.w,
-                  decoration: BoxDecoration(
-                    color: _getFileBadgeColor(document.fileType),
-                    borderRadius: BorderRadius.circular(10.r),
+                Text(
+                  LocaleKeys.uploadFilesSummary.tr(
+                    namedArgs: {
+                      'count': '${documents.length}',
+                      'size': totalSizeMb,
+                    },
                   ),
-                  child: Icon(_getFileIcon(document.fileType), size: 20.sp, color: Colors.white),
+                  style: TextStyle(
+                    color: AppColors.primaryLight,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: InkWell(
-                    onTap: onPreviewTap,
-                    borderRadius: BorderRadius.circular(8.r),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(document.fileName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: AppColors.textPrimary, fontSize: 13.5.sp, fontWeight: FontWeight.w700)),
-                        SizedBox(height: 2.h),
-                        Text('$sizeMb MB • ${document.unitCount} $unitLabel Parsed',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp)),
-                      ],
+              ],
+            ),
+            SizedBox(height: 10.h),
+          ],
+          for (var i = 0; i < documents.length; i++) ...[
+            _UploadedFileTile(
+              document: documents[i],
+              onReplaceTap: () => onReplaceTap(documents[i]),
+              onRemoveTap: () => onRemoveTap(documents[i]),
+              onPreviewTap: () => onPreviewTap(documents[i]),
+            ),
+            if (i < documents.length - 1) SizedBox(height: 10.h),
+          ],
+          SizedBox(height: 10.h),
+          InkWell(
+            onTap: isAddingFiles ? null : onAddMoreFilesTap,
+            borderRadius: BorderRadius.circular(12.r),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: AppColors.primaryLight.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (isAddingFiles) ...[
+                    SizedBox(
+                      width: 14.w,
+                      height: 14.w,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primaryLight,
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                  ] else ...[
+                    Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 16.sp,
+                      color: AppColors.primaryLight,
+                    ),
+                    SizedBox(width: 6.w),
+                  ],
+                  Text(
+                    LocaleKeys.uploadAddMoreFiles.tr(),
+                    style: TextStyle(
+                      color: AppColors.primaryLight,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                _DocumentActionButton(icon: Icons.autorenew_rounded, onTap: onReplaceTap),
-                SizedBox(width: 8.w),
-                _DocumentActionButton(icon: Icons.close_rounded, onTap: onRemoveTap),
-                SizedBox(width: 8.w),
-                _DocumentActionButton(icon: Icons.remove_red_eye_rounded, onTap: onPreviewTap),
-              ],
+                ],
+              ),
             ),
           ),
           SizedBox(height: 16.h),
-          Text(LocaleKeys.uploadDeckTitleLabel.tr(),
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
+          Text(
+            LocaleKeys.uploadDeckTitleLabel.tr(),
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           SizedBox(height: 6.h),
           TextField(
             controller: titleController,
             onChanged: onTitleChanged,
-            style: TextStyle(color: AppColors.textPrimary, fontSize: 13.sp, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+            ),
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.surface,
-              contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-              prefixIcon: Icon(Icons.notes_rounded, size: 18.sp, color: AppColors.primaryLight),
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+              prefixIcon: Icon(
+                Icons.notes_rounded,
+                size: 18.sp,
+                color: AppColors.primaryLight,
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10.r),
-                borderSide: BorderSide(color: AppColors.border.withValues(alpha: 0.5)),
+                borderSide: BorderSide(
+                  color: AppColors.border.withValues(alpha: 0.5),
+                ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10.r),
-                borderSide: BorderSide(color: AppColors.primaryLight, width: 1.5),
+                borderSide: BorderSide(
+                  color: AppColors.primaryLight,
+                  width: 1.5,
+                ),
               ),
             ),
           ),
@@ -119,18 +178,42 @@ class UploadedDocumentCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('${LocaleKeys.uploadKnowledgeDomain.tr()} *',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
-              Row(children: [
-                if (isSuggesting)
-                  SizedBox(width: 12.w, height: 12.w,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryLight))
-                else
-                  Icon(Icons.auto_awesome_rounded, size: 12.sp, color: AppColors.primaryLight),
-                SizedBox(width: 4.w),
-                Text(LocaleKeys.uploadAiSuggested.tr(),
-                  style: TextStyle(color: AppColors.primaryLight, fontSize: 10.5.sp, fontWeight: FontWeight.w600)),
-              ]),
+              Text(
+                '${LocaleKeys.uploadKnowledgeDomain.tr()} *',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Row(
+                children: [
+                  if (isSuggesting)
+                    SizedBox(
+                      width: 12.w,
+                      height: 12.w,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primaryLight,
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 12.sp,
+                      color: AppColors.primaryLight,
+                    ),
+                  SizedBox(width: 4.w),
+                  Text(
+                    LocaleKeys.uploadAiSuggested.tr(),
+                    style: TextStyle(
+                      color: AppColors.primaryLight,
+                      fontSize: 10.5.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           SizedBox(height: 8.h),
@@ -151,20 +234,102 @@ class UploadedDocumentCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  Color _getFileBadgeColor(SupportedDocumentType type) => switch (type) {
-    SupportedDocumentType.pdf => const Color(0xFFB71C1C),
-    SupportedDocumentType.pptx => const Color(0xFFD84315),
-    SupportedDocumentType.docx => const Color(0xFF1565C0),
-    _ => const Color(0xFF2E7D32),
-  };
+class _UploadedFileTile extends StatelessWidget {
+  final UploadedDocumentModel document;
+  final VoidCallback onReplaceTap;
+  final VoidCallback onRemoveTap;
+  final VoidCallback onPreviewTap;
 
-  IconData _getFileIcon(SupportedDocumentType type) => switch (type) {
-    SupportedDocumentType.pdf => Icons.picture_as_pdf_rounded,
-    SupportedDocumentType.pptx => Icons.slideshow_rounded,
-    SupportedDocumentType.docx => Icons.description_rounded,
-    _ => Icons.image_rounded,
-  };
+  const _UploadedFileTile({
+    required this.document,
+    required this.onReplaceTap,
+    required this.onRemoveTap,
+    required this.onPreviewTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sizeMb = UploadHelpers.formatFileSizeMb(document.sizeBytes);
+    final unitLabel = document.isSlideBased ? 'Slides' : 'Pages';
+
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38.w,
+            height: 38.w,
+            decoration: BoxDecoration(
+              color: UploadHelpers.getFileBadgeColor(document.fileType),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Icon(
+              UploadHelpers.getFileIcon(document.fileType),
+              size: 20.sp,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: InkWell(
+              onTap: onPreviewTap,
+              borderRadius: BorderRadius.circular(8.r),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    document.fileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    LocaleKeys.uploadFileInfoParsed.tr(
+                      namedArgs: {
+                        'size': sizeMb,
+                        'count': '${document.unitCount}',
+                        'unit': unitLabel,
+                      },
+                    ),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11.sp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _DocumentActionButton(
+            icon: Icons.autorenew_rounded,
+            onTap: onReplaceTap,
+          ),
+          SizedBox(width: 8.w),
+          _DocumentActionButton(
+            icon: Icons.close_rounded,
+            onTap: onRemoveTap,
+          ),
+          SizedBox(width: 8.w),
+          _DocumentActionButton(
+            icon: Icons.remove_red_eye_rounded,
+            onTap: onPreviewTap,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DocumentActionButton extends StatelessWidget {
@@ -196,7 +361,12 @@ class DomainChip extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const DomainChip({super.key, required this.label, required this.isSelected, required this.onTap});
+  const DomainChip({
+    super.key,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -209,19 +379,29 @@ class DomainChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected ? AppColors.primaryLight : AppColors.surface,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: isSelected ? AppColors.primaryLight : AppColors.border.withValues(alpha: 0.5)),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.primaryLight
+                : AppColors.border.withValues(alpha: 0.5),
+          ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (isSelected) ...[
-            Icon(Icons.check_rounded, size: 14.sp, color: Colors.white),
-            SizedBox(width: 4.w),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSelected) ...[
+              Icon(Icons.check_rounded, size: 14.sp, color: Colors.white),
+              SizedBox(width: 4.w),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+                fontSize: 11.5.sp,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
           ],
-          Text(label, style: TextStyle(
-            color: isSelected ? Colors.white : AppColors.textSecondary,
-            fontSize: 11.5.sp,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          )),
-        ]),
+        ),
       ),
     );
   }
@@ -242,14 +422,25 @@ class CustomDomainChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: AppColors.primaryLight.withValues(alpha: 0.4),
+          ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.add_rounded, size: 14.sp, color: AppColors.primaryLight),
-          SizedBox(width: 4.w),
-          Text(LocaleKeys.uploadAddCustomDomain.tr(), style: TextStyle(
-            color: AppColors.primaryLight, fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.add_rounded, size: 14.sp, color: AppColors.primaryLight),
+            SizedBox(width: 4.w),
+            Text(
+              LocaleKeys.uploadAddCustomDomain.tr(),
+              style: TextStyle(
+                color: AppColors.primaryLight,
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

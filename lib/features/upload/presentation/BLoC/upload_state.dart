@@ -21,7 +21,7 @@ class UploadState extends Equatable {
   final UploadStatus status;
   final UploadOperationStage? activeStage;
   final double progress;
-  final UploadedDocumentModel? document;
+  final List<UploadedDocumentModel> documents;
   final QuizConfigModel config;
   final AiDocumentSuggestionModel? aiSuggestion;
   final GeneratedQuizModel? generatedQuiz;
@@ -32,7 +32,7 @@ class UploadState extends Equatable {
     this.status = UploadStatus.initial,
     this.activeStage,
     this.progress = 0.0,
-    this.document,
+    this.documents = const [],
     this.config = const QuizConfigModel(),
     this.aiSuggestion,
     this.generatedQuiz,
@@ -40,7 +40,19 @@ class UploadState extends Equatable {
     this.errorMessage,
   });
 
-  bool get hasDocument => document != null;
+  /// Primary/first document for convenience.
+  UploadedDocumentModel? get document =>
+      documents.isNotEmpty ? documents.first : null;
+
+  bool get hasDocument => documents.isNotEmpty;
+
+  bool get hasMultipleDocuments => documents.length > 1;
+
+  int get totalSizeBytes =>
+      documents.fold<int>(0, (sum, doc) => sum + doc.sizeBytes);
+
+  int get totalUnitCount =>
+      documents.fold<int>(0, (sum, doc) => sum + doc.unitCount);
 
   bool get isParsingDocument => status == UploadStatus.pickingAndParsing;
 
@@ -59,8 +71,7 @@ class UploadState extends Equatable {
     UploadOperationStage? activeStage,
     bool clearActiveStage = false,
     double? progress,
-    UploadedDocumentModel? document,
-    bool clearDocument = false,
+    List<UploadedDocumentModel>? documents,
     QuizConfigModel? config,
     AiDocumentSuggestionModel? aiSuggestion,
     bool clearAiSuggestion = false,
@@ -75,7 +86,7 @@ class UploadState extends Equatable {
       activeStage:
           clearActiveStage ? null : (activeStage ?? this.activeStage),
       progress: progress ?? this.progress,
-      document: clearDocument ? null : (document ?? this.document),
+      documents: documents ?? this.documents,
       config: config ?? this.config,
       aiSuggestion:
           clearAiSuggestion ? null : (aiSuggestion ?? this.aiSuggestion),
@@ -92,7 +103,7 @@ class UploadState extends Equatable {
         status,
         activeStage,
         progress,
-        document,
+        documents,
         config,
         aiSuggestion,
         generatedQuiz,

@@ -12,25 +12,13 @@ sealed class UploadEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Opens the platform picker (or gallery/camera) to select and parse a file.
-final class PickDocumentRequested extends UploadEvent {
-  final UploadPickSource source;
-
-  const PickDocumentRequested({
-    this.source = UploadPickSource.filePicker,
-  });
-
-  @override
-  List<Object?> get props => [source];
-}
-
-/// Processes a file dropped onto the upload zone or shared into the app.
-final class DropDocumentRequested extends UploadEvent {
+/// Payload descriptor for a single dropped file.
+class DroppedFilePayload extends Equatable {
   final String filePath;
   final String? fileName;
   final Uint8List? bytes;
 
-  const DropDocumentRequested({
+  const DroppedFilePayload({
     required this.filePath,
     this.fileName,
     this.bytes,
@@ -40,24 +28,77 @@ final class DropDocumentRequested extends UploadEvent {
   List<Object?> get props => [filePath, fileName, bytes];
 }
 
-/// Replaces the currently loaded file with a newly picked one.
+/// Opens the platform picker (or gallery/camera) to select and parse one or more files.
+final class PickDocumentRequested extends UploadEvent {
+  final UploadPickSource source;
+  final bool append;
+
+  const PickDocumentRequested({
+    this.source = UploadPickSource.filePicker,
+    this.append = true,
+  });
+
+  @override
+  List<Object?> get props => [source, append];
+}
+
+/// Processes a single file dropped onto the upload zone or shared into the app.
+final class DropDocumentRequested extends UploadEvent {
+  final String filePath;
+  final String? fileName;
+  final Uint8List? bytes;
+  final bool append;
+
+  const DropDocumentRequested({
+    required this.filePath,
+    this.fileName,
+    this.bytes,
+    this.append = true,
+  });
+
+  @override
+  List<Object?> get props => [filePath, fileName, bytes, append];
+}
+
+/// Processes multiple dropped files in a single batch.
+final class DropDocumentsRequested extends UploadEvent {
+  final List<DroppedFilePayload> files;
+  final bool append;
+
+  const DropDocumentsRequested({
+    required this.files,
+    this.append = true,
+  });
+
+  @override
+  List<Object?> get props => [files, append];
+}
+
+/// Replaces a specific document (when [documentId] is provided) or all documents.
 final class ReplaceDocumentRequested extends UploadEvent {
+  final String? documentId;
   final UploadPickSource source;
 
   const ReplaceDocumentRequested({
+    this.documentId,
     this.source = UploadPickSource.filePicker,
   });
 
   @override
-  List<Object?> get props => [source];
+  List<Object?> get props => [documentId, source];
 }
 
-/// Removes the currently loaded document and clears document-bound suggestions.
+/// Removes a specific document (when [documentId] is provided) or all documents.
 final class RemoveDocumentRequested extends UploadEvent {
-  const RemoveDocumentRequested();
+  final String? documentId;
+
+  const RemoveDocumentRequested({this.documentId});
+
+  @override
+  List<Object?> get props => [documentId];
 }
 
-/// Explicitly requests AI title & knowledge-domain suggestions for the loaded file.
+/// Explicitly requests AI title & knowledge-domain suggestions for all loaded files.
 final class RequestAiMetadataSuggestion extends UploadEvent {
   const RequestAiMetadataSuggestion();
 }
@@ -132,12 +173,12 @@ final class QuizLanguageChanged extends UploadEvent {
   List<Object?> get props => [languageCode];
 }
 
-/// Triggers AI quiz generation and Firestore persistence.
+/// Triggers AI quiz generation and persistence for all uploaded documents.
 final class GenerateQuizRequested extends UploadEvent {
   const GenerateQuizRequested();
 }
 
-/// Dismisses the current error message while keeping loaded document & settings.
+/// Dismisses the current error message while keeping loaded documents & settings.
 final class ClearUploadError extends UploadEvent {
   const ClearUploadError();
 }
