@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quizio/core/widgets/app_top_bar.dart';
 import 'package:quizio/core/widgets/bottom_navigation_bar.dart';
+import 'package:quizio/features/library/presentation/ui/library_presenter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
@@ -96,6 +97,10 @@ class _HomeView extends StatelessWidget {
       case HomeStatus.loaded:
         final data = state.data;
         if (data == null) return const SizedBox.shrink();
+
+        if (state.selectedTabIndex == 1) {
+          return const LibraryPresenter();
+        }
 
         if (state.selectedTabIndex == 4) {
           return const ProfileScreen();

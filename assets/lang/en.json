@@ -182,5 +182,21 @@
     "source_camera_desc": "Use camera to capture",
     "source_files_desc": "Browse local files",
     "source_gallery_desc": "Select from photo gallery"
+  },
+  "library": {
+    "title": "My Library",
+    "empty_title": "No materials yet",
+    "empty_subtitle": "Upload documents to build your study library",
+    "rename_title": "Rename material",
+    "rename_hint": "Enter new name",
+    "rename_confirm": "Rename",
+    "delete_title": "Delete material",
+    "delete_message": "Are you sure you want to delete {name}?",
+    "delete_confirm": "Delete",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "days_ago": "{days} days ago",
+    "search_hint": "Search materials...",
+    "no_results": "No materials found"
   }
 }

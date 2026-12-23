@@ -87,6 +87,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       final pickedDocuments = await _pickAndParseDocument(
         source: source,
         allowMultiple: replaceDocumentId == null,
+        config: state.config,
         onProgress: (stage, progress) {
           emit(
             state.copyWith(
@@ -182,6 +183,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
           filePath: file.filePath,
           fileName: file.fileName,
           bytes: file.bytes,
+          config: state.config,
           onProgress: (stage, fileProgress) {
             final overall = 0.1 + (0.9 * ((i + fileProgress) / files.length));
             emit(
@@ -240,9 +242,10 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     for (final doc in incoming) {
       final isDuplicate = merged.any(
         (existingDoc) =>
-            existingDoc.fileName == doc.fileName &&
-            existingDoc.sizeBytes == doc.sizeBytes &&
-            existingDoc.filePath == doc.filePath,
+            existingDoc.id == doc.id ||
+            (existingDoc.fileName == doc.fileName &&
+                existingDoc.sizeBytes == doc.sizeBytes &&
+                existingDoc.fileType == doc.fileType),
       );
       if (!isDuplicate) {
         merged.add(doc);

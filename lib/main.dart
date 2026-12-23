@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
@@ -23,19 +24,12 @@ Future<void> main() async {
     providerAndroid: AndroidDebugProvider(),
   );
 
-  // Get debug token for App Check
-  final appCheckToken = await FirebaseAppCheck.instance.getToken();
-  debugPrint('[APP_CHECK] Debug token: $appCheckToken');
-
   await Supabase.initialize(
     url: 'https://grvmaivyfagahrkstjcz.supabase.co',
     anonKey: 'sb_publishable_vZXtIFGStbzdwecPkjvL-Q_t3i96pu8',
   );
 
-
   await setupServiceLocator();
-
-  setupServiceLocator();
 
   runApp(
     EasyLocalization(
@@ -65,11 +59,9 @@ class MyApp extends StatelessWidget {
           title: 'Quizio',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.darkTheme,
-
           locale: context.locale,
           supportedLocales: context.supportedLocales,
           localizationsDelegates: context.localizationDelegates,
-
           home: const SplashScreen(),
         );
       },

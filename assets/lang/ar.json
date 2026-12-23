@@ -182,5 +182,21 @@
     "source_camera_desc": "استخدم الكاميرا للتصوير",
     "source_files_desc": "تصفح الملفات المحلية",
     "source_gallery_desc": "اختر من معرض الصور"
+  },
+  "library": {
+    "title": "مكتبتي",
+    "empty_title": "لا توجد مواد بعد",
+    "empty_subtitle": "قم برفع المستندات لبناء مكتبة دراستك",
+    "rename_title": "إعادة تسمية المادة",
+    "rename_hint": "أدخل الاسم الجديد",
+    "rename_confirm": "إعادة التسمية",
+    "delete_title": "حذف المادة",
+    "delete_message": "هل أنت متأكد من حذف {name}؟",
+    "delete_confirm": "حذف",
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "days_ago": "منذ {days} أيام",
+    "search_hint": "ابحث في المواد...",
+    "no_results": "لم يتم العثور على مواد"
   }
 }

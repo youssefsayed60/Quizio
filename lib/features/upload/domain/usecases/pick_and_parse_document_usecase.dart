@@ -1,3 +1,4 @@
+import '../../data/models/quiz_config_model.dart';
 import '../../data/models/uploaded_document_model.dart';
 import '../repositories/upload_repository.dart';
 
@@ -8,7 +9,8 @@ enum UploadPickSource {
   cameraImage,
 }
 
-/// Picks one or more study documents/images from the device and parses them locally.
+/// Picks one or more study documents/images from the device, parses them,
+/// saves them to local DB, and uploads them to Supabase.
 class PickAndParseDocumentUseCase {
   final UploadRepository _repository;
 
@@ -17,21 +19,25 @@ class PickAndParseDocumentUseCase {
   Future<List<UploadedDocumentModel>> call({
     UploadPickSource source = UploadPickSource.filePicker,
     bool allowMultiple = true,
+    QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
   }) {
     return switch (source) {
       UploadPickSource.filePicker => _repository.pickAndParseDocuments(
           allowMultiple: allowMultiple,
+          config: config,
           onProgress: onProgress,
         ),
       UploadPickSource.galleryImage => _repository.pickAndParseImages(
           fromCamera: false,
           allowMultiple: allowMultiple,
+          config: config,
           onProgress: onProgress,
         ),
       UploadPickSource.cameraImage => _repository.pickAndParseImages(
           fromCamera: true,
           allowMultiple: false,
+          config: config,
           onProgress: onProgress,
         ),
     };

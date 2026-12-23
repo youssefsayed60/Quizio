@@ -55,6 +55,8 @@ class UploadHelpers {
       UploadOperationStage.validatingFile => 'Validating files...',
       UploadOperationStage.readingDocument => 'Analyzing documents...',
       UploadOperationStage.runningOcr => 'Extracting text via OCR...',
+      UploadOperationStage.savingLocally => 'Saving file locally...',
+      UploadOperationStage.uploadingFile => 'Uploading file...',
       UploadOperationStage.suggestingMetadata => 'Generating AI suggestions...',
       UploadOperationStage.generatingQuestions =>
         'Generating interactive quiz...',
@@ -71,7 +73,10 @@ class UploadHelpers {
     BuildContext context,
     UploadedDocumentModel document,
   ) async {
-    if (document.filePath.trim().isEmpty) {
+    final targetPath = (document.localFilePath?.trim().isNotEmpty ?? false)
+        ? document.localFilePath!
+        : document.filePath;
+    if (targetPath.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('The document file is not available locally.'),
@@ -80,7 +85,7 @@ class UploadHelpers {
       return;
     }
 
-    final result = await OpenFilex.open(document.filePath);
+    final result = await OpenFilex.open(targetPath);
 
     if (result.type != ResultType.done && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

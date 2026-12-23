@@ -8,6 +8,21 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../data/models/quiz_config_model.dart';
 import '../../data/models/uploaded_document_model.dart';
+import '../../../library/data/models/library_material_model.dart';
+
+class ExistingMaterialSubmission {
+  final String id;
+  final String documentId;
+  final String localFilePath;
+  final String supabaseFilePath;
+
+  const ExistingMaterialSubmission({
+    required this.id,
+    required this.documentId,
+    required this.localFilePath,
+    required this.supabaseFilePath,
+  });
+}
 
 class QuizMaterialPersistenceService {
   Database? _database;
@@ -20,7 +35,7 @@ class QuizMaterialPersistenceService {
 
     _database = await openDatabase(
       dbPath,
-      version: 1,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE quiz_material_submissions (
@@ -35,13 +50,33 @@ class QuizMaterialPersistenceService {
             file_type TEXT NOT NULL,
             quiz_config TEXT NOT NULL,
             status TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            updated_at TEXT
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 3) {
+          await _ensureUpdatedAtColumn(db);
+        }
       },
     );
 
     return _database!;
+  }
+
+  Future<void> _ensureUpdatedAtColumn(Database db) async {
+    final columns = await db.rawQuery(
+      'PRAGMA table_info(quiz_material_submissions)',
+    );
+    final hasUpdatedAt = columns.any(
+      (col) => col['name']?.toString() == 'updated_at',
+    );
+    if (!hasUpdatedAt) {
+      await db.execute('''
+        ALTER TABLE quiz_material_submissions ADD COLUMN updated_at TEXT
+      ''');
+    }
   }
 
   Future<String> copyMaterialLocally(UploadedDocumentModel document) async {
@@ -63,12 +98,53 @@ class QuizMaterialPersistenceService {
     return destination;
   }
 
+  Future<ExistingMaterialSubmission?> findExistingSubmission(
+    UploadedDocumentModel document,
+  ) async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    final maps = await db.query(
+      'quiz_material_submissions',
+      columns: ['id', 'document_id', 'local_file_path', 'supabase_file_path'],
+      where: 'user_id = ? AND file_name = ? AND file_size_bytes = ? '
+          'AND file_type = ? AND supabase_file_path IS NOT NULL '
+          'AND supabase_file_path != ?',
+      whereArgs: [
+        uid,
+        document.fileName,
+        document.sizeBytes,
+        document.fileType.extension,
+        '',
+      ],
+      orderBy: 'created_at DESC',
+      limit: 1,
+    );
+
+    if (maps.isEmpty) return null;
+    final row = maps.first;
+    final supabasePath = (row['supabase_file_path'] as String? ?? '').trim();
+    if (supabasePath.isEmpty) return null;
+
+    return ExistingMaterialSubmission(
+      id: row['id'] as String,
+      documentId: row['document_id'] as String,
+      localFilePath: row['local_file_path'] as String,
+      supabaseFilePath: supabasePath,
+    );
+  }
+
   Future<void> saveSubmission({
     required UploadedDocumentModel document,
     required QuizConfigModel config,
     required String localFilePath,
     required String? supabaseFilePath,
   }) async {
+    final existing = await findExistingSubmission(document);
+    if (existing != null && existing.id != document.id) {
+      return;
+    }
+
     final db = await database;
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
@@ -89,6 +165,189 @@ class QuizMaterialPersistenceService {
         'created_at': DateTime.now().toIso8601String(),
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<LibraryMaterialModel>> getAllMaterials() async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    final List<Map<String, dynamic>> maps = await db.query(
+      'quiz_material_submissions',
+      where: 'user_id = ?',
+      whereArgs: [uid],
+      orderBy: 'created_at DESC',
+    );
+
+    return maps.map((map) => _mapToLibraryMaterialModel(map)).toList();
+  }
+
+  Future<LibraryMaterialModel?> getMaterialById(String id) async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    final List<Map<String, dynamic>> maps = await db.query(
+      'quiz_material_submissions',
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, uid],
+    );
+
+    if (maps.isEmpty) return null;
+    return _mapToLibraryMaterialModel(maps.first);
+  }
+
+  LibraryMaterialModel _mapToLibraryMaterialModel(Map<String, dynamic> map) {
+    return LibraryMaterialModel(
+      id: map['id'] as String,
+      fileName: map['file_name'] as String,
+      localFilePath: map['local_file_path'] as String,
+      fileSizeBytes: map['file_size_bytes'] as int,
+      fileType: map['file_type'] as String,
+      createdAt: DateTime.parse(map['created_at'] as String),
+      updatedAt: map['updated_at'] != null
+          ? DateTime.parse(map['updated_at'] as String)
+          : null,
+      status: map['status'] as String,
+      supabaseFilePath: map['supabase_file_path'] as String?,
+    );
+  }
+
+  Future<void> deleteMaterial(String id) async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    final material = await getMaterialById(id);
+    if (material != null && material.localFilePath.trim().isNotEmpty) {
+      final file = File(material.localFilePath);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
+
+    await db.delete(
+      'quiz_material_submissions',
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, uid],
+    );
+  }
+
+  Future<void> renameMaterial(String id, String newFileName) async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    final material = await getMaterialById(id);
+    if (material == null) return;
+
+    final trimmed = newFileName.trim();
+    if (trimmed.isEmpty) return;
+
+    final ext = material.fileType.trim().isNotEmpty
+        ? '.${material.fileType.trim()}'
+        : '';
+    final resolvedFileName =
+        (p.extension(trimmed).isEmpty && ext.isNotEmpty)
+            ? '$trimmed$ext'
+            : trimmed;
+
+    var updatedLocalPath = material.localFilePath;
+    if (material.localFilePath.trim().isNotEmpty) {
+      final file = File(material.localFilePath);
+      if (await file.exists()) {
+        final directory = p.dirname(material.localFilePath);
+        final safeName =
+            '${id}_${resolvedFileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')}';
+        final newPath = p.join(directory, safeName);
+        if (newPath != material.localFilePath) {
+          await file.rename(newPath);
+        }
+        updatedLocalPath = newPath;
+      }
+    }
+
+    await db.update(
+      'quiz_material_submissions',
+      {
+        'file_name': resolvedFileName,
+        'local_file_path': updatedLocalPath,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, uid],
+    );
+  }
+
+  Future<void> replaceMaterial(
+    String id,
+    UploadedDocumentModel newDocument,
+  ) async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    final oldMaterial = await getMaterialById(id);
+    if (oldMaterial != null) {
+      final oldFile = File(oldMaterial.localFilePath);
+      if (await oldFile.exists()) {
+        await oldFile.delete();
+      }
+    }
+
+    final newLocalPath = await copyMaterialLocally(newDocument);
+
+    await db.update(
+      'quiz_material_submissions',
+      {
+        'file_name': newDocument.fileName,
+        'original_file_path': newDocument.filePath,
+        'local_file_path': newLocalPath,
+        'file_size_bytes': newDocument.sizeBytes,
+        'file_type': newDocument.fileType.extension,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, uid],
+    );
+  }
+
+  Future<void> replaceMaterialWithPath(
+    String id,
+    String newFilePath,
+    String newFileName,
+    int fileSizeBytes,
+    String fileType,
+  ) async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    final oldMaterial = await getMaterialById(id);
+    if (oldMaterial != null) {
+      final oldFile = File(oldMaterial.localFilePath);
+      if (await oldFile.exists()) {
+        await oldFile.delete();
+      }
+    }
+
+    final appDirectory = await getApplicationDocumentsDirectory();
+    final materialsDirectory = Directory(p.join(appDirectory.path, 'quiz_materials'));
+    if (!await materialsDirectory.exists()) {
+      await materialsDirectory.create(recursive: true);
+    }
+
+    final safeName = '${id}_${newFileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')}';
+    final destination = p.join(materialsDirectory.path, safeName);
+    await File(newFilePath).copy(destination);
+
+    await db.update(
+      'quiz_material_submissions',
+      {
+        'file_name': newFileName,
+        'original_file_path': newFilePath,
+        'local_file_path': destination,
+        'file_size_bytes': fileSizeBytes,
+        'file_type': fileType,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, uid],
     );
   }
 }
