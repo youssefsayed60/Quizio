@@ -5,26 +5,33 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../domain/repositories/upload_repository.dart';
+import '../../../domain/usecases/pick_and_parse_document_usecase.dart';
 import '../helpers/upload_helpers.dart';
+import 'upload_source_bottom_sheet.dart';
 
 class DropZoneCard extends StatelessWidget {
   final bool isBusy;
   final double progress;
   final UploadOperationStage? activeStage;
-  final VoidCallback onTap;
+  final Function(UploadPickSource) onSourceSelected;
 
   const DropZoneCard({
     super.key,
     required this.isBusy,
     required this.progress,
     required this.activeStage,
-    required this.onTap,
+    required this.onSourceSelected,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: isBusy ? null : onTap,
+      onTap: isBusy
+          ? null
+          : () => UploadSourceBottomSheet.show(
+                context,
+                onSourceSelected: onSourceSelected,
+              ),
       borderRadius: BorderRadius.circular(20.r),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 28.h),

@@ -6,7 +6,9 @@ import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/quiz_config_model.dart';
 import '../../../data/models/uploaded_document_model.dart';
+import '../../../domain/usecases/pick_and_parse_document_usecase.dart';
 import '../helpers/upload_helpers.dart';
+import 'upload_source_bottom_sheet.dart';
 
 class UploadedDocumentCard extends StatelessWidget {
   final List<UploadedDocumentModel> documents;
@@ -17,8 +19,8 @@ class UploadedDocumentCard extends StatelessWidget {
   final ValueChanged<String> onTitleChanged;
   final ValueChanged<String> onDomainSelected;
   final VoidCallback onAddCustomDomain;
-  final VoidCallback onAddMoreFilesTap;
-  final ValueChanged<UploadedDocumentModel> onReplaceTap;
+  final Function(UploadPickSource) onAddMoreFilesTap;
+  final Function(UploadPickSource, UploadedDocumentModel) onReplaceTap;
   final ValueChanged<UploadedDocumentModel> onRemoveTap;
   final ValueChanged<UploadedDocumentModel> onPreviewTap;
 
@@ -78,7 +80,7 @@ class UploadedDocumentCard extends StatelessWidget {
           for (var i = 0; i < documents.length; i++) ...[
             _UploadedFileTile(
               document: documents[i],
-              onReplaceTap: () => onReplaceTap(documents[i]),
+              onReplaceTap: onReplaceTap,
               onRemoveTap: () => onRemoveTap(documents[i]),
               onPreviewTap: () => onPreviewTap(documents[i]),
             ),
@@ -86,7 +88,12 @@ class UploadedDocumentCard extends StatelessWidget {
           ],
           SizedBox(height: 10.h),
           InkWell(
-            onTap: isAddingFiles ? null : onAddMoreFilesTap,
+            onTap: isAddingFiles
+                ? null
+                : () => UploadSourceBottomSheet.show(
+                      context,
+                      onSourceSelected: onAddMoreFilesTap,
+                    ),
             borderRadius: BorderRadius.circular(12.r),
             child: Container(
               width: double.infinity,
@@ -238,7 +245,7 @@ class UploadedDocumentCard extends StatelessWidget {
 
 class _UploadedFileTile extends StatelessWidget {
   final UploadedDocumentModel document;
-  final VoidCallback onReplaceTap;
+  final Function(UploadPickSource, UploadedDocumentModel) onReplaceTap;
   final VoidCallback onRemoveTap;
   final VoidCallback onPreviewTap;
 
@@ -314,7 +321,10 @@ class _UploadedFileTile extends StatelessWidget {
           ),
           _DocumentActionButton(
             icon: Icons.autorenew_rounded,
-            onTap: onReplaceTap,
+            onTap: () => UploadSourceBottomSheet.show(
+              context,
+              onSourceSelected: (source) => onReplaceTap(source, document),
+            ),
           ),
           SizedBox(width: 8.w),
           _DocumentActionButton(

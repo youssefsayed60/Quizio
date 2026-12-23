@@ -8,7 +8,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/bottom_navigation_bar.dart';
 import '../../../quiz/screens/quiz_screen.dart';
-import '../../domain/usecases/pick_and_parse_document_usecase.dart';
 import '../BLoC/upload_bloc.dart';
 import '../BLoC/upload_event.dart';
 import '../BLoC/upload_state.dart';
@@ -125,9 +124,9 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                               isBusy: state.isBusy,
                               progress: state.progress,
                               activeStage: state.activeStage,
-                              onTap: () => bloc.add(
-                                const PickDocumentRequested(
-                                  source: UploadPickSource.filePicker,
+                              onSourceSelected: (source) => bloc.add(
+                                PickDocumentRequested(
+                                  source: source,
                                   append: true,
                                 ),
                               ),
@@ -160,16 +159,16 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                                   context,
                                   bloc,
                                 ),
-                                onAddMoreFilesTap: () => bloc.add(
-                                  const PickDocumentRequested(
-                                    source: UploadPickSource.filePicker,
+                                onAddMoreFilesTap: (source) => bloc.add(
+                                  PickDocumentRequested(
+                                    source: source,
                                     append: true,
                                   ),
                                 ),
-                                onReplaceTap: (doc) => bloc.add(
+                                onReplaceTap: (source, doc) => bloc.add(
                                   ReplaceDocumentRequested(
                                     documentId: doc.id,
-                                    source: UploadPickSource.filePicker,
+                                    source: source,
                                   ),
                                 ),
                                 onRemoveTap: (doc) => bloc.add(

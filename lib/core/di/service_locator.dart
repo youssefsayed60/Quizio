@@ -8,7 +8,6 @@ import '../../features/upload/data/services/upload_ai_service.dart';
 import '../../features/upload/data/services/material_storage_service.dart';
 import '../../features/upload/data/services/quiz_material_persistence_service.dart';
 import '../../features/upload/domain/repositories/upload_repository.dart';
-import '../../features/upload/domain/usecases/fetch_user_quizzes_usecase.dart';
 import '../../features/upload/domain/usecases/generate_quiz_usecase.dart';
 import '../../features/upload/domain/usecases/pick_and_parse_document_usecase.dart';
 import '../../features/upload/domain/usecases/process_dropped_file_usecase.dart';
@@ -87,11 +86,6 @@ Future<void> setupServiceLocator() async {
   if (!getIt.isRegistered<GenerateQuizUseCase>()) {
     getIt.registerLazySingleton<GenerateQuizUseCase>(
       () => GenerateQuizUseCase(getIt<UploadRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<FetchUserQuizzesUseCase>()) {
-    getIt.registerLazySingleton<FetchUserQuizzesUseCase>(
-      () => FetchUserQuizzesUseCase(getIt<UploadRepository>()),
     );
   }
 

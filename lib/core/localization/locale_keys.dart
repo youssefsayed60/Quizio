@@ -205,4 +205,11 @@ abstract class LocaleKeys {
   static const String uploadAdd = 'upload.add';
   static const String uploadAddMoreFiles = 'upload.add_more_files';
   static const String uploadFilesSummary = 'upload.files_summary';
+  static const String uploadSourceTitle = 'upload.source_title';
+  static const String uploadSourceCamera = 'upload.source_camera';
+  static const String uploadSourceFiles = 'upload.source_files';
+  static const String uploadSourceGallery = 'upload.source_gallery';
+  static const String uploadSourceCameraDesc = 'upload.source_camera_desc';
+  static const String uploadSourceFilesDesc = 'upload.source_files_desc';
+  static const String uploadSourceGalleryDesc = 'upload.source_gallery_desc';
 }
