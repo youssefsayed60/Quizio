@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/di/service_locator.dart';
 import 'core/theme/app_theme.dart';
@@ -18,7 +19,21 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  await FirebaseAppCheck.instance.activate();
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: AndroidDebugProvider(),
+  );
+
+  // Get debug token for App Check
+  final appCheckToken = await FirebaseAppCheck.instance.getToken();
+  debugPrint('[APP_CHECK] Debug token: $appCheckToken');
+
+  await Supabase.initialize(
+    url: 'https://grvmaivyfagahrkstjcz.supabase.co',
+    anonKey: 'sb_publishable_vZXtIFGStbzdwecPkjvL-Q_t3i96pu8',
+  );
+
+
+  await setupServiceLocator();
 
   setupServiceLocator();
 

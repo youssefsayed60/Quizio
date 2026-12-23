@@ -173,4 +173,43 @@ abstract class LocaleKeys {
   static const String sampleAch3Subtitle = 'profile.sample.ach_3_subtitle';
   static const String sampleBattle1Time = 'profile.sample.battle_1_time';
   static const String sampleBattle2Time = 'profile.sample.battle_2_time';
+
+  // Upload feature
+  static const String uploadDropTitle = 'upload.drop_title';
+  static const String uploadDropSubtitle = 'upload.drop_subtitle';
+  static const String uploadEncryptedIngestion = 'upload.encrypted_ingestion';
+  static const String uploadFileInfoParsed = 'upload.file_info_parsed';
+  static const String uploadDeckTitleLabel = 'upload.deck_title_label';
+  static const String uploadKnowledgeDomain = 'upload.knowledge_domain';
+  static const String uploadAiSuggested = 'upload.ai_suggested';
+  static const String uploadAddCustomDomain = 'upload.add_custom_domain';
+  static const String uploadQuizConfigHeader = 'upload.quiz_config_header';
+  static const String uploadQuestionQuantity = 'upload.question_quantity';
+  static const String uploadQuestionsTimeEstimate =
+      'upload.questions_time_estimate';
+  static const String uploadTargetRigor = 'upload.target_rigor';
+  static const String uploadRigorEasy = 'upload.rigor_easy';
+  static const String uploadRigorMedium = 'upload.rigor_medium';
+  static const String uploadRigorHard = 'upload.rigor_hard';
+  static const String uploadQuestionArchetypes = 'upload.question_archetypes';
+  static const String uploadArchetypeMcq = 'upload.archetype_mcq';
+  static const String uploadArchetypeTf = 'upload.archetype_tf';
+  static const String uploadArchetypeFitb = 'upload.archetype_fitb';
+  static const String uploadBadgePrimary = 'upload.badge_primary';
+  static const String uploadBadgeIncluded = 'upload.badge_included';
+  static const String uploadBadgeOptional = 'upload.badge_optional';
+  static const String uploadGenerateQuizButton = 'upload.generate_quiz_button';
+  static const String uploadCreditGuarantee = 'upload.credit_guarantee';
+  static const String uploadCustomDomainPrompt = 'upload.custom_domain_prompt';
+  static const String uploadCustomDomainHint = 'upload.custom_domain_hint';
+  static const String uploadAdd = 'upload.add';
+  static const String uploadAddMoreFiles = 'upload.add_more_files';
+  static const String uploadFilesSummary = 'upload.files_summary';
+  static const String uploadSourceTitle = 'upload.source_title';
+  static const String uploadSourceCamera = 'upload.source_camera';
+  static const String uploadSourceFiles = 'upload.source_files';
+  static const String uploadSourceGallery = 'upload.source_gallery';
+  static const String uploadSourceCameraDesc = 'upload.source_camera_desc';
+  static const String uploadSourceFilesDesc = 'upload.source_files_desc';
+  static const String uploadSourceGalleryDesc = 'upload.source_gallery_desc';
 }
