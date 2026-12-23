@@ -16,7 +16,6 @@ import '../widgets/achievements_section.dart';
 import '../widgets/edit_profile_bottom_sheet.dart';
 import '../widgets/mastery_ranking_section.dart';
 import '../widgets/preferences_systems_section.dart';
-import '../widgets/profile_app_bar.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/recent_battles_section.dart';
 
