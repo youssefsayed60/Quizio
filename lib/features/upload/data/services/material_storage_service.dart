@@ -35,6 +35,20 @@ class MaterialStorageService {
 
     return storagePath;
   }
+
+  Future<void> deleteMaterial(String storagePath) async {
+    final trimmed = storagePath.trim();
+    if (trimmed.isEmpty) return;
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) {
+      throw const MaterialStorageException(
+        'Please sign in before deleting a material file.',
+      );
+    }
+
+    await Supabase.instance.client.storage.from(bucket).remove([trimmed]);
+  }
 }
 
 class MaterialStorageException implements Exception {

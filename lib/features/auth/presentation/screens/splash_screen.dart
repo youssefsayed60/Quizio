@@ -153,45 +153,50 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        AnimatedBuilder(
-                          animation: _pulseAnimation,
-                          builder: (context, child) {
-                            return Transform.scale(
-                              scale: _pulseAnimation.value,
-                              child: Container(
-                                padding: const EdgeInsets.all(28),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: AppColors.primaryLight, width: 3),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withValues(alpha: 0.7),
-                                      blurRadius: 40 * _pulseAnimation.value,
-                                      spreadRadius: 10 * _pulseAnimation.value,
-                                    ),
-                                    BoxShadow(
-                                      color: AppColors.secondary.withValues(alpha: 0.5),
-                                      blurRadius: 60 * _pulseAnimation.value,
-                                      spreadRadius: 20 * _pulseAnimation.value,
-                                    ),
-                                  ],
-                                ),
-                                child: ScaleTransition(
-                                  scale: _scaleAnimation,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(22),
-                                    child: Image.asset(
-                                      AppConstants.logoAsset,
-                                      width: 72,
-                                      height: 72,
-                                      fit: BoxFit.cover,
-                                    ),
+                        RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: _pulseAnimation,
+                            builder: (context, child) {
+                              return Transform.scale(
+                                scale: _pulseAnimation.value,
+                                child: Container(
+                                  padding: const EdgeInsets.all(28),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.primaryLight, width: 3),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.primary.withValues(alpha: 0.7),
+                                        blurRadius: 40 * _pulseAnimation.value,
+                                        spreadRadius: 10 * _pulseAnimation.value,
+                                      ),
+                                      BoxShadow(
+                                        color: AppColors.secondary.withValues(alpha: 0.5),
+                                        blurRadius: 60 * _pulseAnimation.value,
+                                        spreadRadius: 20 * _pulseAnimation.value,
+                                      ),
+                                    ],
                                   ),
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: ScaleTransition(
+                              scale: _scaleAnimation,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(22),
+                                child: Image.asset(
+                                  AppConstants.logoAsset,
+                                  width: 72,
+                                  height: 72,
+                                  cacheWidth: 216,
+                                  cacheHeight: 216,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
-                            );
-                          },
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 36),
                         Container(

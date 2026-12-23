@@ -18,17 +18,6 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-  double _currentPageValue = 0.0;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController.addListener(() {
-      setState(() {
-        _currentPageValue = _pageController.page ?? 0.0;
-      });
-    });
-  }
 
   @override
   void dispose() {
@@ -92,21 +81,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   setState(() => _currentPage = index);
                 },
                 itemBuilder: (context, index) {
-                  double percentage = (_currentPageValue - index).clamp(-1.0, 1.0);
-                  double opacity = (1.0 - (percentage.abs() * 1.5)).clamp(0.0, 1.0);
-                  double scale = 1.0 - (percentage.abs() * 0.15);
-                  double translation = percentage * 150;
+                  return AnimatedBuilder(
+                    animation: _pageController,
+                    builder: (context, child) {
+                      final pageValue = _pageController.hasClients
+                          ? (_pageController.page ?? _currentPage.toDouble())
+                          : _currentPage.toDouble();
+                      final percentage = (pageValue - index).clamp(-1.0, 1.0);
+                      final opacity = (1.0 - (percentage.abs() * 1.5)).clamp(0.0, 1.0);
+                      final scale = 1.0 - (percentage.abs() * 0.15);
+                      final translation = percentage * 150;
 
-                  return Transform.translate(
-                    offset: Offset(translation, 0.0),
-                    child: Transform.scale(
-                      scale: scale,
-                      alignment: Alignment.center,
-                      child: Opacity(
-                        opacity: opacity,
-                        child: pages[index],
-                      ),
-                    ),
+                      return Transform.translate(
+                        offset: Offset(translation, 0.0),
+                        child: Transform.scale(
+                          scale: scale,
+                          alignment: Alignment.center,
+                          child: Opacity(
+                            opacity: opacity,
+                            child: child,
+                          ),
+                        ),
+                      );
+                    },
+                    child: pages[index],
                   );
                 },
               ),

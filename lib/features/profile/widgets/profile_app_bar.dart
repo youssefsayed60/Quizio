@@ -15,8 +15,6 @@ class ProfileAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppTopBar(
-      hasUnreadNotifications: profile.hasUnreadNotifications,
-      onNotificationTap: onNotificationTap,
     );
   }
 }

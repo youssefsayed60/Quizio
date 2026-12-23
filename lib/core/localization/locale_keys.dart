@@ -212,4 +212,20 @@ abstract class LocaleKeys {
   static const String uploadSourceCameraDesc = 'upload.source_camera_desc';
   static const String uploadSourceFilesDesc = 'upload.source_files_desc';
   static const String uploadSourceGalleryDesc = 'upload.source_gallery_desc';
+
+  // Library feature
+  static const String libraryTitle = 'library.title';
+  static const String libraryEmptyTitle = 'library.empty_title';
+  static const String libraryEmptySubtitle = 'library.empty_subtitle';
+  static const String libraryRenameTitle = 'library.rename_title';
+  static const String libraryRenameHint = 'library.rename_hint';
+  static const String libraryRenameConfirm = 'library.rename_confirm';
+  static const String libraryDeleteTitle = 'library.delete_title';
+  static const String libraryDeleteMessage = 'library.delete_message';
+  static const String libraryDeleteConfirm = 'library.delete_confirm';
+  static const String libraryToday = 'library.today';
+  static const String libraryYesterday = 'library.yesterday';
+  static const String libraryDaysAgo = 'library.days_ago';
+  static const String librarySearchHint = 'library.search_hint';
+  static const String libraryNoResults = 'library.no_results';
 }

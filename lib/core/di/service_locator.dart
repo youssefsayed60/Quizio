@@ -13,6 +13,13 @@ import '../../features/upload/domain/usecases/pick_and_parse_document_usecase.da
 import '../../features/upload/domain/usecases/process_dropped_file_usecase.dart';
 import '../../features/upload/domain/usecases/suggest_document_metadata_usecase.dart';
 import '../../features/upload/presentation/BLoC/upload_bloc.dart';
+import '../../features/library/data/repositories/library_repository_impl.dart';
+import '../../features/library/domain/repositories/library_repository.dart';
+import '../../features/library/domain/usecases/delete_material_usecase.dart';
+import '../../features/library/domain/usecases/get_all_materials_usecase.dart';
+import '../../features/library/domain/usecases/rename_material_usecase.dart';
+import '../../features/library/domain/usecases/replace_material_usecase.dart';
+import '../../features/library/presentation/bloc/library_bloc.dart';
 import '../../features/home/bloc/home_bloc.dart';
 import '../../features/home/repository/home_repository.dart';
 import '../../features/profile/bloc/profile_bloc.dart';
@@ -99,6 +106,56 @@ Future<void> setupServiceLocator() async {
         processDroppedFile: getIt<ProcessDroppedFileUseCase>(),
         suggestDocumentMetadata: getIt<SuggestDocumentMetadataUseCase>(),
         generateQuiz: getIt<GenerateQuizUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Library Feature - Repository
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<LibraryRepository>()) {
+    getIt.registerLazySingleton<LibraryRepository>(
+      () => LibraryRepositoryImpl(
+        getIt<QuizMaterialPersistenceService>(),
+        getIt<MaterialStorageService>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Library Feature - Use Cases
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<GetAllMaterialsUseCase>()) {
+    getIt.registerLazySingleton<GetAllMaterialsUseCase>(
+      () => GetAllMaterialsUseCase(getIt<LibraryRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<DeleteMaterialUseCase>()) {
+    getIt.registerLazySingleton<DeleteMaterialUseCase>(
+      () => DeleteMaterialUseCase(getIt<LibraryRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<RenameMaterialUseCase>()) {
+    getIt.registerLazySingleton<RenameMaterialUseCase>(
+      () => RenameMaterialUseCase(getIt<LibraryRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<ReplaceMaterialUseCase>()) {
+    getIt.registerLazySingleton<ReplaceMaterialUseCase>(
+      () => ReplaceMaterialUseCase(getIt<LibraryRepository>()),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Library Feature - Presentation (BLoC)
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<LibraryBloc>()) {
+    getIt.registerFactory<LibraryBloc>(
+      () => LibraryBloc(
+        getAllMaterials: getIt<GetAllMaterialsUseCase>(),
+        deleteMaterial: getIt<DeleteMaterialUseCase>(),
+        renameMaterial: getIt<RenameMaterialUseCase>(),
+        replaceMaterial: getIt<ReplaceMaterialUseCase>(),
       ),
     );
   }

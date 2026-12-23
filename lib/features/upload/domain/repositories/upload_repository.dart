@@ -11,6 +11,8 @@ enum UploadOperationStage {
   validatingFile,
   readingDocument,
   runningOcr,
+  savingLocally,
+  uploadingFile,
   suggestingMetadata,
   generatingQuestions,
   savingQuiz,
@@ -23,26 +25,32 @@ typedef UploadProgressCallback = void Function(
 
 /// Abstract contract for the upload & quiz generation feature.
 abstract class UploadRepository {
-  /// Opens the platform file picker allowing one or multiple documents.
+  /// Opens the platform file picker allowing one or multiple documents,
+  /// parses them, saves them to local DB, and uploads them to Supabase.
   /// Returns an empty list if the user cancels the picker.
   Future<List<UploadedDocumentModel>> pickAndParseDocuments({
     bool allowMultiple = true,
+    QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
   });
 
-  /// Opens the gallery (multi-select supported) or camera and parses/OCRs images.
+  /// Opens the gallery (multi-select supported) or camera, parses/OCRs images,
+  /// saves them to local DB, and uploads them to Supabase.
   /// Returns an empty list if the user cancels the picker.
   Future<List<UploadedDocumentModel>> pickAndParseImages({
     required bool fromCamera,
     bool allowMultiple = true,
+    QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
   });
 
-  /// Validates and parses a single file received via drag-and-drop or share intent.
+  /// Validates and parses a single file received via drag-and-drop or share intent,
+  /// saves it to local DB, and uploads it to Supabase.
   Future<UploadedDocumentModel> parseDroppedFile({
     required String filePath,
     String? fileName,
     Uint8List? bytes,
+    QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
   });
 
@@ -52,8 +60,8 @@ abstract class UploadRepository {
     List<UploadedDocumentModel> documents,
   );
 
-  /// Generates a quiz from one or more parsed documents and user configuration,
-  /// and persists both the source materials and generated quiz.
+  /// Generates a quiz from one or more already-uploaded documents and user
+  /// configuration, and saves the generated quiz.
   Future<GeneratedQuizModel> generateAndSaveQuiz({
     required List<UploadedDocumentModel> documents,
     required QuizConfigModel config,

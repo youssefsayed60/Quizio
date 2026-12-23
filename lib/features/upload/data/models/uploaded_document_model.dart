@@ -99,6 +99,8 @@ class UploadedDocumentModel extends Equatable {
   final bool requiresMultimodalFallback;
   final Uint8List? rawBytes;
   final DateTime uploadedAt;
+  final String? localFilePath;
+  final String? supabaseFilePath;
 
   const UploadedDocumentModel({
     required this.id,
@@ -112,6 +114,8 @@ class UploadedDocumentModel extends Equatable {
     required this.requiresMultimodalFallback,
     required this.uploadedAt,
     this.rawBytes,
+    this.localFilePath,
+    this.supabaseFilePath,
   });
 
   double get sizeInMb => sizeBytes / (1024 * 1024);
@@ -141,6 +145,8 @@ class UploadedDocumentModel extends Equatable {
     bool? requiresMultimodalFallback,
     Uint8List? rawBytes,
     DateTime? uploadedAt,
+    String? localFilePath,
+    String? supabaseFilePath,
   }) {
     return UploadedDocumentModel(
       id: id ?? this.id,
@@ -155,6 +161,8 @@ class UploadedDocumentModel extends Equatable {
           requiresMultimodalFallback ?? this.requiresMultimodalFallback,
       rawBytes: rawBytes ?? this.rawBytes,
       uploadedAt: uploadedAt ?? this.uploadedAt,
+      localFilePath: localFilePath ?? this.localFilePath,
+      supabaseFilePath: supabaseFilePath ?? this.supabaseFilePath,
     );
   }
 
@@ -168,6 +176,8 @@ class UploadedDocumentModel extends Equatable {
       'unitCount': unitCount,
       'isOcrUsed': isOcrUsed,
       'uploadedAt': uploadedAt.toIso8601String(),
+      if (localFilePath != null) 'localFilePath': localFilePath,
+      if (supabaseFilePath != null) 'supabaseFilePath': supabaseFilePath,
     };
   }
 
@@ -183,5 +193,7 @@ class UploadedDocumentModel extends Equatable {
         isOcrUsed,
         requiresMultimodalFallback,
         uploadedAt,
+        localFilePath,
+        supabaseFilePath,
       ];
 }
