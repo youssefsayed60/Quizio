@@ -19,8 +19,6 @@ class HomeAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppTopBar(
-      hasUnreadNotifications: stats.hasUnreadNotifications,
-      onNotificationTap: onNotificationTap,
     );
   }
 }
