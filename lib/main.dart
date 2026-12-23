@@ -36,6 +36,8 @@ Future<void> main() async {
 
   await setupServiceLocator();
 
+  setupServiceLocator();
+
   runApp(
     EasyLocalization(
       supportedLocales: const [

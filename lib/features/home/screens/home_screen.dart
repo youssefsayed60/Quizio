@@ -17,6 +17,8 @@ import '../bloc/home_state.dart';
 import '../models/home_data_model.dart';
 import '../widgets/daily_missions_card.dart';
 import '../widgets/greeting_card.dart';
+import '../widgets/home_app_bar.dart';
+import '../widgets/home_bottom_nav_bar.dart';
 import '../widgets/quick_actions_section.dart';
 import '../widgets/recommended_quizzes_section.dart';
 import '../widgets/streak_xp_card.dart';
@@ -207,8 +209,6 @@ class _HomeDashboardContent extends StatelessWidget {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => const UploadPresenter(showBackButton: true),
-          ),
-        );
       case QuickActionType.generateQuiz:
         _openQuizScreen(context);
       case QuickActionType.arena:
