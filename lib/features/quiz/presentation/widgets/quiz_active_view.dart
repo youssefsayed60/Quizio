@@ -353,9 +353,17 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                             borderRadius: BorderRadius.circular(
                               AppConstants.pillRadius,
                             ),
-                            gradient: const LinearGradient(
-                              colors: [AppColors.primary, AppColors.secondary],
-                            ),
+                            gradient: (state.isLastQuestion ||
+                                    draft?.hasAnswer == true)
+                                ? const LinearGradient(
+                                    colors: [AppColors.primary, AppColors.secondary],
+                                  )
+                                : LinearGradient(
+                                    colors: [
+                                      AppColors.surface.withValues(alpha: 0.5),
+                                      AppColors.surface.withValues(alpha: 0.5),
+                                    ],
+                                  ),
                           ),
                           child: Material(
                             color: Colors.transparent,
@@ -363,11 +371,14 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                               borderRadius: BorderRadius.circular(
                                 AppConstants.pillRadius,
                               ),
-                              onTap: () => bloc.add(
-                                state.isLastQuestion
-                                    ? const FinishQuizRequested()
-                                    : const NextQuestionRequested(),
-                              ),
+                              onTap: (state.isLastQuestion ||
+                                      draft?.hasAnswer == true)
+                                  ? () => bloc.add(
+                                        state.isLastQuestion
+                                            ? const FinishQuizRequested()
+                                            : const NextQuestionRequested(),
+                                      )
+                                  : null,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -376,7 +387,10 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                                         ? 'Finish Quiz'
                                         : 'Next Question',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: (state.isLastQuestion ||
+                                              draft?.hasAnswer == true)
+                                          ? Colors.white
+                                          : AppColors.textMuted,
                                       fontSize: 14.5.sp,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -386,7 +400,10 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                                     state.isLastQuestion
                                         ? Icons.check_circle_outline_rounded
                                         : Icons.arrow_forward_rounded,
-                                    color: Colors.white,
+                                    color: (state.isLastQuestion ||
+                                            draft?.hasAnswer == true)
+                                        ? Colors.white
+                                        : AppColors.textMuted,
                                     size: 18.sp,
                                   ),
                                 ],

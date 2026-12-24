@@ -455,16 +455,11 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
 
     if (!state.isLastQuestion) {
       final nextIndex = state.currentQuestionIndex + 1;
-      final nextQ = state.quiz.questions[nextIndex];
-      final nextDraft = state.draftsByQuestionId[nextQ.id];
+      // When navigating to a question, always use full per-question time
+      // to prevent immediate auto-advance. The question will be locked if already answered.
       final nextRemaining =
           state.sessionConfig.timerMode == QuizTimerMode.perQuestion
-              ? ((nextDraft != null &&
-                      (nextDraft.timedOut ||
-                          (state.sessionConfig.isImmediateFeedback &&
-                              nextDraft.isSubmitted)))
-                  ? 0
-                  : state.sessionConfig.perQuestionSeconds)
+              ? state.sessionConfig.perQuestionSeconds
               : state.remainingSeconds;
 
       emit(
@@ -490,14 +485,11 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
     final prevIndex = state.currentQuestionIndex - 1;
     final prevQ = state.quiz.questions[prevIndex];
     final prevDraft = state.draftsByQuestionId[prevQ.id];
+    // When navigating to a previous question, always use full per-question time
+    // to prevent immediate auto-advance. The question will be locked if already answered.
     final prevRemaining =
         state.sessionConfig.timerMode == QuizTimerMode.perQuestion
-            ? ((prevDraft != null &&
-                    (prevDraft.timedOut ||
-                        (state.sessionConfig.isImmediateFeedback &&
-                            prevDraft.isSubmitted)))
-                ? 0
-                : state.sessionConfig.perQuestionSeconds)
+            ? state.sessionConfig.perQuestionSeconds
             : state.remainingSeconds;
 
     emit(
