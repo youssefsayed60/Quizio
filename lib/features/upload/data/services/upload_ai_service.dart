@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/utils/Gemini/gemini_service.dart';
@@ -199,7 +201,7 @@ class UploadAiService {
         );
       }
 
-      return questions;
+      return balanceGeneratedQuestions(questions);
     } on UploadException {
       rethrow;
     } catch (e) {
@@ -289,8 +291,105 @@ $typeDescriptions
 - Language Rule: $languageHint
 - Cover key concepts across all uploaded source files proportionally.
 - Balance the generated questions across the selected question types.
+- MULTIPLE CHOICE VARIETY (CRITICAL): Distribute correctOptionIndex evenly across 0, 1, 2, and 3 (A, B, C, D). Do NOT favor option B (index 1) or repeat the same letter consecutively.
+- TRUE/FALSE BALANCE (CRITICAL): Across true_false questions, ensure an approximately equal 50/50 split between True and False answers mixed unpredictably (write clear affirmative true statements as well as false statements — do NOT make most statements False).
 - Provide a clear explanation for every answer.
 ''';
+  }
+
+  /// Shuffles MCQ options so correct answer positions (A/B/C/D) are evenly
+  /// distributed and never clustered on option B.
+  static List<QuizQuestionModel> balanceGeneratedQuestions(
+    List<QuizQuestionModel> questions, {
+    Random? random,
+  }) {
+    final rng = random ?? Random();
+
+    final eligibleIndices = <int>[];
+    for (var i = 0; i < questions.length; i++) {
+      final q = questions[i];
+      if (q.type == QuizQuestionType.multipleChoice &&
+          q.options.length >= 2 &&
+          q.correctOptionIndex != null &&
+          q.correctOptionIndex! >= 0 &&
+          q.correctOptionIndex! < q.options.length &&
+          !_hasPositionalMetaOption(q.options)) {
+        eligibleIndices.add(i);
+      }
+    }
+
+    if (eligibleIndices.isEmpty) return questions;
+
+    // Build a balanced pool of target slots (0, 1, 2, 3...) and shuffle it.
+    final targetSlots = <int>[];
+    for (var i = 0; i < eligibleIndices.length; i++) {
+      final optionCount = questions[eligibleIndices[i]].options.length;
+      targetSlots.add(i % optionCount);
+    }
+    targetSlots.shuffle(rng);
+
+    final balanced = List<QuizQuestionModel>.from(questions);
+    for (var slotIdx = 0; slotIdx < eligibleIndices.length; slotIdx++) {
+      final qIdx = eligibleIndices[slotIdx];
+      final q = balanced[qIdx];
+      final oldCorrectIdx = q.correctOptionIndex!;
+      final correctText = q.options[oldCorrectIdx];
+      final targetSlot = targetSlots[slotIdx].clamp(0, q.options.length - 1);
+
+      final distractors = <String>[];
+      for (var j = 0; j < q.options.length; j++) {
+        if (j != oldCorrectIdx) {
+          distractors.add(q.options[j]);
+        }
+      }
+      distractors.shuffle(rng);
+
+      final newOptions = List<String>.from(distractors)
+        ..insert(targetSlot, correctText);
+
+      balanced[qIdx] = QuizQuestionModel(
+        id: q.id,
+        type: q.type,
+        question: q.question,
+        options: newOptions,
+        correctOptionIndex: targetSlot,
+        correctAnswer: correctText,
+        explanation: q.explanation,
+        topicTag: q.topicTag,
+        difficulty: q.difficulty,
+      );
+    }
+
+    final mcqDist = <int, int>{};
+    var tfTrue = 0;
+    var tfFalse = 0;
+    for (final q in balanced) {
+      if (q.type == QuizQuestionType.multipleChoice &&
+          q.correctOptionIndex != null) {
+        mcqDist[q.correctOptionIndex!] =
+            (mcqDist[q.correctOptionIndex!] ?? 0) + 1;
+      } else if (q.type == QuizQuestionType.trueFalse) {
+        if (q.correctOptionIndex == 0) {
+          tfTrue++;
+        } else {
+          tfFalse++;
+        }
+      }
+    }
+    debugPrint(
+      '[QUIZ_AI] Balanced answers -> MCQ index counts=$mcqDist, '
+      'T/F (true=$tfTrue, false=$tfFalse)',
+    );
+
+    return balanced;
+  }
+
+  static bool _hasPositionalMetaOption(List<String> options) {
+    final pattern = RegExp(
+      r'(all of the above|none of the above|both a and b|both [a-d] and [a-d]|جميع ما سبق|كل ما سبق|لا شيء مما سبق)',
+      caseSensitive: false,
+    );
+    return options.any((opt) => pattern.hasMatch(opt));
   }
 
   String _extractJsonPayload(String? rawText) {

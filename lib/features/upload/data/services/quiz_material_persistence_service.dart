@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -32,11 +33,13 @@ class QuizMaterialPersistenceService {
 
     final directory = await getApplicationDocumentsDirectory();
     final dbPath = p.join(directory.path, 'quizio.db');
+    debugPrint('[MATERIAL_LOCAL_DB] Opening SQLite db at: $dbPath');
 
     _database = await openDatabase(
       dbPath,
       version: 3,
       onCreate: (db, version) async {
+        debugPrint('[MATERIAL_LOCAL_DB] Creating quiz_material_submissions table (v$version)');
         await db.execute('''
           CREATE TABLE quiz_material_submissions (
             id TEXT PRIMARY KEY,
@@ -166,6 +169,10 @@ class QuizMaterialPersistenceService {
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    debugPrint(
+      '[MATERIAL_LOCAL_DB] SAVED submission: id=${document.id}, fileName="${document.fileName}", '
+      'localPath=$localFilePath, status=${supabaseFilePath == null ? 'local_only' : 'saved'}, uid=$uid',
+    );
   }
 
   Future<List<LibraryMaterialModel>> getAllMaterials() async {
@@ -179,7 +186,36 @@ class QuizMaterialPersistenceService {
       orderBy: 'created_at DESC',
     );
 
-    return maps.map((map) => _mapToLibraryMaterialModel(map)).toList();
+    debugPrint('[MATERIAL_LOCAL_DB] READ getAllMaterials: count=${maps.length}, uid=$uid');
+
+    final materials = <LibraryMaterialModel>[];
+    for (final rawMap in maps) {
+      var model = _mapToLibraryMaterialModel(rawMap);
+      if (model.fileSizeBytes <= 0 && model.localFilePath.trim().isNotEmpty) {
+        try {
+          final file = File(model.localFilePath);
+          if (await file.exists()) {
+            final actualBytes = await file.length();
+            if (actualBytes > 0) {
+              await db.update(
+                'quiz_material_submissions',
+                {'file_size_bytes': actualBytes},
+                where: 'id = ?',
+                whereArgs: [model.id],
+              );
+              model = model.copyWith(fileSizeBytes: actualBytes);
+              debugPrint(
+                '[MATERIAL_LOCAL_DB] REPAIRED file_size_bytes for id=${model.id}: 0 -> $actualBytes bytes',
+              );
+            }
+          }
+        } catch (e) {
+          debugPrint('[MATERIAL_LOCAL_DB] Size repair skipped for id=${model.id}: $e');
+        }
+      }
+      materials.add(model);
+    }
+    return materials;
   }
 
   Future<LibraryMaterialModel?> getMaterialById(String id) async {
@@ -229,6 +265,7 @@ class QuizMaterialPersistenceService {
       where: 'id = ? AND user_id = ?',
       whereArgs: [id, uid],
     );
+    debugPrint('[MATERIAL_LOCAL_DB] DELETED material: id=$id, uid=$uid');
   }
 
   Future<void> renameMaterial(String id, String newFileName) async {

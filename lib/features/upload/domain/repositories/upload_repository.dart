@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../library/data/models/library_material_model.dart';
 import '../../data/models/ai_suggestion_model.dart';
 import '../../data/models/generated_quiz_model.dart';
 import '../../data/models/quiz_config_model.dart';
@@ -32,6 +33,7 @@ abstract class UploadRepository {
     bool allowMultiple = true,
     QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
+    bool enableOcr = true,
   });
 
   /// Opens the gallery (multi-select supported) or camera, parses/OCRs images,
@@ -42,6 +44,7 @@ abstract class UploadRepository {
     bool allowMultiple = true,
     QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
+    bool enableOcr = true,
   });
 
   /// Validates and parses a single file received via drag-and-drop or share intent,
@@ -70,4 +73,11 @@ abstract class UploadRepository {
 
   /// Loads previously generated quizzes for the authenticated user.
   Future<List<GeneratedQuizModel>> fetchUserQuizzes({int limit = 20});
+
+  /// Parses already-stored [LibraryMaterialModel] items with OCR enabled so they
+  /// can be configured for quiz generation without re-uploading.
+  Future<List<UploadedDocumentModel>> parseLibraryMaterials({
+    required List<LibraryMaterialModel> materials,
+    UploadProgressCallback? onProgress,
+  });
 }

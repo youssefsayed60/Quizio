@@ -5,6 +5,7 @@ import '../../data/models/quiz_config_model.dart';
 import '../../data/models/uploaded_document_model.dart';
 import '../../domain/repositories/upload_repository.dart';
 import '../../domain/usecases/generate_quiz_usecase.dart';
+import '../../domain/usecases/load_library_materials_usecase.dart';
 import '../../domain/usecases/pick_and_parse_document_usecase.dart';
 import '../../domain/usecases/process_dropped_file_usecase.dart';
 import '../../domain/usecases/suggest_document_metadata_usecase.dart';
@@ -16,14 +17,17 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
   final ProcessDroppedFileUseCase _processDroppedFile;
   final SuggestDocumentMetadataUseCase _suggestDocumentMetadata;
   final GenerateQuizUseCase _generateQuiz;
+  final LoadLibraryMaterialsUseCase? _loadLibraryMaterials;
 
   UploadBloc({
     required this._pickAndParseDocument,
     required this._processDroppedFile,
     required this._suggestDocumentMetadata,
     required this._generateQuiz,
+    this._loadLibraryMaterials,
   }) : super(const UploadState()) {
     on<PickDocumentRequested>(_onPickDocumentRequested);
+    on<LoadLibraryMaterialsRequested>(_onLoadLibraryMaterialsRequested);
     on<ReplaceDocumentRequested>(_onReplaceDocumentRequested);
     on<DropDocumentRequested>(_onDropDocumentRequested);
     on<DropDocumentsRequested>(_onDropDocumentsRequested);
@@ -48,8 +52,75 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     await _handlePickAndParse(
       source: event.source,
       append: event.append,
+      enableOcr: event.enableOcr,
+      suggestMetadata: event.suggestMetadata,
       emit: emit,
     );
+  }
+
+  Future<void> _onLoadLibraryMaterialsRequested(
+    LoadLibraryMaterialsRequested event,
+    Emitter<UploadState> emit,
+  ) async {
+    if (event.materials.isEmpty || _loadLibraryMaterials == null) return;
+
+    emit(
+      state.copyWith(
+        status: UploadStatus.pickingAndParsing,
+        activeStage: UploadOperationStage.readingDocument,
+        progress: 0.1,
+        clearError: true,
+        clearGeneratedQuiz: true,
+      ),
+    );
+
+    try {
+      final parsedDocuments = await _loadLibraryMaterials(
+        materials: event.materials,
+        onProgress: (stage, progress) {
+          emit(
+            state.copyWith(
+              status: UploadStatus.pickingAndParsing,
+              activeStage: stage,
+              progress: progress,
+            ),
+          );
+        },
+      );
+
+      if (parsedDocuments.isEmpty) {
+        emit(
+          state.copyWith(
+            status: state.hasDocument ? UploadStatus.ready : UploadStatus.initial,
+            clearActiveStage: true,
+            progress: 0.0,
+          ),
+        );
+        return;
+      }
+
+      final updatedDocuments = _mergeDocuments(
+        existing: state.documents,
+        incoming: parsedDocuments,
+        append: event.append,
+      );
+
+      await _applyParsedDocuments(
+        updatedDocuments,
+        emit,
+        suggestMetadata: true,
+      );
+    } catch (e) {
+      debugPrint('[UploadBloc] load library materials error: $e');
+      emit(
+        state.copyWith(
+          status: UploadStatus.error,
+          clearActiveStage: true,
+          progress: 0.0,
+          errorMessage: e.toString(),
+        ),
+      );
+    }
   }
 
   Future<void> _onReplaceDocumentRequested(
@@ -69,6 +140,8 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     required bool append,
     required Emitter<UploadState> emit,
     String? replaceDocumentId,
+    bool enableOcr = true,
+    bool suggestMetadata = true,
   }) async {
     final previousStatus =
         state.hasDocument ? UploadStatus.ready : UploadStatus.initial;
@@ -88,6 +161,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         source: source,
         allowMultiple: replaceDocumentId == null,
         config: state.config,
+        enableOcr: enableOcr,
         onProgress: (stage, progress) {
           emit(
             state.copyWith(
@@ -117,7 +191,11 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         replaceDocumentId: replaceDocumentId,
       );
 
-      await _applyParsedDocuments(updatedDocuments, emit);
+      await _applyParsedDocuments(
+        updatedDocuments,
+        emit,
+        suggestMetadata: suggestMetadata,
+      );
     } catch (e) {
       debugPrint('[UploadBloc] pick/parse error: $e');
       emit(
@@ -256,8 +334,9 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
 
   Future<void> _applyParsedDocuments(
     List<UploadedDocumentModel> documents,
-    Emitter<UploadState> emit,
-  ) async {
+    Emitter<UploadState> emit, {
+    bool suggestMetadata = true,
+  }) async {
     final initialTitle = state.config.subjectTitle.trim().isNotEmpty &&
             state.hasDocument
         ? state.config.subjectTitle
@@ -269,7 +348,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         clearActiveStage: true,
         progress: 1.0,
         documents: documents,
-        isSuggestingMetadata: true,
+        isSuggestingMetadata: suggestMetadata,
         clearAiSuggestion: true,
         clearError: true,
         config: state.config.copyWith(
@@ -277,6 +356,8 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         ),
       ),
     );
+
+    if (!suggestMetadata) return;
 
     await _runMetadataSuggestion(
       documents: documents,

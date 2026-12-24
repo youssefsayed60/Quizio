@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../library/data/models/library_material_model.dart';
 import '../../domain/errors/upload_exception.dart';
 import '../../domain/repositories/upload_repository.dart';
 import '../models/ai_suggestion_model.dart';
@@ -41,6 +42,7 @@ class UploadRepositoryImpl implements UploadRepository {
     bool allowMultiple = true,
     QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
+    bool enableOcr = true,
   }) async {
     onProgress?.call(UploadOperationStage.pickingFile, 0.05);
     final pickedList =
@@ -53,6 +55,7 @@ class UploadRepositoryImpl implements UploadRepository {
       onProgress: onProgress,
       startProgress: 0.10,
       endProgress: 0.65,
+      enableOcr: enableOcr,
     );
     return _persistAndUploadDocuments(
       parsed,
@@ -69,6 +72,7 @@ class UploadRepositoryImpl implements UploadRepository {
     bool allowMultiple = true,
     QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
+    bool enableOcr = true,
   }) async {
     onProgress?.call(UploadOperationStage.pickingFile, 0.05);
     final pickedList = await _filePickerService.pickImages(
@@ -83,6 +87,7 @@ class UploadRepositoryImpl implements UploadRepository {
       onProgress: onProgress,
       startProgress: 0.10,
       endProgress: 0.65,
+      enableOcr: enableOcr,
     );
     return _persistAndUploadDocuments(
       parsed,
@@ -98,6 +103,7 @@ class UploadRepositoryImpl implements UploadRepository {
     UploadProgressCallback? onProgress,
     double startProgress = 0.10,
     double endProgress = 0.65,
+    bool enableOcr = true,
   }) async {
     final parsedDocuments = <UploadedDocumentModel>[];
     final total = payloads.length;
@@ -107,6 +113,7 @@ class UploadRepositoryImpl implements UploadRepository {
       final payload = payloads[i];
       final doc = await _documentParserService.parse(
         payload,
+        enableOcr: enableOcr,
         onProgress: (stage, fileProgress) {
           final overallProgress =
               startProgress + (span * ((i + fileProgress) / total));
@@ -297,12 +304,22 @@ class UploadRepositoryImpl implements UploadRepository {
     final totalUnitCount =
         documents.fold<int>(0, (sum, doc) => sum + doc.unitCount);
     final sourceFileNames = documents.map((d) => d.fileName).toList();
+    final sourceDocumentIds = documents.map((d) => d.id).toList();
+    final combinedText = documents
+        .where((d) => d.hasExtractedText)
+        .map((d) => '--- ${d.fileName} ---\n${d.extractedText.trim()}')
+        .join('\n\n');
+    final sourceExcerpt = combinedText.length > 24000
+        ? combinedText.substring(0, 24000)
+        : (combinedText.isNotEmpty ? combinedText : null);
     final primarySourceLabel = documents.length == 1
         ? documents.first.fileName
         : '${documents.first.fileName} (+${documents.length - 1})';
+    final quizId = _uuid.v4();
 
     final quiz = GeneratedQuizModel(
-      id: _uuid.v4(),
+      id: quizId,
+      seriesId: quizId,
       userId: _quizStorageService.currentUserId,
       title: config.subjectTitle.trim().isNotEmpty
           ? config.subjectTitle.trim()
@@ -310,6 +327,8 @@ class UploadRepositoryImpl implements UploadRepository {
       knowledgeDomain: config.knowledgeDomain,
       sourceFileName: primarySourceLabel,
       sourceFileNames: sourceFileNames,
+      sourceDocumentIds: sourceDocumentIds,
+      sourceExcerpt: sourceExcerpt,
       sourceFileSizeBytes: totalSizeBytes,
       sourceUnitCount: totalUnitCount,
       config: config,
@@ -329,5 +348,71 @@ class UploadRepositoryImpl implements UploadRepository {
   @override
   Future<List<GeneratedQuizModel>> fetchUserQuizzes({int limit = 20}) {
     return _quizStorageService.fetchUserQuizzes(limit: limit);
+  }
+
+  @override
+  Future<List<UploadedDocumentModel>> parseLibraryMaterials({
+    required List<LibraryMaterialModel> materials,
+    UploadProgressCallback? onProgress,
+  }) async {
+    if (materials.isEmpty) return const [];
+
+    onProgress?.call(UploadOperationStage.validatingFile, 0.1);
+    final parsed = <UploadedDocumentModel>[];
+    final total = materials.length;
+
+    for (var i = 0; i < total; i++) {
+      final material = materials[i];
+      final fileType =
+          SupportedDocumentType.tryFromExtension(material.fileType);
+      if (fileType == null) {
+        throw UnsupportedFileFormatException(material.fileType);
+      }
+
+      if (material.localFilePath.trim().isEmpty ||
+          !await File(material.localFilePath).exists()) {
+        throw DocumentParsingException(
+          'Local file for "${material.fileName}" could not be found on this device.',
+        );
+      }
+
+      final file = File(material.localFilePath);
+      final actualBytes = material.fileSizeBytes > 0
+          ? material.fileSizeBytes
+          : await file.length();
+      Uint8List? bytes;
+      if (fileType == SupportedDocumentType.pptx ||
+          fileType == SupportedDocumentType.docx ||
+          fileType.isImage) {
+        bytes = await file.readAsBytes();
+      }
+
+      final payload = PickedFilePayload(
+        fileName: material.fileName,
+        filePath: material.localFilePath,
+        fileType: fileType,
+        sizeBytes: actualBytes,
+        bytes: bytes,
+      );
+
+      final doc = await _documentParserService.parse(
+        payload,
+        enableOcr: true,
+        onProgress: (stage, fileProgress) {
+          final overall = 0.1 + (0.9 * ((i + fileProgress) / total));
+          onProgress?.call(stage, overall.clamp(0.0, 1.0));
+        },
+      );
+
+      parsed.add(
+        doc.copyWith(
+          id: material.id,
+          localFilePath: material.localFilePath,
+          supabaseFilePath: material.supabaseFilePath,
+        ),
+      );
+    }
+
+    return parsed;
   }
 }

@@ -122,11 +122,15 @@ class FilePickerService {
       sizeBytes = resolvedBytes.lengthInBytes;
     } else if (xFile != null) {
       sizeBytes = await xFile.length();
-      if (kIsWeb ||
+      if (sizeBytes <= 0 ||
+          kIsWeb ||
           docType == SupportedDocumentType.pptx ||
           docType == SupportedDocumentType.docx ||
           docType.isImage) {
         resolvedBytes = await xFile.readAsBytes();
+        if (sizeBytes <= 0) {
+          sizeBytes = resolvedBytes.lengthInBytes;
+        }
       }
     } else if (!kIsWeb && filePath.isNotEmpty) {
       final ioFile = File(filePath);

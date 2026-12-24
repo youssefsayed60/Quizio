@@ -66,7 +66,7 @@ class StudyMaterialsSection extends StatelessWidget {
         ),
         SizedBox(height: 12.h),
         SizedBox(
-          height: 156.h,
+          height: 174.h,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: data.materials.length,
@@ -139,27 +139,29 @@ class _StudyMaterialCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  AppBadge(
-                    label: tagLabel,
-                    backgroundColor: (isPdf
-                            ? AppColors.primary
-                            : AppColors.secondary)
-                        .withValues(alpha: 0.22),
-                    textColor: isPdf
-                        ? AppColors.primaryContainer
-                        : AppColors.secondaryContainer,
-                    borderColor: (isPdf
-                            ? AppColors.primaryLight
-                            : AppColors.secondaryLight)
-                        .withValues(alpha: 0.3),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 9.w,
-                      vertical: 4.h,
+                  Flexible(
+                    child: AppBadge(
+                      label: tagLabel,
+                      backgroundColor: (isPdf
+                              ? AppColors.primary
+                              : AppColors.secondary)
+                          .withValues(alpha: 0.22),
+                      textColor: isPdf
+                          ? AppColors.primaryContainer
+                          : AppColors.secondaryContainer,
+                      borderColor: (isPdf
+                              ? AppColors.primaryLight
+                              : AppColors.secondaryLight)
+                          .withValues(alpha: 0.3),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 9.w,
+                        vertical: 4.h,
+                      ),
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w700,
                     ),
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w700,
                   ),
-                  const Spacer(),
+                  SizedBox(width: 8.w),
                   Icon(
                     Icons.lightbulb_outline_rounded,
                     size: 14.sp,
@@ -201,21 +203,30 @@ class _StudyMaterialCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    LocaleKeys.masteryScore.tr(),
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 11.sp,
-                      color: AppColors.textMuted,
+                  Flexible(
+                    child: Text(
+                      LocaleKeys.masteryScore.tr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        fontSize: 11.sp,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ),
-                  Text(
-                    LocaleKeys.quizzesReadyCount.tr(
-                      namedArgs: {'count': '${material.quizzesReady}'},
-                    ),
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                  SizedBox(width: 6.w),
+                  Flexible(
+                    child: Text(
+                      LocaleKeys.quizzesReadyCount.tr(
+                        namedArgs: {'count': '${material.quizzesReady}'},
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
                 ],

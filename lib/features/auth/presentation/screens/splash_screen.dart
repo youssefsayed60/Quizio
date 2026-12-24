@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../home/screens/home_screen.dart';
-import 'onboarding_screen.dart';
-import 'auth_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -77,30 +75,18 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
       debugPrint('[SPLASH] hasCompletedOnboarding=$hasCompletedOnboarding, currentUser=${currentUser?.uid}, emailVerified=${currentUser?.emailVerified}');
 
-      Widget targetScreen;
+      final String targetRoute;
       if (!hasCompletedOnboarding) {
-        targetScreen = const OnboardingScreen();
+        targetRoute = AppRoutes.onboarding;
       } else if (currentUser != null) {
-        targetScreen = const HomeScreen();
+        targetRoute = AppRoutes.home;
       } else {
-        targetScreen = const AuthScreen();
+        targetRoute = AppRoutes.auth;
       }
-      debugPrint('[SPLASH] navigating to ${targetScreen.runtimeType}');
+      debugPrint('[SPLASH] navigating to $targetRoute');
 
       if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => targetScreen,
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              return FadeTransition(
-                opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-                child: child,
-              );
-            },
-            transitionDuration: const Duration(milliseconds: 800),
-          ),
-        );
+        Navigator.of(context).pushReplacementNamed(targetRoute);
       }
     });
   }

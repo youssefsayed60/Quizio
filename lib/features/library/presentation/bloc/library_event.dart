@@ -20,6 +20,16 @@ final class SearchQueryChanged extends LibraryEvent {
   List<Object?> get props => [query];
 }
 
+final class ExtensionFilterChanged extends LibraryEvent {
+  /// Null represents "All".
+  final String? extension;
+
+  const ExtensionFilterChanged(this.extension);
+
+  @override
+  List<Object?> get props => [extension];
+}
+
 final class DeleteMaterialRequested extends LibraryEvent {
   final String id;
 

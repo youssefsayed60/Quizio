@@ -67,6 +67,7 @@ class _FakeDocumentParserService implements DocumentParserService {
   Future<UploadedDocumentModel> parse(
     PickedFilePayload payload, {
     UploadProgressCallback? onProgress,
+    bool enableOcr = true,
   }) async {
     parseCalls++;
     onProgress?.call(UploadOperationStage.readingDocument, 1.0);

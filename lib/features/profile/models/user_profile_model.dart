@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import '../../../core/localization/locale_keys.dart';
 import 'achievement_model.dart';
 import 'recent_battle_model.dart';
@@ -99,6 +100,9 @@ class UserProfileModel extends Equatable {
             .map(AchievementModel.fromMap)
             .toList()
         : defaults.achievements;
+    if (rawAchievements == null || rawAchievements.isEmpty) {
+      debugPrint('[PROFILE_STATIC] Using static default achievements for uid=$uid.');
+    }
 
     final rawBattles = map['recentBattles'] as List<dynamic>?;
     final battles = rawBattles != null && rawBattles.isNotEmpty
@@ -107,11 +111,17 @@ class UserProfileModel extends Equatable {
             .map(RecentBattleModel.fromMap)
             .toList()
         : defaults.recentBattles;
+    if (rawBattles == null || rawBattles.isEmpty) {
+      debugPrint('[PROFILE_STATIC] Using static default recentBattles for uid=$uid.');
+    }
 
     final rawBars = map['recentAccuracyBars'] as List<dynamic>?;
     final bars = rawBars != null && rawBars.isNotEmpty
         ? rawBars.whereType<num>().map((e) => e.toDouble()).toList()
         : defaults.recentAccuracyBars;
+    if (rawBars == null || rawBars.isEmpty) {
+      debugPrint('[PROFILE_STATIC] Using static default recentAccuracyBars for uid=$uid.');
+    }
 
     final rawName =
         (map['displayName'] ?? map['name'] ?? map['fullName']) as String?;

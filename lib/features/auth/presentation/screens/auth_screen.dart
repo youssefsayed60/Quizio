@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quizio/features/home/screens/home_screen.dart';
+import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -13,7 +13,6 @@ import '../widgets/auth/auth_submit_button.dart';
 import '../widgets/auth/success_dialog.dart';
 import '../widgets/auth/verification_dialog.dart';
 import '../widgets/auth/validation_dialog.dart';
-import 'forgot_password_screen.dart';
 
 
 class AuthScreen extends StatelessWidget {
@@ -117,10 +116,7 @@ class _AuthViewState extends State<AuthView> {
       listener: (context, state) {
         if (state is AuthAuthenticated) {
           void goToApp() {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const HomeScreen()),
-            );
+            AppRouter.goHome(context);
           }
 
           if (state.provider == 'google' || state.provider == 'apple') {
@@ -151,12 +147,7 @@ class _AuthViewState extends State<AuthView> {
           showVerificationDialog(
             context,
             email: state.user.email,
-            onVerified: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-            },
+            onVerified: () => AppRouter.goHome(context),
           );
         } else if (state is AuthPasswordResetSent) {
           _showMessage(context, 'Password reset email sent!');
@@ -376,10 +367,7 @@ class _AuthViewState extends State<AuthView> {
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => const ForgotPasswordScreen()),
-                          );
+                          Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
                         },
                         child: const Text(
                           'Forgot Password?',

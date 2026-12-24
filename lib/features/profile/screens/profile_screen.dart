@@ -6,8 +6,8 @@ import 'package:quizio/core/widgets/app_top_bar.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
+import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../auth/presentation/screens/auth_screen.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
@@ -55,10 +55,7 @@ class _ProfileView extends StatelessWidget {
               namedArgs: {'app': AppConstants.appName},
             ),
           );
-          Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const AuthScreen()),
-            (route) => false,
-          );
+          AppRouter.goToAuth(context);
         }
       },
       builder: (context, state) {
