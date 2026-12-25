@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -40,11 +43,32 @@ class UploadedDocumentCard extends StatelessWidget {
     required this.onPreviewTap,
   });
 
+  int _resolveDocSize(UploadedDocumentModel doc) {
+    if (doc.sizeBytes > 0) return doc.sizeBytes;
+    if (doc.rawBytes != null && doc.rawBytes!.isNotEmpty) {
+      return doc.rawBytes!.lengthInBytes;
+    }
+    if (!kIsWeb) {
+      final path = (doc.localFilePath?.isNotEmpty ?? false)
+          ? doc.localFilePath!
+          : doc.filePath;
+      if (path.isNotEmpty) {
+        try {
+          final file = File(path);
+          if (file.existsSync()) return file.lengthSync();
+        } catch (_) {}
+      }
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final totalBytes =
-        documents.fold<int>(0, (sum, doc) => sum + doc.sizeBytes);
-    final totalSizeMb = UploadHelpers.formatFileSizeMb(totalBytes);
+    final totalBytes = documents.fold<int>(
+      0,
+      (sum, doc) => sum + _resolveDocSize(doc),
+    );
+    final totalSizeLabel = UploadHelpers.formatFileSize(totalBytes);
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -64,7 +88,7 @@ class UploadedDocumentCard extends StatelessWidget {
                   LocaleKeys.uploadFilesSummary.tr(
                     namedArgs: {
                       'count': '${documents.length}',
-                      'size': totalSizeMb,
+                      'size': totalSizeLabel,
                     },
                   ),
                   style: TextStyle(
@@ -256,9 +280,28 @@ class _UploadedFileTile extends StatelessWidget {
     required this.onPreviewTap,
   });
 
+  int _resolveDocSize() {
+    if (document.sizeBytes > 0) return document.sizeBytes;
+    if (document.rawBytes != null && document.rawBytes!.isNotEmpty) {
+      return document.rawBytes!.lengthInBytes;
+    }
+    if (!kIsWeb) {
+      final path = (document.localFilePath?.isNotEmpty ?? false)
+          ? document.localFilePath!
+          : document.filePath;
+      if (path.isNotEmpty) {
+        try {
+          final file = File(path);
+          if (file.existsSync()) return file.lengthSync();
+        } catch (_) {}
+      }
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final sizeMb = UploadHelpers.formatFileSizeMb(document.sizeBytes);
+    final sizeLabel = UploadHelpers.formatFileSize(_resolveDocSize());
     final unitLabel = document.isSlideBased ? 'Slides' : 'Pages';
 
     return Container(
@@ -305,7 +348,7 @@ class _UploadedFileTile extends StatelessWidget {
                   Text(
                     LocaleKeys.uploadFileInfoParsed.tr(
                       namedArgs: {
-                        'size': sizeMb,
+                        'size': sizeLabel,
                         'count': '${document.unitCount}',
                         'unit': unitLabel,
                       },
