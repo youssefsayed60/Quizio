@@ -4,10 +4,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/bottom_navigation_bar.dart';
-import '../../../quiz/screens/quiz_screen.dart';
+import '../../../library/data/models/library_material_model.dart';
 import '../BLoC/upload_bloc.dart';
 import '../BLoC/upload_event.dart';
 import '../BLoC/upload_state.dart';
@@ -21,18 +22,32 @@ class UploadPresenter extends StatelessWidget {
   final bool showBackButton;
   final int? currentNavIndex;
   final UploadBloc? bloc;
+  final List<LibraryMaterialModel>? initialLibraryMaterials;
 
   const UploadPresenter({
     super.key,
     this.showBackButton = true,
     this.currentNavIndex,
     this.bloc,
+    this.initialLibraryMaterials,
   });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<UploadBloc>(
-      create: (_) => bloc ?? getIt<UploadBloc>(),
+      create: (_) {
+        final created = bloc ?? getIt<UploadBloc>();
+        if (initialLibraryMaterials != null &&
+            initialLibraryMaterials!.isNotEmpty) {
+          created.add(
+            LoadLibraryMaterialsRequested(
+              materials: initialLibraryMaterials!,
+              append: false,
+            ),
+          );
+        }
+        return created;
+      },
       child: _UploadPresenterBody(
         showBackButton: showBackButton,
         currentNavIndex: currentNavIndex,
@@ -77,10 +92,9 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
               backgroundColor: AppColors.primaryLight,
             ),
           );
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => QuizScreen(quiz: state.generatedQuiz),
-            ),
+          AppRouter.goToQuiz(
+            context,
+            quiz: state.generatedQuiz,
           );
         }
 
@@ -120,16 +134,21 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                               horizontal: AppConstants.horizontalPadding.w,
                               vertical: 16.h,
                             ),
-                            child: DropZoneCard(
-                              isBusy: state.isBusy,
-                              progress: state.progress,
-                              activeStage: state.activeStage,
-                              onSourceSelected: (source) => bloc.add(
-                                PickDocumentRequested(
-                                  source: source,
-                                  append: true,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                DropZoneCard(
+                                  isBusy: state.isBusy,
+                                  progress: state.progress,
+                                  activeStage: state.activeStage,
+                                  onSourceSelected: (source) => bloc.add(
+                                    PickDocumentRequested(
+                                      source: source,
+                                      append: true,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
                         )
@@ -207,7 +226,7 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
           bottomNavigationBar: AppBottomNavigationBar(
             currentIndex: widget.currentNavIndex,
             onTap: (index) {
-              Navigator.of(context).maybePop();
+              AppRouter.goHome(context, initialTabIndex: index);
             },
           ),
         );

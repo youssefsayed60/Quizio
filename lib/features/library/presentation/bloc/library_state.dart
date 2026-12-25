@@ -17,6 +17,7 @@ class LibraryState extends Equatable {
   final List<LibraryMaterialModel> materials;
   final List<LibraryMaterialModel> filteredMaterials;
   final String searchQuery;
+  final String? selectedExtension;
   final String? errorMessage;
   final String? successMessage;
 
@@ -25,6 +26,7 @@ class LibraryState extends Equatable {
     this.materials = const [],
     this.filteredMaterials = const [],
     this.searchQuery = '',
+    this.selectedExtension,
     this.errorMessage,
     this.successMessage,
   });
@@ -40,6 +42,8 @@ class LibraryState extends Equatable {
     List<LibraryMaterialModel>? materials,
     List<LibraryMaterialModel>? filteredMaterials,
     String? searchQuery,
+    String? selectedExtension,
+    bool clearSelectedExtension = false,
     String? errorMessage,
     String? successMessage,
   }) {
@@ -48,6 +52,9 @@ class LibraryState extends Equatable {
       materials: materials ?? this.materials,
       filteredMaterials: filteredMaterials ?? this.filteredMaterials,
       searchQuery: searchQuery ?? this.searchQuery,
+      selectedExtension: clearSelectedExtension
+          ? null
+          : (selectedExtension ?? this.selectedExtension),
       errorMessage: errorMessage,
       successMessage: successMessage,
     );
@@ -59,6 +66,7 @@ class LibraryState extends Equatable {
         materials,
         filteredMaterials,
         searchQuery,
+        selectedExtension,
         errorMessage,
         successMessage,
       ];

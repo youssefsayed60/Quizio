@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/constants/app_constants.dart';
 import '../models/user_profile_model.dart';
@@ -45,8 +46,10 @@ class FirestoreProfileRepository implements ProfileRepository {
     if (targetUid != null && targetUid.isNotEmpty) {
       final doc = await _usersCollection.doc(targetUid).get();
       if (doc.exists && doc.data() != null) {
+        debugPrint('[PROFILE_FLOW] Loaded user profile from Firestore (uid=$targetUid).');
         return UserProfileModel.fromMap(doc.data()!, uid: doc.id);
       }
+      debugPrint('[PROFILE_STATIC] No Firestore doc for uid=$targetUid; returning static defaultProfile.');
       return UserProfileModel.defaultProfile(uid: targetUid);
     }
 
@@ -55,9 +58,11 @@ class FirestoreProfileRepository implements ProfileRepository {
     final snapshot = await _usersCollection.limit(1).get();
     if (snapshot.docs.isNotEmpty) {
       final doc = snapshot.docs.first;
+      debugPrint('[PROFILE_FLOW] Loaded fallback user profile from Firestore (uid=${doc.id}).');
       return UserProfileModel.fromMap(doc.data(), uid: doc.id);
     }
 
+    debugPrint('[PROFILE_STATIC] Returning static defaultProfile (guest).');
     return UserProfileModel.defaultProfile();
   }
 

@@ -8,10 +8,9 @@ import 'package:quizio/features/library/presentation/ui/library_presenter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
+import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../profile/screens/profile_screen.dart';
-import '../../quiz/screens/quiz_screen.dart';
-import '../../upload/presentation/UI/upload_presenter.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -25,13 +24,24 @@ import '../widgets/study_materials_section.dart';
 
 class HomeScreen extends StatelessWidget {
   final HomeBloc? bloc;
+  final int initialTabIndex;
 
-  const HomeScreen({super.key, this.bloc});
+  const HomeScreen({
+    super.key,
+    this.bloc,
+    this.initialTabIndex = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<HomeBloc>(
-      create: (_) => (bloc ?? getIt<HomeBloc>())..add(const HomeStarted()),
+      create: (_) {
+        final created = (bloc ?? getIt<HomeBloc>())..add(const HomeStarted());
+        if (initialTabIndex != 0) {
+          created.add(HomeTabChanged(initialTabIndex));
+        }
+        return created;
+      },
       child: const _HomeView(),
     );
   }
@@ -191,7 +201,8 @@ class _HomeDashboardContent extends StatelessWidget {
                   SizedBox(height: AppConstants.sectionSpacing.h),
                   RecommendedQuizzesSection(
                     quizzes: data.recommendedQuizzes,
-                    onStartQuizTap: (_) => _openQuizScreen(context),
+                    onStartQuizTap: (rec) =>
+                        _openRecommendedQuiz(context, bloc, rec.id),
                   ),
                 ],
               ),
@@ -202,29 +213,34 @@ class _HomeDashboardContent extends StatelessWidget {
     );
   }
 
-  void _handleQuickAction(
+  Future<void> _handleQuickAction(
     BuildContext context,
     HomeBloc bloc,
     QuickActionType action,
-  ) {
+  ) async {
     switch (action) {
       case QuickActionType.upload:
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const UploadPresenter(showBackButton: true),
-          )
-        );
+        await AppRouter.goToUpload(context, showBackButton: true);
+        bloc.add(const HomeRefreshed());
       case QuickActionType.generateQuiz:
-        _openQuizScreen(context);
+        await _openQuizScreen(context, bloc);
       case QuickActionType.arena:
         bloc.add(const HomeTabChanged(2));
     }
   }
 
-  void _openQuizScreen(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const QuizScreen()),
-    );
+  Future<void> _openRecommendedQuiz(
+    BuildContext context,
+    HomeBloc bloc,
+    String recommendedId,
+  ) async {
+    await AppRouter.goToQuiz(context);
+    bloc.add(const HomeRefreshed());
+  }
+
+  Future<void> _openQuizScreen(BuildContext context, HomeBloc bloc) async {
+    await AppRouter.goToQuiz(context);
+    bloc.add(const HomeRefreshed());
   }
 
   void _showSnackBar(BuildContext context, String message) {

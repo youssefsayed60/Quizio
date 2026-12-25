@@ -14,6 +14,27 @@ class LibraryHelpers {
     return (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
   }
 
+  /// Human-readable file size (`B`, `KB`, or `MB`) so small files never show `0.0 MB`.
+  static String formatFileSize(int sizeBytes) {
+    if (sizeBytes <= 0) return 'Unknown size';
+    if (sizeBytes < 1024) return '$sizeBytes B';
+    if (sizeBytes < 1024 * 1024) {
+      final kb = sizeBytes / 1024;
+      return kb < 10
+          ? '${kb.toStringAsFixed(1)} KB'
+          : '${kb.round()} KB';
+    }
+    return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  /// Strips the trailing file extension so the UI displays only the file name.
+  static String displayNameWithoutExtension(String fileName) {
+    final trimmed = fileName.trim();
+    final dotIndex = trimmed.lastIndexOf('.');
+    if (dotIndex <= 0) return trimmed;
+    return trimmed.substring(0, dotIndex);
+  }
+
   static Color getFileBadgeColor(String fileType) {
     final ext = fileType.toLowerCase();
     return switch (ext) {
@@ -70,7 +91,9 @@ class LibraryHelpers {
     LibraryMaterialModel material,
     Function(String) onConfirm,
   ) async {
-    final controller = TextEditingController(text: material.fileName);
+    final controller = TextEditingController(
+      text: displayNameWithoutExtension(material.fileName),
+    );
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -158,7 +181,11 @@ class LibraryHelpers {
               ),
             ),
             content: Text(
-              LocaleKeys.libraryDeleteMessage.tr(namedArgs: {'name': material.fileName}),
+              LocaleKeys.libraryDeleteMessage.tr(
+                namedArgs: {
+                  'name': displayNameWithoutExtension(material.fileName),
+                },
+              ),
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 14.sp,

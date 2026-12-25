@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 
+import '../../../library/data/models/library_material_model.dart';
 import '../../data/models/quiz_config_model.dart';
 import '../../domain/usecases/pick_and_parse_document_usecase.dart';
 
@@ -32,14 +33,32 @@ class DroppedFilePayload extends Equatable {
 final class PickDocumentRequested extends UploadEvent {
   final UploadPickSource source;
   final bool append;
+  final bool enableOcr;
+  final bool suggestMetadata;
 
   const PickDocumentRequested({
     this.source = UploadPickSource.filePicker,
     this.append = true,
+    this.enableOcr = true,
+    this.suggestMetadata = true,
   });
 
   @override
-  List<Object?> get props => [source, append];
+  List<Object?> get props => [source, append, enableOcr, suggestMetadata];
+}
+
+/// Processes one or more files selected from the user's Library for quiz generation.
+final class LoadLibraryMaterialsRequested extends UploadEvent {
+  final List<LibraryMaterialModel> materials;
+  final bool append;
+
+  const LoadLibraryMaterialsRequested({
+    required this.materials,
+    this.append = true,
+  });
+
+  @override
+  List<Object?> get props => [materials, append];
 }
 
 /// Processes a single file dropped onto the upload zone or shared into the app.

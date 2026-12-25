@@ -9,6 +9,7 @@ import '../../features/upload/data/services/material_storage_service.dart';
 import '../../features/upload/data/services/quiz_material_persistence_service.dart';
 import '../../features/upload/domain/repositories/upload_repository.dart';
 import '../../features/upload/domain/usecases/generate_quiz_usecase.dart';
+import '../../features/upload/domain/usecases/load_library_materials_usecase.dart';
 import '../../features/upload/domain/usecases/pick_and_parse_document_usecase.dart';
 import '../../features/upload/domain/usecases/process_dropped_file_usecase.dart';
 import '../../features/upload/domain/usecases/suggest_document_metadata_usecase.dart';
@@ -24,6 +25,11 @@ import '../../features/home/bloc/home_bloc.dart';
 import '../../features/home/repository/home_repository.dart';
 import '../../features/profile/bloc/profile_bloc.dart';
 import '../../features/profile/repository/profile_repository.dart';
+import '../../features/quiz/data/repositories/quiz_repository_impl.dart';
+import '../../features/quiz/data/services/quiz_ai_service.dart';
+import '../../features/quiz/data/services/quiz_history_remote_service.dart';
+import '../../features/quiz/data/services/quiz_local_database.dart';
+import '../../features/quiz/domain/repositories/quiz_repository.dart';
 
 final getIt = GetIt.instance;
 
@@ -95,6 +101,11 @@ Future<void> setupServiceLocator() async {
       () => GenerateQuizUseCase(getIt<UploadRepository>()),
     );
   }
+  if (!getIt.isRegistered<LoadLibraryMaterialsUseCase>()) {
+    getIt.registerLazySingleton<LoadLibraryMaterialsUseCase>(
+      () => LoadLibraryMaterialsUseCase(getIt<UploadRepository>()),
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Upload Feature - Presentation (BLoC)
@@ -106,6 +117,7 @@ Future<void> setupServiceLocator() async {
         processDroppedFile: getIt<ProcessDroppedFileUseCase>(),
         suggestDocumentMetadata: getIt<SuggestDocumentMetadataUseCase>(),
         generateQuiz: getIt<GenerateQuizUseCase>(),
+        loadLibraryMaterials: getIt<LoadLibraryMaterialsUseCase>(),
       ),
     );
   }
@@ -160,9 +172,42 @@ Future<void> setupServiceLocator() async {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Quiz Feature - Services & Repository
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<QuizLocalDatabase>()) {
+    getIt.registerLazySingleton<QuizLocalDatabase>(QuizLocalDatabase.new);
+  }
+  if (!getIt.isRegistered<QuizHistoryRemoteService>()) {
+    getIt.registerLazySingleton<QuizHistoryRemoteService>(
+      QuizHistoryRemoteService.new,
+    );
+  }
+  if (!getIt.isRegistered<QuizAiService>()) {
+    getIt.registerLazySingleton<QuizAiService>(
+      () => QuizAiService(
+        uploadAiService: getIt<UploadAiService>(),
+        materialPersistenceService: getIt<QuizMaterialPersistenceService>(),
+        documentParserService: getIt<DocumentParserService>(),
+        quizStorageService: getIt<QuizStorageService>(),
+      ),
+    );
+  }
+  if (!getIt.isRegistered<QuizRepository>()) {
+    getIt.registerLazySingleton<QuizRepository>(
+      () => QuizRepositoryImpl(
+        localDb: getIt<QuizLocalDatabase>(),
+        remoteService: getIt<QuizHistoryRemoteService>(),
+        aiService: getIt<QuizAiService>(),
+      ),
+    );
+  }
+
   if (!getIt.isRegistered<HomeRepository>()) {
     getIt.registerLazySingleton<HomeRepository>(
-      () => FirestoreHomeRepository(),
+      () => FirestoreHomeRepository(
+        quizLocalDatabase: getIt<QuizLocalDatabase>(),
+      ),
     );
   }
   if (!getIt.isRegistered<HomeBloc>()) {

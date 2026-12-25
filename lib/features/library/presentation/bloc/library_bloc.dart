@@ -25,6 +25,7 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
     on<RenameMaterialRequested>(_onRenameMaterial);
     on<ReplaceMaterialRequested>(_onReplaceMaterial);
     on<SearchQueryChanged>(_onSearchQueryChanged);
+    on<ExtensionFilterChanged>(_onExtensionFilterChanged);
   }
 
   Future<void> _onLoadMaterials(
@@ -34,7 +35,11 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
     emit(state.copyWith(status: LibraryStatus.loading));
     try {
       final materials = await _getAllMaterials();
-      final filtered = _filterMaterials(materials, state.searchQuery);
+      final filtered = _filterMaterials(
+        materials,
+        state.searchQuery,
+        state.selectedExtension,
+      );
       emit(state.copyWith(
         status: LibraryStatus.loaded,
         materials: materials,
@@ -52,9 +57,29 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
     SearchQueryChanged event,
     Emitter<LibraryState> emit,
   ) {
-    final filtered = _filterMaterials(state.materials, event.query);
+    final filtered = _filterMaterials(
+      state.materials,
+      event.query,
+      state.selectedExtension,
+    );
     emit(state.copyWith(
       searchQuery: event.query,
+      filteredMaterials: filtered,
+    ));
+  }
+
+  void _onExtensionFilterChanged(
+    ExtensionFilterChanged event,
+    Emitter<LibraryState> emit,
+  ) {
+    final filtered = _filterMaterials(
+      state.materials,
+      state.searchQuery,
+      event.extension,
+    );
+    emit(state.copyWith(
+      selectedExtension: event.extension,
+      clearSelectedExtension: event.extension == null,
       filteredMaterials: filtered,
     ));
   }
@@ -62,13 +87,23 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
   List<LibraryMaterialModel> _filterMaterials(
     List<LibraryMaterialModel> materials,
     String query,
+    String? extensionFilter,
   ) {
-    final trimmed = query.trim();
-    if (trimmed.isEmpty) return materials;
-    final lowerQuery = trimmed.toLowerCase();
-    return materials
-        .where((material) => material.fileName.toLowerCase().contains(lowerQuery))
-        .toList();
+    final trimmed = query.trim().toLowerCase();
+    final extFilter = extensionFilter?.trim().toLowerCase();
+
+    return materials.where((material) {
+      final matchesQuery = trimmed.isEmpty ||
+          material.fileName.toLowerCase().contains(trimmed);
+      if (!matchesQuery) return false;
+
+      if (extFilter == null || extFilter.isEmpty) return true;
+      final fileExt = material.fileType.trim().toLowerCase();
+      if (extFilter == 'images') {
+        return fileExt == 'png' || fileExt == 'jpg' || fileExt == 'jpeg';
+      }
+      return fileExt == extFilter;
+    }).toList();
   }
 
   Future<void> _onDeleteMaterial(
@@ -79,7 +114,11 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
     try {
       await _deleteMaterial(event.id);
       final materials = await _getAllMaterials();
-      final filtered = _filterMaterials(materials, state.searchQuery);
+      final filtered = _filterMaterials(
+        materials,
+        state.searchQuery,
+        state.selectedExtension,
+      );
       emit(state.copyWith(
         status: LibraryStatus.loaded,
         materials: materials,
@@ -102,7 +141,11 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
     try {
       await _renameMaterial(event.id, event.newFileName);
       final materials = await _getAllMaterials();
-      final filtered = _filterMaterials(materials, state.searchQuery);
+      final filtered = _filterMaterials(
+        materials,
+        state.searchQuery,
+        state.selectedExtension,
+      );
       emit(state.copyWith(
         status: LibraryStatus.loaded,
         materials: materials,
@@ -131,7 +174,11 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
         event.fileType,
       );
       final materials = await _getAllMaterials();
-      final filtered = _filterMaterials(materials, state.searchQuery);
+      final filtered = _filterMaterials(
+        materials,
+        state.searchQuery,
+        state.selectedExtension,
+      );
       emit(state.copyWith(
         status: LibraryStatus.loaded,
         materials: materials,

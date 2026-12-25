@@ -105,11 +105,15 @@ class QuizQuestionModel extends Equatable {
 /// Complete quiz generated from one or more uploaded documents.
 class GeneratedQuizModel extends Equatable {
   final String id;
+  final String seriesId;
+  final String? parentQuizId;
   final String userId;
   final String title;
   final String knowledgeDomain;
   final String sourceFileName;
   final List<String> sourceFileNames;
+  final List<String> sourceDocumentIds;
+  final String? sourceExcerpt;
   final int sourceFileSizeBytes;
   final int sourceUnitCount;
   final QuizConfigModel config;
@@ -119,22 +123,64 @@ class GeneratedQuizModel extends Equatable {
 
   const GeneratedQuizModel({
     required this.id,
+    String? seriesId,
+    this.parentQuizId,
     required this.userId,
     required this.title,
     required this.knowledgeDomain,
     required this.sourceFileName,
     this.sourceFileNames = const [],
+    this.sourceDocumentIds = const [],
+    this.sourceExcerpt,
     required this.sourceFileSizeBytes,
     required this.sourceUnitCount,
     required this.config,
     required this.questions,
     required this.creditsConsumed,
     required this.createdAt,
-  });
+  }) : seriesId = seriesId ?? id;
 
   int get questionCount => questions.length;
 
   int get estimatedMinutes => config.estimatedMinutes;
+
+  GeneratedQuizModel copyWith({
+    String? id,
+    String? seriesId,
+    String? parentQuizId,
+    String? userId,
+    String? title,
+    String? knowledgeDomain,
+    String? sourceFileName,
+    List<String>? sourceFileNames,
+    List<String>? sourceDocumentIds,
+    String? sourceExcerpt,
+    int? sourceFileSizeBytes,
+    int? sourceUnitCount,
+    QuizConfigModel? config,
+    List<QuizQuestionModel>? questions,
+    int? creditsConsumed,
+    DateTime? createdAt,
+  }) {
+    return GeneratedQuizModel(
+      id: id ?? this.id,
+      seriesId: seriesId ?? this.seriesId,
+      parentQuizId: parentQuizId ?? this.parentQuizId,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      knowledgeDomain: knowledgeDomain ?? this.knowledgeDomain,
+      sourceFileName: sourceFileName ?? this.sourceFileName,
+      sourceFileNames: sourceFileNames ?? this.sourceFileNames,
+      sourceDocumentIds: sourceDocumentIds ?? this.sourceDocumentIds,
+      sourceExcerpt: sourceExcerpt ?? this.sourceExcerpt,
+      sourceFileSizeBytes: sourceFileSizeBytes ?? this.sourceFileSizeBytes,
+      sourceUnitCount: sourceUnitCount ?? this.sourceUnitCount,
+      config: config ?? this.config,
+      questions: questions ?? this.questions,
+      creditsConsumed: creditsConsumed ?? this.creditsConsumed,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 
   Map<String, dynamic> toMap() {
     final resolvedNames = sourceFileNames.isNotEmpty
@@ -142,11 +188,16 @@ class GeneratedQuizModel extends Equatable {
         : (sourceFileName.isNotEmpty ? [sourceFileName] : const <String>[]);
     return {
       'id': id,
+      'seriesId': seriesId,
+      if (parentQuizId != null) 'parentQuizId': parentQuizId,
       'userId': userId,
       'title': title,
       'knowledgeDomain': knowledgeDomain,
       'sourceFileName': sourceFileName,
       'sourceFileNames': resolvedNames,
+      if (sourceDocumentIds.isNotEmpty) 'sourceDocumentIds': sourceDocumentIds,
+      if (sourceExcerpt != null && sourceExcerpt!.isNotEmpty)
+        'sourceExcerpt': sourceExcerpt,
       'sourceFileSizeBytes': sourceFileSizeBytes,
       'sourceUnitCount': sourceUnitCount,
       'config': config.toMap(),
@@ -189,15 +240,28 @@ class GeneratedQuizModel extends Equatable {
             .where((e) => e.isNotEmpty)
             .toList() ??
         (sourceFileName.isNotEmpty ? [sourceFileName] : const <String>[]);
+    final parsedDocIds = (map['sourceDocumentIds'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        const <String>[];
+    final id = map['id'] as String? ?? '';
+    final rawSeriesId = map['seriesId'] as String?;
 
     return GeneratedQuizModel(
-      id: map['id'] as String? ?? '',
+      id: id,
+      seriesId: (rawSeriesId != null && rawSeriesId.isNotEmpty)
+          ? rawSeriesId
+          : id,
+      parentQuizId: map['parentQuizId'] as String?,
       userId: map['userId'] as String? ?? '',
       title: map['title'] as String? ?? config.subjectTitle,
       knowledgeDomain:
           map['knowledgeDomain'] as String? ?? config.knowledgeDomain,
       sourceFileName: sourceFileName,
       sourceFileNames: parsedFileNames,
+      sourceDocumentIds: parsedDocIds,
+      sourceExcerpt: map['sourceExcerpt'] as String?,
       sourceFileSizeBytes: (map['sourceFileSizeBytes'] as num?)?.toInt() ?? 0,
       sourceUnitCount: (map['sourceUnitCount'] as num?)?.toInt() ?? 0,
       config: config,
@@ -210,11 +274,15 @@ class GeneratedQuizModel extends Equatable {
   @override
   List<Object?> get props => [
         id,
+        seriesId,
+        parentQuizId,
         userId,
         title,
         knowledgeDomain,
         sourceFileName,
         sourceFileNames,
+        sourceDocumentIds,
+        sourceExcerpt,
         sourceFileSizeBytes,
         sourceUnitCount,
         config,

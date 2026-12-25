@@ -21,24 +21,28 @@ class PickAndParseDocumentUseCase {
     bool allowMultiple = true,
     QuizConfigModel config = const QuizConfigModel(),
     UploadProgressCallback? onProgress,
+    bool enableOcr = true,
   }) {
     return switch (source) {
       UploadPickSource.filePicker => _repository.pickAndParseDocuments(
           allowMultiple: allowMultiple,
           config: config,
           onProgress: onProgress,
+          enableOcr: enableOcr,
         ),
       UploadPickSource.galleryImage => _repository.pickAndParseImages(
           fromCamera: false,
           allowMultiple: allowMultiple,
           config: config,
           onProgress: onProgress,
+          enableOcr: enableOcr,
         ),
       UploadPickSource.cameraImage => _repository.pickAndParseImages(
           fromCamera: true,
           allowMultiple: false,
           config: config,
           onProgress: onProgress,
+          enableOcr: enableOcr,
         ),
     };
   }

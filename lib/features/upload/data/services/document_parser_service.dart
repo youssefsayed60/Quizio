@@ -30,18 +30,23 @@ class DocumentParserService {
   Future<UploadedDocumentModel> parse(
     PickedFilePayload payload, {
     UploadProgressCallback? onProgress,
+    bool enableOcr = true,
   }) async {
     onProgress?.call(UploadOperationStage.readingDocument, 0.2);
+    debugPrint(
+      '[DocumentParser] Parsing ${payload.fileName} (${payload.fileType.extension}, enableOcr=$enableOcr)',
+    );
 
     try {
       return switch (payload.fileType) {
-        SupportedDocumentType.pdf => await _parsePdf(payload, onProgress),
+        SupportedDocumentType.pdf =>
+          await _parsePdf(payload, onProgress, enableOcr: enableOcr),
         SupportedDocumentType.pptx => await _parsePptx(payload, onProgress),
         SupportedDocumentType.docx => await _parseDocx(payload, onProgress),
         SupportedDocumentType.png ||
         SupportedDocumentType.jpg ||
         SupportedDocumentType.jpeg =>
-          await _parseImage(payload, onProgress),
+          await _parseImage(payload, onProgress, enableOcr: enableOcr),
       };
     } on UploadException {
       rethrow;
@@ -55,8 +60,9 @@ class DocumentParserService {
 
   Future<UploadedDocumentModel> _parsePdf(
     PickedFilePayload payload,
-    UploadProgressCallback? onProgress,
-  ) async {
+    UploadProgressCallback? onProgress, {
+    bool enableOcr = true,
+  }) async {
     PdfDocument? document;
     try {
       final bytes = await _readBytesIfNeeded(payload);
@@ -90,7 +96,7 @@ class DocumentParserService {
       var extractedText = buffer.toString().trim();
       var isOcrUsed = false;
 
-      if (extractedText.length < _minDirectTextChars && !kIsWeb) {
+      if (enableOcr && extractedText.length < _minDirectTextChars && !kIsWeb) {
         onProgress?.call(UploadOperationStage.runningOcr, 0.75);
         final ocrText = await _runPdfOcrFallback(document);
         if (ocrText.trim().length > extractedText.length) {
@@ -328,13 +334,18 @@ class DocumentParserService {
 
   Future<UploadedDocumentModel> _parseImage(
     PickedFilePayload payload,
-    UploadProgressCallback? onProgress,
-  ) async {
-    onProgress?.call(UploadOperationStage.runningOcr, 0.4);
-
+    UploadProgressCallback? onProgress, {
+    bool enableOcr = true,
+  }) async {
     String ocrText = '';
-    if (!kIsWeb && payload.filePath.isNotEmpty) {
-      ocrText = await _extractTextWithTesseract(payload.filePath);
+    if (enableOcr) {
+      onProgress?.call(UploadOperationStage.runningOcr, 0.4);
+      if (!kIsWeb && payload.filePath.isNotEmpty) {
+        ocrText = await _extractTextWithTesseract(payload.filePath);
+      }
+      onProgress?.call(UploadOperationStage.runningOcr, 1.0);
+    } else {
+      onProgress?.call(UploadOperationStage.readingDocument, 1.0);
     }
 
     final trimmed = ocrText.trim();
@@ -346,8 +357,6 @@ class DocumentParserService {
         payload.sizeBytes <= _maxMultimodalInlineBytes) {
       imageBytes = await _readBytesFromPath(payload.filePath);
     }
-
-    onProgress?.call(UploadOperationStage.runningOcr, 1.0);
 
     return UploadedDocumentModel(
       id: _uuid.v4(),

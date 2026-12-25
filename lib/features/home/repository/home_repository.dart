@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
+import '../../quiz/data/services/quiz_local_database.dart';
 import '../models/daily_mission_model.dart';
 import '../models/home_data_model.dart';
 import '../models/recommended_quiz_model.dart';
@@ -22,11 +23,13 @@ class FirestoreHomeRepository implements HomeRepository {
   final FirebaseFirestore? _injectedFirestore;
   final FirebaseAuth? _injectedAuth;
   final HomeRepository _baseRepository;
+  final QuizLocalDatabase? _quizLocalDatabase;
 
   FirestoreHomeRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
     HomeRepository? baseRepository,
+    this._quizLocalDatabase,
   })  : _injectedFirestore = firestore,
         _injectedAuth = auth,
         _baseRepository = baseRepository ?? MockHomeRepository();
@@ -41,8 +44,90 @@ class FirestoreHomeRepository implements HomeRepository {
     final baseData = await _baseRepository.fetchHomeData();
     final userName = await _fetchFirebaseUserName();
 
+    var stats = baseData.stats.copyWith(userName: userName);
+    var recommended = baseData.recommendedQuizzes;
+
+    // Personalize XP/Streak from Firestore user document if available.
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        final userDoc = await _firestore
+            .collection(AppConstants.usersCollection)
+            .doc(uid)
+            .get();
+        final data = userDoc.data();
+        if (data != null) {
+          final xp = (data['totalXp'] as num?)?.toInt();
+          final level = (data['level'] as num?)?.toInt();
+          final streak = (data['streakDays'] as num?)?.toInt();
+          debugPrint(
+            '[HOME_FLOW] Firestore user stats loaded: totalXp=$xp, level=$level, streak=$streak '
+            '(fallback static stats used where null)',
+          );
+          stats = stats.copyWith(
+            totalXp: xp ?? stats.totalXp,
+            level: level ?? stats.level,
+            streakDays: streak ?? stats.streakDays,
+          );
+        } else {
+          debugPrint('[HOME_STATIC] No Firestore user doc found; using static stats.');
+        }
+      } else {
+        debugPrint('[HOME_STATIC] No signed-in user; using static Home stats.');
+      }
+    } catch (e) {
+      debugPrint('[HOME_STATIC] Firestore stats read failed, using static stats: $e');
+    }
+
+    // Use recorded incorrect answers (weak topics) to improve future learning recommendations.
+    if (_quizLocalDatabase != null) {
+      try {
+        final weakTopics = await _quizLocalDatabase.getWeakTopics(limit: 3);
+        if (weakTopics.isNotEmpty) {
+          debugPrint(
+            '[HOME_FLOW] Building ${weakTopics.length} dynamic recommendation(s) from local DB weak topics.',
+          );
+          final weakRecs = weakTopics.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final topic = entry.value;
+            final diff = topic.accuracy < 50
+                ? QuizDifficulty.easy
+                : (topic.accuracy < 75
+                    ? QuizDifficulty.medium
+                    : QuizDifficulty.hard);
+            return RecommendedQuizModel(
+              id: 'weak_${topic.topic}',
+              category: topic.knowledgeDomain.isNotEmpty
+                  ? topic.knowledgeDomain.toUpperCase()
+                  : 'WEAK TOPIC',
+              difficulty: diff,
+              title: 'Focus Drill: ${topic.topic}',
+              description:
+                  '${topic.incorrectCount} recent mistakes (${topic.accuracy.round()}% accuracy). Recommended for revision.',
+              durationMinutes: 5,
+              questionCount: 5,
+              xpReward: 120 + (topic.incorrectCount * 15),
+              isPrimaryCta: idx == 0,
+              iconType: idx.isEven ? QuizIconType.neuro : QuizIconType.bio,
+            );
+          }).toList();
+
+          recommended = [...weakRecs, ...baseData.recommendedQuizzes]
+              .take(4)
+              .toList();
+        } else {
+          debugPrint(
+            '[HOME_STATIC] No weak topics in local DB yet; showing static recommended quizzes.',
+          );
+        }
+      } catch (e) {
+        debugPrint('[HOME_STATIC] Local DB weak topics error, using static recommendations: $e');
+      }
+    }
+
     return baseData.copyWith(
-      stats: baseData.stats.copyWith(userName: userName),
+      stats: stats,
+      recommendedQuizzes: recommended,
     );
   }
 
@@ -198,6 +283,10 @@ class FirestoreHomeRepository implements HomeRepository {
 class MockHomeRepository implements HomeRepository {
   @override
   Future<HomeDataModel> fetchHomeData() async {
+    debugPrint(
+      '[HOME_STATIC] MockHomeRepository.fetchHomeData: returning static missions, '
+      'study materials, and fallback recommended quizzes.',
+    );
     return const HomeDataModel(
       stats: UserStatsModel(
         userName: 'Alex',

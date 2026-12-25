@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/services/auth_service.dart';
-import 'auth_screen.dart';
 
 /// Screen for completing a Firebase password reset with old vs new password check.
 class ResetPasswordScreen extends StatefulWidget {
@@ -400,13 +400,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               padding: EdgeInsets.zero,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
             ),
-            onPressed: () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const AuthScreen()),
-                (route) => false,
-              );
-            },
+            onPressed: () => AppRouter.goToAuth(context),
             child: Ink(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(colors: [AppColors.primary, AppColors.secondary]),
