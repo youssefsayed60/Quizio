@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../../../../core/localization/locale_keys.dart';
-import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/app_dialogs.dart';
+import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../data/models/quiz_config_model.dart';
 import '../../../data/models/uploaded_document_model.dart';
 import '../../../domain/repositories/upload_repository.dart';
@@ -88,10 +88,9 @@ class UploadHelpers {
         ? document.localFilePath!
         : document.filePath;
     if (targetPath.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The document file is not available locally.'),
-        ),
+      AppSnackBar.showError(
+        context,
+        'The document file is not available locally.',
       );
       return;
     }
@@ -99,84 +98,26 @@ class UploadHelpers {
     final result = await OpenFilex.open(targetPath);
 
     if (result.type != ResultType.done && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not open ${document.fileName}.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      AppSnackBar.showError(context, 'Could not open ${document.fileName}.');
     }
   }
 
-  static void showAddCustomDomainDialog(
+  static Future<void> showAddCustomDomainDialog(
     BuildContext context,
     UploadBloc bloc,
-  ) {
-    final controller = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
-        ),
-        title: Text(
-          LocaleKeys.uploadCustomDomainPrompt.tr(),
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
-          decoration: InputDecoration(
-            hintText: LocaleKeys.uploadCustomDomainHint.tr(),
-            hintStyle: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13.sp,
-            ),
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
-              borderSide: BorderSide(color: AppColors.border),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              LocaleKeys.cancel.tr(),
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13.sp),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryLight,
-              elevation: 0,
-            ),
-            onPressed: () {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) {
-                bloc.add(CustomDomainAdded(text));
-              }
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(
-              LocaleKeys.uploadAdd.tr(),
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13.sp,
-              ),
-            ),
-          ),
-        ],
-      ),
+  ) async {
+    final result = await AppDialogs.showInput(
+      context,
+      title: LocaleKeys.uploadCustomDomainPrompt.tr(),
+      subtitle: 'Add a specialized academic subject tag for this quiz.',
+      hintText: LocaleKeys.uploadCustomDomainHint.tr(),
+      confirmLabel: LocaleKeys.uploadAdd.tr(),
+      cancelLabel: LocaleKeys.cancel.tr(),
+      icon: Icons.category_outlined,
+      fieldPrefixIcon: Icons.auto_awesome_outlined,
     );
+    if (result != null && result.isNotEmpty) {
+      bloc.add(CustomDomainAdded(result));
+    }
   }
 }

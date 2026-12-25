@@ -7,6 +7,8 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_shimmer.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/presentation/BLoC/upload_bloc.dart';
 import '../../../upload/presentation/BLoC/upload_event.dart';
@@ -85,37 +87,17 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                 listener: (context, state) {
                   if (state.errorMessage != null &&
                       state.errorMessage!.isNotEmpty) {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text(state.errorMessage!),
-                          backgroundColor: AppColors.error,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                    AppSnackBar.showError(context, state.errorMessage!);
                   } else if (state.successMessage != null &&
                       state.successMessage!.isNotEmpty) {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text(state.successMessage!),
-                          backgroundColor: AppColors.primaryLight,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                    AppSnackBar.showSuccess(context, state.successMessage!);
                   }
                 },
                 builder: (context, state) {
                   if ((state.status == LibraryStatus.initial ||
                           state.status == LibraryStatus.loading) &&
                       state.materials.isEmpty) {
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primaryLight,
-                      ),
-                    );
+                    return const LibraryShimmerList(itemCount: 3);
                   }
 
                   final showMutationProgress =
@@ -837,15 +819,10 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
 
     if (uploaded == true && context.mounted) {
       context.read<LibraryBloc>().add(const LoadMaterialsRequested());
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Material uploaded and added to your library!'),
-            backgroundColor: AppColors.primaryLight,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      AppSnackBar.showSuccess(
+        context,
+        'Material uploaded and added to your library!',
+      );
     }
   }
 }

@@ -8,6 +8,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/quiz_attempt_model.dart';
 import '../../data/models/revision_question_model.dart';
@@ -100,19 +101,14 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
 
     if (mounted) {
       final added = _revisionIds.contains(result.questionId);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              added
-                  ? 'Added to Revision List (${result.academicTopic})'
-                  : 'Removed from Revision List',
-            ),
-            backgroundColor: AppColors.surface,
-            behavior: SnackBarBehavior.floating,
-          ),
+      if (added) {
+        AppSnackBar.showSuccess(
+          context,
+          'Added to Revision List (${result.academicTopic})',
         );
+      } else {
+        AppSnackBar.showInfo(context, 'Removed from Revision List');
+      }
     }
   }
 

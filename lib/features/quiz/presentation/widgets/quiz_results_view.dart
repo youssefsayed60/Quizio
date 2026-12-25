@@ -5,6 +5,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_shimmer.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/quiz_attempt_model.dart';
 import '../bloc/quiz_session_bloc.dart';
 import '../bloc/quiz_session_event.dart';
@@ -15,10 +17,12 @@ import 'retry_quiz_bottom_sheet.dart';
 
 class QuizResultsView extends StatelessWidget {
   final QuizSessionState state;
+  final bool isCalculating;
 
   const QuizResultsView({
     super.key,
     required this.state,
+    this.isCalculating = false,
   });
 
   String _performanceBadgeLabel(double score) {
@@ -38,10 +42,23 @@ class QuizResultsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final attempt = state.completedAttempt;
-    if (attempt == null) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator()),
+    final showShimmer = isCalculating || attempt == null;
+
+    if (showShimmer) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) AppRouter.goHome(context);
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: buildQuizioAppBar(
+            context,
+            title: 'Quiz Results',
+            showBackButton: false,
+          ),
+          body: const SafeArea(child: _QuizResultsShimmerBody()),
+        ),
       );
     }
 
@@ -61,6 +78,22 @@ class QuizResultsView extends StatelessWidget {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
+        appBar: buildQuizioAppBar(
+          context,
+          title: 'Quiz Results',
+          onBackTap: () => AppRouter.goHome(context),
+          actions: [
+            IconButton(
+              tooltip: 'Back to Home',
+              onPressed: () => AppRouter.goHome(context),
+              icon: Icon(
+                Icons.home_outlined,
+                color: AppColors.textPrimary,
+                size: 21.sp,
+              ),
+            ),
+          ],
+        ),
         body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
@@ -813,6 +846,186 @@ class _DeltaChip extends StatelessWidget {
               color: color,
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shimmer skeleton matching the exact Quiz Results layout while calculating scores & XP.
+class _QuizResultsShimmerBody extends StatelessWidget {
+  const _QuizResultsShimmerBody();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        AppConstants.horizontalPadding.w,
+        16.h,
+        AppConstants.horizontalPadding.w,
+        28.h,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Live status banner above shimmer cards
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(
+                color: AppColors.primaryLight.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppColors.primaryLight,
+                  size: 16.sp,
+                ),
+                SizedBox(width: 8.w),
+                Text(
+                  'Calculating your score, XP & learning analytics...',
+                  style: TextStyle(
+                    color: AppColors.primaryContainer,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 14.h),
+
+          AppShimmer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Hero celebration card skeleton
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20.w,
+                    vertical: 22.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(22.r),
+                    border: Border.all(
+                      color: AppColors.border.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      ShimmerBox(
+                        width: 74.w,
+                        height: 74.w,
+                        borderRadius: 999,
+                      ),
+                      SizedBox(height: 14.h),
+                      ShimmerBox(
+                        width: 170.w,
+                        height: 24.h,
+                        borderRadius: 999,
+                      ),
+                      SizedBox(height: 12.h),
+                      ShimmerBox(
+                        width: 190.w,
+                        height: 26.h,
+                        borderRadius: 8,
+                      ),
+                      SizedBox(height: 8.h),
+                      ShimmerBox(
+                        width: 240.w,
+                        height: 14.h,
+                        borderRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 16.h),
+
+                // Main Circular Ring + 4-Breakdown + 2x2 Bento Stats skeleton
+                Container(
+                  padding: EdgeInsets.all(20.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(22.r),
+                    border: Border.all(
+                      color: AppColors.border.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      ShimmerBox(
+                        width: 152.w,
+                        height: 152.w,
+                        borderRadius: 999,
+                      ),
+                      SizedBox(height: 18.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ShimmerBox(height: 48.h, borderRadius: 12),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: ShimmerBox(height: 48.h, borderRadius: 12),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: ShimmerBox(height: 48.h, borderRadius: 12),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: ShimmerBox(height: 48.h, borderRadius: 12),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 16.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ShimmerBox(height: 68.h, borderRadius: 16),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: ShimmerBox(height: 68.h, borderRadius: 16),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 10.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ShimmerBox(height: 68.h, borderRadius: 16),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: ShimmerBox(height: 68.h, borderRadius: 16),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 20.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ShimmerBox(height: 48.h, borderRadius: 999),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: ShimmerBox(height: 48.h, borderRadius: 999),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],

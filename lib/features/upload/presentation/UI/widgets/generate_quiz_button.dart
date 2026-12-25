@@ -52,27 +52,69 @@ class GenerateQuizButton extends StatelessWidget {
                     )]
                   : [],
             ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (isGenerating) ...[
-                SizedBox(width: 20.w, height: 20.w,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
-                SizedBox(width: 10.w),
-                Text(UploadHelpers.describeStage(activeStage), style: TextStyle(
-                  color: Colors.white, fontSize: 13.5.sp, fontWeight: FontWeight.bold)),
-              ] else ...[
-                Icon(Icons.auto_awesome_rounded, size: 18.sp, color: Colors.amberAccent),
-                SizedBox(width: 8.w),
-                Text(LocaleKeys.uploadGenerateQuizButton.tr(), style: TextStyle(
-                  color: isEnabled ? Colors.white : AppColors.textMuted,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                )),
-                SizedBox(width: 8.w),
-                Icon(Icons.arrow_forward_rounded, size: 18.sp,
-                  color: isEnabled ? Colors.white : AppColors.textMuted),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (isGenerating) ...[
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 18.sp,
+                        color: Colors.amberAccent,
+                      ),
+                      SizedBox(width: 10.w),
+                      Text(
+                        UploadHelpers.describeStage(activeStage),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ] else ...[
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 18.sp,
+                        color: Colors.amberAccent,
+                      ),
+                      SizedBox(width: 8.w),
+                      Text(
+                        LocaleKeys.uploadGenerateQuizButton.tr(),
+                        style: TextStyle(
+                          color: isEnabled ? Colors.white : AppColors.textMuted,
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18.sp,
+                        color: isEnabled ? Colors.white : AppColors.textMuted,
+                      ),
+                    ],
+                  ],
+                ),
+                if (isGenerating) ...[
+                  SizedBox(height: 10.h),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progress > 0 ? progress : null,
+                        minHeight: 4.h,
+                        backgroundColor: Colors.white.withValues(alpha: 0.2),
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ]),
+            ),
           ),
         ),
         SizedBox(height: 8.h),
