@@ -191,6 +191,7 @@ class QuizMaterialPersistenceService {
     final materials = <LibraryMaterialModel>[];
     for (final rawMap in maps) {
       var model = _mapToLibraryMaterialModel(rawMap);
+      // Always repair file size if it's 0 or missing
       if (model.fileSizeBytes <= 0 && model.localFilePath.trim().isNotEmpty) {
         try {
           final file = File(model.localFilePath);
@@ -199,7 +200,10 @@ class QuizMaterialPersistenceService {
             if (actualBytes > 0) {
               await db.update(
                 'quiz_material_submissions',
-                {'file_size_bytes': actualBytes},
+                {
+                  'file_size_bytes': actualBytes,
+                  'updated_at': DateTime.now().toIso8601String(),
+                },
                 where: 'id = ?',
                 whereArgs: [model.id],
               );
@@ -385,6 +389,24 @@ class QuizMaterialPersistenceService {
       },
       where: 'id = ? AND user_id = ?',
       whereArgs: [id, uid],
+    );
+  }
+
+  Future<void> updateMaterialFileSize(String id, int fileSizeBytes) async {
+    final db = await database;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+    await db.update(
+      'quiz_material_submissions',
+      {
+        'file_size_bytes': fileSizeBytes,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, uid],
+    );
+    debugPrint(
+      '[MATERIAL_LOCAL_DB] UPDATED file_size_bytes for id=$id: $fileSizeBytes bytes',
     );
   }
 }

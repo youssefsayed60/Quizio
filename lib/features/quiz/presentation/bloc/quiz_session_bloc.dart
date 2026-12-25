@@ -483,8 +483,6 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
     if (state.currentQuestionIndex <= 0) return;
 
     final prevIndex = state.currentQuestionIndex - 1;
-    final prevQ = state.quiz.questions[prevIndex];
-    final prevDraft = state.draftsByQuestionId[prevQ.id];
     // When navigating to a previous question, always use full per-question time
     // to prevent immediate auto-advance. The question will be locked if already answered.
     final prevRemaining =
