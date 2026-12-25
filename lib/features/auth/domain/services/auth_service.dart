@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../data/models/user_model.dart';
 
 class AuthService {
@@ -22,15 +23,26 @@ class AuthService {
 
   Future<void> resendVerificationEmail() async {
     final user = _auth.currentUser;
-    if (user != null && !user.emailVerified) {
-      await user.sendEmailVerification();
+    if (user != null) {
+      try {
+        debugPrint('[AUTH] Resending verification email to ${user.email}');
+        await user.sendEmailVerification();
+        debugPrint('[AUTH] Verification email successfully resent.');
+      } catch (e) {
+        debugPrint('[AUTH] Failed to resend verification email: $e');
+        throw e.toString();
+      }
+    } else {
+      throw 'No user signed in to resend verification.';
     }
   }
 
   String extractOobCode(String link) {
     try {
       final uri = Uri.parse(link);
-      return uri.queryParameters['oobCode'] ?? uri.queryParameters['token'] ?? link.trim();
+      return uri.queryParameters['oobCode'] ??
+          uri.queryParameters['token'] ??
+          link.trim();
     } catch (e) {
       return link.trim();
     }
@@ -46,7 +58,11 @@ class AuthService {
     }
   }
 
-  Future<void> confirmPasswordReset({String? code, String? oobCode, required String newPassword}) async {
+  Future<void> confirmPasswordReset({
+    String? code,
+    String? oobCode,
+    required String newPassword,
+  }) async {
     try {
       final resolvedCode = (code ?? oobCode ?? '').trim();
       await _auth.confirmPasswordReset(
@@ -67,19 +83,31 @@ class AuthService {
     required String username,
     required String universityName,
     required String educationalLevel,
+    String academicField = '',
+    String academicYear = '',
   }) async {
     try {
       final trimmedEmail = email.trim().toLowerCase();
       final resolvedUsername = username.trim().toLowerCase();
       final resolvedUniversity = universityName.trim();
+      final resolvedAcademicField = academicField.trim();
+      final resolvedAcademicYear = academicYear.trim();
 
-      debugPrint('[AUTH] signUpWithEmail start: email=$trimmedEmail, username="$resolvedUsername", university="$resolvedUniversity", level=$educationalLevel');
+      debugPrint(
+        '[AUTH] signUpWithEmail start: email=$trimmedEmail, username="$resolvedUsername", university="$resolvedUniversity", level=$educationalLevel, field=$resolvedAcademicField, year=$resolvedAcademicYear',
+      );
 
       if (resolvedUsername.isEmpty) {
         throw 'Please enter a username.';
       }
       if (resolvedUniversity.isEmpty) {
         throw 'Please enter your university or school name.';
+      }
+      if (resolvedAcademicField.isEmpty) {
+        throw 'Please select your academic field.';
+      }
+      if (resolvedAcademicYear.isEmpty) {
+        throw 'Please select your academic year.';
       }
 
       // Check if email already exists in Firestore users collection
@@ -100,7 +128,9 @@ class AuthService {
           .get();
 
       if (usernameQuery.docs.isNotEmpty) {
-        debugPrint('[AUTH] signUpWithEmail: username already exists in Firestore');
+        debugPrint(
+          '[AUTH] signUpWithEmail: username already exists in Firestore',
+        );
         throw 'This username is already taken. Please choose another one.';
       }
 
@@ -112,7 +142,14 @@ class AuthService {
       final user = credential.user;
       if (user == null) return null;
 
-      await user.sendEmailVerification();
+      try {
+        debugPrint('[AUTH] Sending email verification to ${user.email}');
+        await user.sendEmailVerification();
+        debugPrint('[AUTH] Email verification sent successfully.');
+      } catch (e) {
+        debugPrint('[AUTH] Warning: Failed to send email verification: $e');
+      }
+
       await user.updateDisplayName(name.trim());
 
       final userModel = UserModel(
@@ -122,6 +159,8 @@ class AuthService {
         email: trimmedEmail,
         universityName: resolvedUniversity,
         educationalLevel: educationalLevel,
+        academicField: resolvedAcademicField,
+        academicYear: resolvedAcademicYear,
         xp: 600, // 100 email + 500 welcome bonus
         streak: 1,
       );
@@ -175,12 +214,13 @@ class AuthService {
       }
 
       // If user document doesn't exist yet in Firestore, create it
-      final emailPrefix = resolvedEmail.split('@').first;
       final authName = user.displayName?.trim();
       final userModel = UserModel(
         uid: user.uid,
-        name: (authName != null && authName.isNotEmpty) ? authName : emailPrefix,
-        username: emailPrefix,
+        name: (authName != null && authName.isNotEmpty)
+            ? authName
+            : resolvedEmail.split('@').first,
+        username: resolvedEmail.split('@').first,
         email: resolvedEmail,
         universityName: 'Not specified',
         educationalLevel: 'University / College',

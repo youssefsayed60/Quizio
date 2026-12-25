@@ -1,9 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
+import '../data/services/profile_photo_service.dart';
 import '../models/user_profile_model.dart';
+import 'profile_avatar_image.dart';
 
 class EditProfileBottomSheet extends StatefulWidget {
   final UserProfileModel profile;
@@ -12,7 +15,10 @@ class EditProfileBottomSheet extends StatefulWidget {
     required String username,
     required String academicTrack,
     required String bio,
-  }) onSave;
+    String? photoDataUrl,
+    bool clearPhotoUrl,
+  })
+  onSave;
 
   const EditProfileBottomSheet({
     super.key,
@@ -28,16 +34,17 @@ class EditProfileBottomSheet extends StatefulWidget {
       required String username,
       required String academicTrack,
       required String bio,
-    }) onSave,
+      String? photoDataUrl,
+      bool clearPhotoUrl,
+    })
+    onSave,
   }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => EditProfileBottomSheet(
-        profile: profile,
-        onSave: onSave,
-      ),
+      builder: (context) =>
+          EditProfileBottomSheet(profile: profile, onSave: onSave),
     );
   }
 
@@ -52,7 +59,11 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
   late final TextEditingController _trackController;
   late final TextEditingController _bioController;
   bool _isSaving = false;
+  bool _isPickingPhoto = false;
   String? _errorMessage;
+  String? _selectedPhotoDataUrl;
+  bool _photoRemoved = false;
+  final ProfilePhotoService _photoService = ProfilePhotoService();
 
   @override
   void initState() {
@@ -66,6 +77,90 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     final bioText = profile.bioKey != null ? profile.bioKey!.tr() : profile.bio;
     _trackController = TextEditingController(text: trackText);
     _bioController = TextEditingController(text: bioText);
+  }
+
+  String? get _previewPhotoUrl {
+    if (_selectedPhotoDataUrl != null) return _selectedPhotoDataUrl;
+    if (_photoRemoved) return null;
+    return widget.profile.photoUrl;
+  }
+
+  bool get _hasPhoto => _previewPhotoUrl?.trim().isNotEmpty == true;
+
+  void _showPhotoSourceDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Text(
+          LocaleKeys.choosePhotoSource.tr(),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(LocaleKeys.photoFromGallery.tr()),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _pickPhoto(_photoService.pickFromGallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(LocaleKeys.photoFromCamera.tr()),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _pickPhoto(_photoService.pickFromCamera);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPhoto(Future<String?> Function() picker) async {
+    setState(() {
+      _isPickingPhoto = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final dataUrl = await picker();
+      if (dataUrl != null && mounted) {
+        setState(() {
+          _selectedPhotoDataUrl = dataUrl;
+          _photoRemoved = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingPhoto = false);
+      }
+    }
+  }
+
+  void _removeProfilePhoto() {
+    setState(() {
+      _selectedPhotoDataUrl = null;
+      _photoRemoved = true;
+      _errorMessage = null;
+    });
   }
 
   @override
@@ -91,6 +186,8 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
         username: _usernameController.text.trim(),
         academicTrack: _trackController.text.trim(),
         bio: _bioController.text.trim(),
+        photoDataUrl: _selectedPhotoDataUrl,
+        clearPhotoUrl: _photoRemoved && _selectedPhotoDataUrl == null,
       );
       if (mounted) {
         Navigator.of(context).pop();
@@ -112,12 +209,8 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24.r),
-        ),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.6),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
       ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 20.h,
@@ -186,6 +279,8 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
                 ),
               ],
               SizedBox(height: 16.h),
+              _buildPhotoSection(),
+              SizedBox(height: 18.h),
               _buildTextField(
                 label: LocaleKeys.displayNameLabel.tr(),
                 controller: _nameController,
@@ -239,7 +334,9 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                       ),
-                      onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: Text(
                         LocaleKeys.cancel.tr(),
                         style: TextStyle(
@@ -285,6 +382,98 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPhotoSection() {
+    return Center(
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 84.w,
+                height: 84.w,
+                padding: EdgeInsets.all(2.5),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [AppColors.primaryLight, AppColors.secondary],
+                  ),
+                ),
+                child: ClipOval(
+                  child: ProfileAvatarImage(
+                    photoUrl: _previewPhotoUrl,
+                    fallback: Container(
+                      color: AppColors.surface,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        size: 34.sp,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -2.h,
+                right: -2.w,
+                child: InkWell(
+                  onTap: _isPickingPhoto ? null : _showPhotoSourceDialog,
+                  borderRadius: BorderRadius.circular(20.r),
+                  child: Container(
+                    width: 28.w,
+                    height: 28.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.surfaceCard,
+                        width: 2,
+                      ),
+                    ),
+                    child: _isPickingPhoto
+                        ? SizedBox(
+                            width: 14.sp,
+                            height: 14.sp,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(
+                            Icons.photo_camera_rounded,
+                            size: 15.sp,
+                            color: Colors.white,
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_hasPhoto) ...[
+            SizedBox(height: 8.h),
+            TextButton.icon(
+              onPressed: _removeProfilePhoto,
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                size: 16.sp,
+                color: AppColors.error,
+              ),
+              label: Text(
+                LocaleKeys.removePhoto.tr(),
+                style: TextStyle(
+                  color: AppColors.error,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -340,9 +529,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.r),
-              borderSide: const BorderSide(
-                color: AppColors.primaryLight,
-              ),
+              borderSide: const BorderSide(color: AppColors.primaryLight),
             ),
           ),
         ),

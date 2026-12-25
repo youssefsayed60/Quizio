@@ -3,11 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/services/auth_service.dart';
 import 'auth_screen.dart';
 
-/// Screen for completing a Firebase password reset.
-///
-/// Pass [oobCode] if the action code was extracted from the reset link
-/// (e.g. via deep link). Otherwise the user can paste the full reset link
-/// or the raw code manually.
+/// Screen for completing a Firebase password reset with old vs new password check.
 class ResetPasswordScreen extends StatefulWidget {
   final String? oobCode;
 
@@ -20,10 +16,12 @@ class ResetPasswordScreen extends StatefulWidget {
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _authService = AuthService();
   final _codeController = TextEditingController();
+  final _oldPasswordController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
+  bool _obscureOld = true;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
 
@@ -47,6 +45,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   void dispose() {
     _codeController.dispose();
+    _oldPasswordController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
@@ -79,6 +78,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   Future<void> _submitNewPassword() async {
     if (!_formKey.currentState!.validate()) return;
+
+    // Compare old password and new password to ensure they are not the same
+    if (_oldPasswordController.text.isNotEmpty &&
+        _oldPasswordController.text == _passwordController.text) {
+      setState(() {
+        _error = 'New password cannot be the same as your old password.';
+      });
+      return;
+    }
 
     setState(() {
       _isSubmitting = true;
@@ -244,6 +252,33 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
           const SizedBox(height: 28),
+
+          // Old Password Field
+          Align(
+            alignment: Alignment.centerLeft,
+            child: const Text('Old Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+          ),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _oldPasswordController,
+            obscureText: _obscureOld,
+            style: const TextStyle(color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: '••••••••••••',
+              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textSecondary),
+              suffixIcon: IconButton(
+                icon: Icon(_obscureOld ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
+                onPressed: () => setState(() => _obscureOld = !_obscureOld),
+              ),
+            ),
+            validator: (v) {
+              if (v == null || v.isEmpty) return 'Please enter your old password';
+              return null;
+            },
+          ),
+          const SizedBox(height: 16),
+
+          // New Password Field
           Align(
             alignment: Alignment.centerLeft,
             child: Row(
@@ -337,7 +372,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(24),

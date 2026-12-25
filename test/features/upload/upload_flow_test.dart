@@ -218,6 +218,13 @@ class _FakeQuizMaterialPersistenceService
   Future<List<LibraryMaterialModel>> getAllMaterials() async => const [];
 
   @override
+  Future<List<String>> getSupabaseFilePathsForUser(String userId) async =>
+      const [];
+
+  @override
+  Future<void> deleteAllUserData(String userId) async {}
+
+  @override
   Future<LibraryMaterialModel?> getMaterialById(String id) async => null;
 
   @override
@@ -261,6 +268,9 @@ class _FakeMaterialStorageService implements MaterialStorageService {
 
   @override
   Future<void> deleteMaterial(String storagePath) async {}
+
+  @override
+  Future<void> deleteUserFiles(String userId) async {}
 }
 
 void main() {
@@ -624,4 +634,7 @@ class _CompleterMaterialStorageService implements MaterialStorageService {
 
   @override
   Future<void> deleteMaterial(String storagePath) async {}
+
+  @override
+  Future<void> deleteUserFiles(String userId) async {}
 }

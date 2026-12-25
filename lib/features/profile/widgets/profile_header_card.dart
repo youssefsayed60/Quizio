@@ -1,11 +1,12 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../models/user_profile_model.dart';
+import 'profile_avatar_image.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   final UserProfileModel profile;
@@ -39,9 +40,7 @@ class ProfileHeaderCard extends StatelessWidget {
             AppColors.primary.withValues(alpha: 0.16),
           ],
         ),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.75),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
       ),
       child: Column(
         children: [
@@ -83,8 +82,9 @@ class ProfileHeaderCard extends StatelessWidget {
                     SizedBox(height: 8.h),
                     AppBadge(
                       label: trackText,
-                      backgroundColor:
-                          AppColors.background.withValues(alpha: 0.55),
+                      backgroundColor: AppColors.background.withValues(
+                        alpha: 0.55,
+                      ),
                       textColor: AppColors.textSecondary,
                       borderColor: AppColors.border.withValues(alpha: 0.6),
                       leading: Icon(
@@ -130,7 +130,9 @@ class ProfileHeaderCard extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
             decoration: BoxDecoration(
               color: AppColors.background.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(AppConstants.innerCardRadius.r),
+              borderRadius: BorderRadius.circular(
+                AppConstants.innerCardRadius.r,
+              ),
               border: Border.all(
                 color: AppColors.border.withValues(alpha: 0.45),
               ),
@@ -164,9 +166,6 @@ class ProfileHeaderCard extends StatelessWidget {
   }
 
   Widget _buildAvatar(TextTheme textTheme) {
-    final hasPhoto =
-        profile.photoUrl != null && profile.photoUrl!.trim().isNotEmpty;
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -181,14 +180,10 @@ class ProfileHeaderCard extends StatelessWidget {
             ),
           ),
           child: ClipOval(
-            child: hasPhoto
-                ? CachedNetworkImage(
-                    imageUrl: profile.photoUrl!,
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) => _initialsFallback(textTheme),
-                    errorWidget: (_, _, _) => _initialsFallback(textTheme),
-                  )
-                : _initialsFallback(textTheme),
+            child: ProfileAvatarImage(
+              photoUrl: profile.photoUrl,
+              fallback: _initialsFallback(textTheme),
+            ),
           ),
         ),
         Positioned(
@@ -200,10 +195,7 @@ class ProfileHeaderCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.primary,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.background,
-                width: 2,
-              ),
+              border: Border.all(color: AppColors.background, width: 2),
             ),
             child: Icon(
               Icons.psychology_rounded,

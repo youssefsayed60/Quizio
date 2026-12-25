@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../domain/services/auth_service.dart';
 import '../../data/models/user_model.dart';
 import 'auth_event.dart';
@@ -17,8 +18,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthService _authService;
 
   AuthBloc({AuthService? authService})
-      : _authService = authService ?? AuthService(),
-        super(const AuthInitial()) {
+    : _authService = authService ?? AuthService(),
+      super(const AuthInitial()) {
     on<AuthSignUpRequested>(_onSignUpRequested);
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthGoogleSignInRequested>(_onGoogleSignInRequested);
@@ -41,9 +42,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         username: event.username,
         universityName: event.universityName,
         educationalLevel: event.educationalLevel,
+        academicField: event.academicField,
+        academicYear: event.academicYear,
       );
       if (user != null) {
-        debugPrint('[BLOC] signUp success -> AuthAuthenticated(provider=email_signup)');
+        debugPrint(
+          '[BLOC] signUp success -> AuthAuthenticated(provider=email_signup)',
+        );
         emit(AuthAuthenticated(user, provider: 'email_signup'));
       } else {
         emit(const AuthError('Sign up failed. Please try again.'));
@@ -69,10 +74,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         // Block login until the email is verified
         final verified = await _authService.checkEmailVerified();
         if (verified) {
-          debugPrint('[BLOC] login success, email verified -> AuthAuthenticated(provider=email_login)');
+          debugPrint(
+            '[BLOC] login success, email verified -> AuthAuthenticated(provider=email_login)',
+          );
           emit(AuthAuthenticated(user, provider: 'email_login'));
         } else {
-          debugPrint('[BLOC] login success but email NOT verified -> AuthEmailVerificationRequired');
+          debugPrint(
+            '[BLOC] login success but email NOT verified -> AuthEmailVerificationRequired',
+          );
           emit(AuthEmailVerificationRequired(user));
         }
       } else {
@@ -92,7 +101,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     try {
       final GoogleSignIn googleSignIn = GoogleSignIn(
-        serverClientId: _googleServerClientId.isEmpty ? null : _googleServerClientId,
+        serverClientId: _googleServerClientId.isEmpty
+            ? null
+            : _googleServerClientId,
       );
       // Clear any cached session so the account picker always shows.
       try {
@@ -107,8 +118,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       debugPrint('[BLOC] Google account picked: ${googleUser.email}');
 
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      debugPrint('[BLOC] Google auth: idToken=${googleAuth.idToken != null}, accessToken=${googleAuth.accessToken != null}');
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      debugPrint(
+        '[BLOC] Google auth: idToken=${googleAuth.idToken != null}, accessToken=${googleAuth.accessToken != null}',
+      );
       if (googleAuth.idToken == null) {
         throw 'Google Sign-In did not return an ID token. '
             'Set the Firebase Web Client ID as serverClientId in AuthBloc.';
@@ -119,12 +133,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         accessToken: googleAuth.accessToken,
       );
 
-      final UserCredential userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+      final UserCredential userCredential = await FirebaseAuth.instance
+          .signInWithCredential(credential);
       final user = userCredential.user;
-      debugPrint('[BLOC] Google Firebase sign-in: uid=${user?.uid}, isNewUser=${userCredential.additionalUserInfo?.isNewUser}');
+      debugPrint(
+        '[BLOC] Google Firebase sign-in: uid=${user?.uid}, isNewUser=${userCredential.additionalUserInfo?.isNewUser}',
+      );
 
       if (user != null) {
-        final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+        final docRef = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid);
         final doc = await docRef.get();
         debugPrint('[BLOC] Google Firestore doc exists=${doc.exists}');
 
@@ -145,7 +164,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             photoUrl: user.photoURL ?? googleUser.photoUrl ?? '',
           );
           await docRef.set(userModel.toMap());
-          debugPrint('[BLOC] Google: new user doc saved to Firestore uid=${user.uid}');
+          debugPrint(
+            '[BLOC] Google: new user doc saved to Firestore uid=${user.uid}',
+          );
         }
 
         emit(AuthAuthenticated(userModel, provider: 'google'));
@@ -165,11 +186,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     try {
       final AppleAuthProvider appleProvider = AppleAuthProvider();
-      final UserCredential credential = await FirebaseAuth.instance.signInWithProvider(appleProvider);
+      final UserCredential credential = await FirebaseAuth.instance
+          .signInWithProvider(appleProvider);
 
       final user = credential.user;
       if (user != null) {
-        final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+        final docRef = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid);
         final doc = await docRef.get();
 
         UserModel userModel;

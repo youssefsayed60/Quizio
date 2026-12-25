@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -13,6 +14,8 @@ class PreferencesSystemsSection extends StatelessWidget {
   final ValueChanged<bool> onThemeToggled;
   final ValueChanged<bool> onPushAlertsToggled;
   final VoidCallback onSignOutTap;
+  final VoidCallback onDeleteAccountTap;
+  final bool isDeletingAccount;
   final ValueChanged<String> onItemInfoTap;
 
   const PreferencesSystemsSection({
@@ -22,6 +25,8 @@ class PreferencesSystemsSection extends StatelessWidget {
     required this.onThemeToggled,
     required this.onPushAlertsToggled,
     required this.onSignOutTap,
+    required this.onDeleteAccountTap,
+    required this.isDeletingAccount,
     required this.onItemInfoTap,
   });
 
@@ -200,6 +205,29 @@ class PreferencesSystemsSection extends StatelessWidget {
                   onItemInfoTap(LocaleKeys.accountSecurityPasskeys.tr()),
             ),
             _SettingsTile(
+              icon: Icons.delete_forever_outlined,
+              iconColor: AppColors.error,
+              iconBgColor: AppColors.error.withValues(alpha: 0.14),
+              title: LocaleKeys.deleteAccount.tr(),
+              subtitle: LocaleKeys.deleteAccountSubtitle.tr(),
+              titleColor: AppColors.error,
+              trailing: isDeletingAccount
+                  ? SizedBox(
+                      width: 18.sp,
+                      height: 18.sp,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.error,
+                      ),
+                    )
+                  : Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 18.sp,
+                      color: AppColors.error,
+                    ),
+              onTap: isDeletingAccount ? () {} : onDeleteAccountTap,
+            ),
+            _SettingsTile(
               icon: Icons.logout_rounded,
               iconColor: AppColors.error,
               iconBgColor: AppColors.error.withValues(alpha: 0.14),
@@ -284,9 +312,7 @@ class _SettingsGroupCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         children: [

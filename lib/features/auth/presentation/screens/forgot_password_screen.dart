@@ -169,12 +169,13 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                     : const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.send, size: 18, color: Colors.white),
-                          SizedBox(width: 8),
                           Text(
                             'Send Reset Link',
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
+
+                          SizedBox(width: 8),
+                          Icon(Icons.send, size: 18, color: Colors.white),
                         ],
                       ),
               ),

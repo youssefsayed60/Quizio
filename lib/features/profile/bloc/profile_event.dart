@@ -61,18 +61,33 @@ final class ProfileUpdated extends ProfileEvent {
   final String username;
   final String academicTrack;
   final String bio;
+  final String? photoDataUrl;
+  final bool clearPhotoUrl;
 
   const ProfileUpdated({
     required this.displayName,
     required this.username,
     required this.academicTrack,
     required this.bio,
+    this.photoDataUrl,
+    this.clearPhotoUrl = false,
   });
 
   @override
-  List<Object?> get props => [displayName, username, academicTrack, bio];
+  List<Object?> get props => [
+    displayName,
+    username,
+    academicTrack,
+    bio,
+    photoDataUrl,
+    clearPhotoUrl,
+  ];
 }
 
 final class ProfileSignOutRequested extends ProfileEvent {
   const ProfileSignOutRequested();
+}
+
+final class ProfileDeleteAccountRequested extends ProfileEvent {
+  const ProfileDeleteAccountRequested();
 }

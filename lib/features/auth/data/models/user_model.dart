@@ -7,6 +7,8 @@ class UserModel {
   final String email;
   final String universityName;
   final String educationalLevel;
+  final String academicField;
+  final String academicYear;
   final int xp;
   final int streak;
   final String photoUrl;
@@ -19,6 +21,8 @@ class UserModel {
     required this.email,
     required this.universityName,
     required this.educationalLevel,
+    this.academicField = '',
+    this.academicYear = '',
     this.xp = 600, // 100 email + 500 welcome bonus
     this.streak = 1,
     this.photoUrl = '',
@@ -26,6 +30,10 @@ class UserModel {
   });
 
   Map<String, dynamic> toMap() {
+    final academicTrack = academicField.isNotEmpty && academicYear.isNotEmpty
+        ? '$academicField • $academicYear'
+        : educationalLevel;
+
     return {
       'uid': uid,
       'name': name,
@@ -33,6 +41,9 @@ class UserModel {
       'email': email,
       'universityName': universityName,
       'educationalLevel': educationalLevel,
+      'academicField': academicField,
+      'academicYear': academicYear,
+      'academicTrack': academicTrack,
       'xp': xp,
       'streak': streak,
       'photoUrl': photoUrl,
@@ -48,6 +59,8 @@ class UserModel {
       email: map['email'] ?? '',
       universityName: map['universityName'] ?? '',
       educationalLevel: map['educationalLevel'] ?? 'University / College',
+      academicField: map['academicField'] ?? '',
+      academicYear: map['academicYear'] ?? '',
       xp: map['xp'] ?? 600,
       streak: map['streak'] ?? 1,
       photoUrl: map['photoUrl'] ?? '',

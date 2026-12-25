@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../repository/profile_repository.dart';
 import 'profile_event.dart';
 import 'profile_state.dart';
@@ -15,6 +16,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<ProfileNotificationsCleared>(_onNotificationsCleared);
     on<ProfileUpdated>(_onProfileUpdated);
     on<ProfileSignOutRequested>(_onSignOutRequested);
+    on<ProfileDeleteAccountRequested>(_onDeleteAccountRequested);
   }
 
   Future<void> _onStarted(
@@ -47,10 +49,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       );
     } catch (e) {
       emit(
-        state.copyWith(
-          status: ProfileStatus.error,
-          errorMessage: e.toString(),
-        ),
+        state.copyWith(status: ProfileStatus.error, errorMessage: e.toString()),
       );
     }
   }
@@ -86,9 +85,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     if (current == null) return;
 
     emit(
-      state.copyWith(
-        profile: current.copyWith(isDarkTheme: event.isDarkTheme),
-      ),
+      state.copyWith(profile: current.copyWith(isDarkTheme: event.isDarkTheme)),
     );
 
     try {
@@ -132,9 +129,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     if (current == null || !current.hasUnreadNotifications) return;
 
     emit(
-      state.copyWith(
-        profile: current.copyWith(hasUnreadNotifications: false),
-      ),
+      state.copyWith(profile: current.copyWith(hasUnreadNotifications: false)),
     );
   }
 
@@ -152,20 +147,15 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         username: event.username,
         academicTrack: event.academicTrack,
         bio: event.bio,
+        photoDataUrl: event.photoDataUrl,
+        clearPhotoUrl: event.clearPhotoUrl,
       );
 
       emit(
-        state.copyWith(
-          status: ProfileStatus.loaded,
-          profile: updatedProfile,
-        ),
+        state.copyWith(status: ProfileStatus.loaded, profile: updatedProfile),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          errorMessage: e.toString(),
-        ),
-      );
+      emit(state.copyWith(errorMessage: e.toString()));
       rethrow;
     }
   }
@@ -179,9 +169,31 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       emit(state.copyWith(status: ProfileStatus.signedOut));
     } catch (e) {
       emit(
+        state.copyWith(status: ProfileStatus.error, errorMessage: e.toString()),
+      );
+    }
+  }
+
+  Future<void> _onDeleteAccountRequested(
+    ProfileDeleteAccountRequested event,
+    Emitter<ProfileState> emit,
+  ) async {
+    emit(state.copyWith(isDeletingAccount: true));
+
+    try {
+      await _repository.deleteAccount();
+      emit(
         state.copyWith(
-          status: ProfileStatus.error,
-          errorMessage: e.toString(),
+          status: ProfileStatus.accountDeleted,
+          isDeletingAccount: false,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: ProfileStatus.loaded,
+          isDeletingAccount: false,
+          errorMessage: e.toString().replaceAll('Exception: ', ''),
         ),
       );
     }

@@ -145,10 +145,22 @@ abstract class LocaleKeys {
   static const String helpCenterFaqs = 'profile.help_center_faqs';
   static const String accountSecurityPasskeys =
       'profile.account_security_passkeys';
+  static const String deleteAccount = 'profile.delete_account';
+  static const String deleteAccountSubtitle = 'profile.delete_account_subtitle';
+  static const String deleteAccountTitle = 'profile.delete_account_title';
+  static const String deleteAccountMessage = 'profile.delete_account_message';
+  static const String deleteAccountDataPolicy =
+      'profile.delete_account_data_policy';
+  static const String deleteForever = 'profile.delete_forever';
+  static const String accountDeletedMessage = 'profile.account_deleted_message';
   static const String signOutFromApp = 'profile.sign_out_from_app';
   static const String signedOutMessage = 'profile.signed_out_message';
   static const String profileLoadError = 'profile.load_error';
   static const String editProfile = 'profile.edit_profile';
+  static const String choosePhotoSource = 'profile.choose_photo_source';
+  static const String photoFromGallery = 'profile.photo_from_gallery';
+  static const String photoFromCamera = 'profile.photo_from_camera';
+  static const String removePhoto = 'profile.remove_photo';
   static const String saveChanges = 'profile.save_changes';
   static const String cancel = 'profile.cancel';
   static const String displayNameLabel = 'profile.display_name_label';

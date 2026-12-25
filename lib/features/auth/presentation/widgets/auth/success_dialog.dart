@@ -94,7 +94,7 @@ void showSuccessDialog(BuildContext context, String message, VoidCallback onDism
                           child: Container(
                             alignment: Alignment.center,
                             child: const Text(
-                              'Let\'s Go 🚀',
+                              'Let\'s Go ',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
