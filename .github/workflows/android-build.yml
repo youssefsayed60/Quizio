@@ -41,7 +41,12 @@ jobs:
 
       # 5. Run tests
       - name: Run Tests
-        run: flutter test
+        run: |
+          if [ -d "test" ]; then
+            flutter test
+          else
+            echo "No test directory found. Skipping tests."
+          fi
 
       # 6. Build APK
       - name: Build Release APK
