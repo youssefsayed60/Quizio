@@ -15,12 +15,15 @@ import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
 import '../models/home_data_model.dart';
+import '../models/recommended_quiz_model.dart';
 import '../widgets/daily_missions_card.dart';
 import '../widgets/greeting_card.dart';
 import '../widgets/quick_actions_section.dart';
+import '../widgets/recent_activities_section.dart';
 import '../widgets/recommended_quizzes_section.dart';
 import '../widgets/streak_xp_card.dart';
 import '../widgets/study_materials_section.dart';
+import '../widgets/upcoming_reviews_card.dart';
 
 class HomeScreen extends StatelessWidget {
   final HomeBloc? bloc;
@@ -108,24 +111,24 @@ class _HomeView extends StatelessWidget {
         final data = state.data;
         if (data == null) return const SizedBox.shrink();
 
-        if (state.selectedTabIndex == 1) {
-          return const LibraryPresenter();
-        }
-
-        if (state.selectedTabIndex == 4) {
-          return const ProfileScreen();
-        }
-
-        if (state.selectedTabIndex != 0) {
-          return _PlaceholderTabView(
-            tabIndex: state.selectedTabIndex,
-            onToggleLanguage: () => _toggleLocale(context),
-          );
-        }
-
-        return _HomeDashboardContent(
-          data: data,
-          onToggleLanguage: () => _toggleLocale(context),
+        return IndexedStack(
+          index: state.selectedTabIndex.clamp(0, 4),
+          children: [
+            _HomeDashboardContent(
+              data: data,
+              onToggleLanguage: () => _toggleLocale(context),
+            ),
+            const LibraryPresenter(),
+            _PlaceholderTabView(
+              tabIndex: 2,
+              onToggleLanguage: () => _toggleLocale(context),
+            ),
+            _PlaceholderTabView(
+              tabIndex: 3,
+              onToggleLanguage: () => _toggleLocale(context),
+            ),
+            const ProfileScreen(),
+          ],
         );
     }
   }
@@ -170,7 +173,10 @@ class _HomeDashboardContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GreetingCard(stats: data.stats),
+                  GreetingCard(
+                    stats: data.stats,
+                    allDailyGoalsCompleted: data.allDailyGoalsCompleted,
+                  ),
                   SizedBox(height: 14.h),
                   StreakXpCard(stats: data.stats),
                   SizedBox(height: AppConstants.sectionSpacing.h),
@@ -185,12 +191,44 @@ class _HomeDashboardContent extends StatelessWidget {
                   DailyMissionsCard(
                     data: data,
                     onMissionActionTap: (missionId) =>
-                        bloc.add(HomeMissionActionPressed(missionId)),
+                        _handleMissionAction(context, bloc, missionId),
+                  ),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  UpcomingReviewsCard(
+                    reviews: data.upcomingReviews,
+                    onPracticeTap: () async {
+                      await AppRouter.goToRevisionList(context);
+                      bloc.add(const HomeRefreshed());
+                    },
+                  ),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  RecentActivitiesSection(
+                    activities: data.recentActivities,
+                    onViewAllTap: () async {
+                      await AppRouter.goToQuizHistory(context);
+                      bloc.add(const HomeRefreshed());
+                    },
+                    onActivityTap: (attempt) async {
+                      if (attempt.answers.isNotEmpty) {
+                        await AppRouter.goToQuizReview(
+                          context,
+                          attempt: attempt,
+                        );
+                      } else {
+                        await AppRouter.goToQuizHistory(context);
+                      }
+                      bloc.add(const HomeRefreshed());
+                    },
                   ),
                   SizedBox(height: AppConstants.sectionSpacing.h),
                   StudyMaterialsSection(
                     data: data,
                     onViewAllTap: () => bloc.add(const HomeTabChanged(1)),
+                    onUploadTap: () => _handleQuickAction(
+                      context,
+                      bloc,
+                      QuickActionType.upload,
+                    ),
                     onMaterialTap: (material) {
                       final title = material.titleKey != null
                           ? material.titleKey!.tr()
@@ -201,8 +239,9 @@ class _HomeDashboardContent extends StatelessWidget {
                   SizedBox(height: AppConstants.sectionSpacing.h),
                   RecommendedQuizzesSection(
                     quizzes: data.recommendedQuizzes,
+                    onGenerateQuizTap: () => _openQuizScreen(context, bloc),
                     onStartQuizTap: (rec) =>
-                        _openRecommendedQuiz(context, bloc, rec.id),
+                        _openRecommendedQuiz(context, bloc, rec),
                   ),
                 ],
               ),
@@ -211,6 +250,19 @@ class _HomeDashboardContent extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _handleMissionAction(
+    BuildContext context,
+    HomeBloc bloc,
+    String missionId,
+  ) async {
+    if (missionId == 'goal_revision_today') {
+      await AppRouter.goToRevisionList(context);
+      bloc.add(const HomeRefreshed());
+      return;
+    }
+    await _openQuizScreen(context, bloc);
   }
 
   Future<void> _handleQuickAction(
@@ -232,9 +284,9 @@ class _HomeDashboardContent extends StatelessWidget {
   Future<void> _openRecommendedQuiz(
     BuildContext context,
     HomeBloc bloc,
-    String recommendedId,
+    RecommendedQuizModel recommended,
   ) async {
-    await AppRouter.goToQuiz(context);
+    await AppRouter.goToQuiz(context, quiz: recommended.quiz);
     bloc.add(const HomeRefreshed());
   }
 

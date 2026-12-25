@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../upload/data/models/generated_quiz_model.dart';
 
 enum QuizDifficulty { easy, medium, hard }
 
@@ -18,6 +19,7 @@ class RecommendedQuizModel extends Equatable {
   final int xpReward;
   final bool isPrimaryCta;
   final QuizIconType iconType;
+  final GeneratedQuizModel? quiz;
 
   const RecommendedQuizModel({
     required this.id,
@@ -33,6 +35,7 @@ class RecommendedQuizModel extends Equatable {
     required this.xpReward,
     required this.isPrimaryCta,
     required this.iconType,
+    this.quiz,
   });
 
   @override
@@ -50,5 +53,6 @@ class RecommendedQuizModel extends Equatable {
         xpReward,
         isPrimaryCta,
         iconType,
+        quiz,
       ];
 }

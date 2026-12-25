@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import '../../quiz/data/models/quiz_attempt_model.dart';
+import '../../quiz/data/models/revision_question_model.dart';
 import 'daily_mission_model.dart';
 import 'recommended_quiz_model.dart';
 import 'study_material_model.dart';
@@ -10,6 +12,8 @@ class HomeDataModel extends Equatable {
   final List<StudyMaterialModel> materials;
   final int totalMaterialsCount;
   final List<RecommendedQuizModel> recommendedQuizzes;
+  final List<QuizAttemptModel> recentActivities;
+  final List<RevisionQuestionModel> upcomingReviews;
 
   const HomeDataModel({
     required this.stats,
@@ -17,10 +21,21 @@ class HomeDataModel extends Equatable {
     required this.materials,
     required this.totalMaterialsCount,
     required this.recommendedQuizzes,
+    this.recentActivities = const [],
+    this.upcomingReviews = const [],
   });
 
   int get completedMissionsCount =>
       missions.where((mission) => mission.isCompleted).length;
+
+  bool get allDailyGoalsCompleted =>
+      missions.isNotEmpty && completedMissionsCount == missions.length;
+
+  double get dailyGoalsProgress => missions.isEmpty
+      ? 0.0
+      : (missions.fold<double>(0.0, (sum, m) => sum + m.progress) /
+              missions.length)
+          .clamp(0.0, 1.0);
 
   HomeDataModel copyWith({
     UserStatsModel? stats,
@@ -28,6 +43,8 @@ class HomeDataModel extends Equatable {
     List<StudyMaterialModel>? materials,
     int? totalMaterialsCount,
     List<RecommendedQuizModel>? recommendedQuizzes,
+    List<QuizAttemptModel>? recentActivities,
+    List<RevisionQuestionModel>? upcomingReviews,
   }) {
     return HomeDataModel(
       stats: stats ?? this.stats,
@@ -35,6 +52,8 @@ class HomeDataModel extends Equatable {
       materials: materials ?? this.materials,
       totalMaterialsCount: totalMaterialsCount ?? this.totalMaterialsCount,
       recommendedQuizzes: recommendedQuizzes ?? this.recommendedQuizzes,
+      recentActivities: recentActivities ?? this.recentActivities,
+      upcomingReviews: upcomingReviews ?? this.upcomingReviews,
     );
   }
 
@@ -45,5 +64,7 @@ class HomeDataModel extends Equatable {
         materials,
         totalMaterialsCount,
         recommendedQuizzes,
+        recentActivities,
+        upcomingReviews,
       ];
 }

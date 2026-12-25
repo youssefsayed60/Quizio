@@ -12,12 +12,14 @@ import '../models/study_material_model.dart';
 class StudyMaterialsSection extends StatelessWidget {
   final HomeDataModel data;
   final VoidCallback onViewAllTap;
+  final VoidCallback? onUploadTap;
   final ValueChanged<StudyMaterialModel> onMaterialTap;
 
   const StudyMaterialsSection({
     super.key,
     required this.data,
     required this.onViewAllTap,
+    this.onUploadTap,
     required this.onMaterialTap,
   });
 
@@ -65,21 +67,55 @@ class StudyMaterialsSection extends StatelessWidget {
           ],
         ),
         SizedBox(height: 12.h),
-        SizedBox(
-          height: 174.h,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: data.materials.length,
-            separatorBuilder: (_, _) => SizedBox(width: 12.w),
-            itemBuilder: (context, index) {
-              final material = data.materials[index];
-              return _StudyMaterialCard(
-                material: material,
-                onTap: () => onMaterialTap(material),
-              );
-            },
+        if (data.materials.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCard,
+              borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.7),
+              ),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  LocaleKeys.noStudyMaterials.tr(),
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
+                    fontSize: 12.5.sp,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                if (onUploadTap != null) ...[
+                  SizedBox(height: 12.h),
+                  OutlinedButton.icon(
+                    onPressed: onUploadTap,
+                    icon: Icon(Icons.upload_file_rounded, size: 17.sp),
+                    label: Text(LocaleKeys.uploadMaterialCta.tr()),
+                  ),
+                ],
+              ],
+            ),
+          )
+        else
+          SizedBox(
+            height: 174.h,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: data.materials.length,
+              separatorBuilder: (_, _) => SizedBox(width: 12.w),
+              itemBuilder: (context, index) {
+                final material = data.materials[index];
+                return _StudyMaterialCard(
+                  material: material,
+                  onTap: () => onMaterialTap(material),
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }

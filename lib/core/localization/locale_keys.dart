@@ -68,9 +68,41 @@ abstract class LocaleKeys {
   static const String comingSoon = 'common.coming_soon';
   static const String retry = 'common.retry';
   static const String loadError = 'common.load_error';
+  // Notifications & language
   static const String notificationsTitle = 'home.notifications_title';
   static const String noNewNotifications = 'home.no_new_notifications';
   static const String changeLanguage = 'home.change_language';
+
+  // Dynamic Home stats, goals, reviews, activities & empty states
+  static const String completedQuizzesCount = 'home.completed_quizzes_count';
+  static const String avgAccuracyShort = 'home.avg_accuracy_short';
+  static const String levelProgressLabel = 'home.level_progress_label';
+  static const String motivationAllGoalsDone = 'home.motivation_all_goals_done';
+  static const String motivationKeepStreak = 'home.motivation_keep_streak';
+  static const String motivationStartToday = 'home.motivation_start_today';
+  static const String dailyGoalBannerDone = 'home.daily_goal_banner_done';
+  static const String goalQuizTodayTitle = 'home.goal_quiz_today_title';
+  static const String goalRevisionTodayTitle = 'home.goal_revision_today_title';
+  static const String goalXpTodayTitle = 'home.goal_xp_today_title';
+  static const String goalStartAction = 'home.goal_start_action';
+  static const String goalSessionsProgress = 'home.goal_sessions_progress';
+  static const String goalXpProgress = 'home.goal_xp_progress';
+  static const String upcomingReviews = 'home.upcoming_reviews';
+  static const String reviewsDueCount = 'home.reviews_due_count';
+  static const String startReviewSession = 'home.start_review_session';
+  static const String noUpcomingReviews = 'home.no_upcoming_reviews';
+  static const String recentActivities = 'home.recent_activities';
+  static const String homeViewAll = 'home.view_all';
+  static const String noRecentActivities = 'home.no_recent_activities';
+  static const String activityTypeRevision = 'home.activity_type_revision';
+  static const String activityTypeQuiz = 'home.activity_type_quiz';
+  static const String noStudyMaterials = 'home.no_study_materials';
+  static const String uploadMaterialCta = 'home.upload_material_cta';
+  static const String noRecommendations = 'home.no_recommendations';
+  static const String rankNovice = 'home.rank_novice';
+  static const String rankLearner = 'home.rank_learner';
+  static const String rankMaster = 'home.rank_master';
+  static const String rankGrandmaster = 'home.rank_grandmaster';
 
   // Seeded sample content keys
   static const String rankScholar = 'home.sample.rank_scholar';

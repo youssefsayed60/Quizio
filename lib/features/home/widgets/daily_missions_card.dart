@@ -62,11 +62,58 @@ class DailyMissionsCard extends StatelessWidget {
                 ),
                 style: textTheme.labelMedium?.copyWith(
                   fontSize: 12.sp,
-                  color: AppColors.textSecondary,
+                  color: data.allDailyGoalsCompleted
+                      ? AppColors.success
+                      : AppColors.textSecondary,
+                  fontWeight: data.allDailyGoalsCompleted
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                 ),
               ),
             ],
           ),
+          SizedBox(height: 10.h),
+          GradientProgressBar(
+            progress: data.dailyGoalsProgress,
+            height: 6.h,
+            colors: data.allDailyGoalsCompleted
+                ? const [AppColors.success, AppColors.secondaryLight]
+                : const [AppColors.primaryLight, AppColors.secondaryLight],
+          ),
+          if (data.allDailyGoalsCompleted) ...[
+            SizedBox(height: 10.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(AppConstants.innerCardRadius.r),
+                border: Border.all(
+                  color: AppColors.success.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.celebration_rounded,
+                    size: 16.sp,
+                    color: AppColors.success,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      LocaleKeys.dailyGoalBannerDone.tr(),
+                      style: textTheme.bodySmall?.copyWith(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.success,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           SizedBox(height: 14.h),
           ListView.separated(
             shrinkWrap: true,
@@ -193,16 +240,27 @@ class _MissionItemTile extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: mission.type == MissionType.battle
-            ? CrossedSwordsIcon(
-                size: 16.sp,
-                color: AppColors.textSecondary,
-              )
-            : Icon(
-                Icons.timer_outlined,
-                size: 17.sp,
-                color: AppColors.textSecondary,
-              ),
+        child: switch (mission.type) {
+          MissionType.battle => CrossedSwordsIcon(
+              size: 16.sp,
+              color: AppColors.textSecondary,
+            ),
+          MissionType.quiz => Icon(
+              Icons.quiz_outlined,
+              size: 17.sp,
+              color: AppColors.primaryLight,
+            ),
+          MissionType.revision => Icon(
+              Icons.style_outlined,
+              size: 17.sp,
+              color: AppColors.tertiaryLight,
+            ),
+          MissionType.study => Icon(
+              Icons.bolt_rounded,
+              size: 17.sp,
+              color: AppColors.secondaryLight,
+            ),
+        },
       ),
     );
   }
@@ -235,10 +293,12 @@ class _MissionItemTile extends StatelessWidget {
         onTap: onActionTap,
         borderRadius: BorderRadius.circular(AppConstants.pillRadius),
         child: AppBadge(
-          label: LocaleKeys.missionFight.tr(),
-          backgroundColor: AppColors.tertiary.withValues(alpha: 0.16),
-          textColor: AppColors.tertiaryLight,
-          borderColor: AppColors.tertiary.withValues(alpha: 0.45),
+          label: mission.type == MissionType.battle
+              ? LocaleKeys.missionFight.tr()
+              : LocaleKeys.goalStartAction.tr(),
+          backgroundColor: AppColors.primary.withValues(alpha: 0.18),
+          textColor: AppColors.primaryLight,
+          borderColor: AppColors.primaryLight.withValues(alpha: 0.45),
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
           fontSize: 11.sp,
           fontWeight: FontWeight.w700,
@@ -248,12 +308,19 @@ class _MissionItemTile extends StatelessWidget {
 
     if (mission.showProgressBar && !mission.isCompleted) {
       return Text(
-        LocaleKeys.missionMinutesProgress.tr(
-          namedArgs: {
-            'current': '${mission.currentProgress}',
-            'target': '${mission.targetProgress}',
-          },
-        ),
+        mission.type == MissionType.study
+            ? LocaleKeys.goalXpProgress.tr(
+                namedArgs: {
+                  'current': '${mission.currentProgress}',
+                  'target': '${mission.targetProgress}',
+                },
+              )
+            : LocaleKeys.goalSessionsProgress.tr(
+                namedArgs: {
+                  'current': '${mission.currentProgress}',
+                  'target': '${mission.targetProgress}',
+                },
+              ),
         style: textTheme.labelMedium?.copyWith(
           fontSize: 11.5.sp,
           color: AppColors.textSecondary,

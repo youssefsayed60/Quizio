@@ -10,11 +10,13 @@ import '../models/recommended_quiz_model.dart';
 class RecommendedQuizzesSection extends StatelessWidget {
   final List<RecommendedQuizModel> quizzes;
   final ValueChanged<RecommendedQuizModel> onStartQuizTap;
+  final VoidCallback? onGenerateQuizTap;
 
   const RecommendedQuizzesSection({
     super.key,
     required this.quizzes,
     required this.onStartQuizTap,
+    this.onGenerateQuizTap,
   });
 
   @override
@@ -59,19 +61,53 @@ class RecommendedQuizzesSection extends StatelessWidget {
           ],
         ),
         SizedBox(height: 12.h),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: quizzes.length,
-          separatorBuilder: (_, _) => SizedBox(height: 14.h),
-          itemBuilder: (context, index) {
-            final quiz = quizzes[index];
-            return _RecommendedQuizCard(
-              quiz: quiz,
-              onStartTap: () => onStartQuizTap(quiz),
-            );
-          },
-        ),
+        if (quizzes.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCard,
+              borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.7),
+              ),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  LocaleKeys.noRecommendations.tr(),
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
+                    fontSize: 12.5.sp,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                if (onGenerateQuizTap != null) ...[
+                  SizedBox(height: 12.h),
+                  OutlinedButton.icon(
+                    onPressed: onGenerateQuizTap,
+                    icon: Icon(Icons.auto_awesome_rounded, size: 17.sp),
+                    label: Text(LocaleKeys.actionGenQuizTitle.tr()),
+                  ),
+                ],
+              ],
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: quizzes.length,
+            separatorBuilder: (_, _) => SizedBox(height: 14.h),
+            itemBuilder: (context, index) {
+              final quiz = quizzes[index];
+              return _RecommendedQuizCard(
+                quiz: quiz,
+                onStartTap: () => onStartQuizTap(quiz),
+              );
+            },
+          ),
       ],
     );
   }
