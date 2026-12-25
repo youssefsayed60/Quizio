@@ -5,6 +5,8 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_shimmer.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
@@ -98,11 +100,9 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isRegenerating = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not generate new questions: $e'),
-            backgroundColor: AppColors.error,
-          ),
+        AppSnackBar.showError(
+          context,
+          'Could not generate new questions: $e',
         );
       }
     }
@@ -186,11 +186,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
       body: Stack(
         children: [
           _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.primaryLight,
-                  ),
-                )
+              ? const QuizCardShimmerList(itemCount: 5)
               : _attempts.isEmpty
                   ? Center(
                       child: Padding(
@@ -264,35 +260,12 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
                       ),
                     ),
           if (_isRegenerating)
-            Positioned.fill(
-              child: ColoredBox(
-                color: Colors.black54,
-                child: Center(
-                  child: Container(
-                    padding: EdgeInsets.all(22.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceCard,
-                      borderRadius: BorderRadius.circular(18.r),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(
-                          color: AppColors.primaryLight,
-                        ),
-                        SizedBox(height: 14.h),
-                        Text(
-                          'Generating fresh questions from source...',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 13.5.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            const Positioned.fill(
+              child: QuizPhaseShimmerView(
+                title: 'Generating New Questions',
+                subtitle:
+                    'Creating a fresh quiz from your study source material...',
+                icon: Icons.auto_awesome_rounded,
               ),
             ),
         ],

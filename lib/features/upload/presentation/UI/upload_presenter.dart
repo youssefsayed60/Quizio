@@ -6,6 +6,8 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_shimmer.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/bottom_navigation_bar.dart';
 import '../../../library/data/models/library_material_model.dart';
@@ -78,6 +80,18 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
     super.dispose();
   }
 
+  Future<void> _pickFromLibrary(BuildContext context, UploadBloc bloc) async {
+    final selected = await AppRouter.goToLibrarySelection(context);
+    if (selected != null && selected.isNotEmpty && context.mounted) {
+      bloc.add(
+        LoadLibraryMaterialsRequested(
+          materials: selected,
+          append: true,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<UploadBloc, UploadState>(
@@ -86,12 +100,7 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
       listener: (context, state) {
         if (state.status == UploadStatus.quizGenerated &&
             state.generatedQuiz != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Quiz Generated Successfully!'),
-              backgroundColor: AppColors.primaryLight,
-            ),
-          );
+          AppSnackBar.showSuccess(context, 'Quiz Generated Successfully!');
           AppRouter.goToQuiz(
             context,
             quiz: state.generatedQuiz,
@@ -99,13 +108,7 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
         }
 
         if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage!),
-              backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+          AppSnackBar.showError(context, state.errorMessage!);
         }
       },
       builder: (context, state) {
@@ -123,40 +126,109 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
               children: [
                 AppTopBar(
                   showBackButton: widget.showBackButton,
+                  title: state.hasDocument ? 'Quiz Configuration' : null,
                   onBackTap: () => Navigator.of(context).maybePop(),
                 ),
                 Expanded(
                   child: !state.hasDocument
-                      ? Center(
-                          child: SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppConstants.horizontalPadding.w,
-                              vertical: 16.h,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                DropZoneCard(
-                                  isBusy: state.isBusy,
-                                  progress: state.progress,
-                                  activeStage: state.activeStage,
-                                  onSourceSelected: (source) => bloc.add(
-                                    PickDocumentRequested(
-                                      source: source,
-                                      append: true,
+                      ? (state.isParsingDocument
+                          ? _UploadParsingShimmerState(
+                              stageLabel: UploadHelpers.describeStage(
+                                state.activeStage,
+                              ),
+                              progress: state.progress,
+                            )
+                          : SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: EdgeInsets.fromLTRB(
+                                AppConstants.horizontalPadding.w,
+                                18.h,
+                                AppConstants.horizontalPadding.w,
+                                24.h,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 10.w,
+                                      vertical: 4.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: AppColors.primaryLight
+                                            .withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.auto_awesome_rounded,
+                                          color: AppColors.primaryLight,
+                                          size: 13.sp,
+                                        ),
+                                        SizedBox(width: 6.w),
+                                        Text(
+                                          'AI QUIZ STUDIO',
+                                          style: TextStyle(
+                                            color: AppColors.primaryLight,
+                                            fontSize: 10.sp,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.6,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
+                                  SizedBox(height: 12.h),
+                                  Text(
+                                    'Create an Interactive Quiz',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 23.sp,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 6.h),
+                                  Text(
+                                    'Upload your study slides, PDFs, notes, or images—or pick saved files from your Library—to build a custom timed quiz.',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 13.sp,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      DropZoneCard(
+                                        isBusy: state.isBusy,
+                                        progress: state.progress,
+                                        activeStage: state.activeStage,
+                                        onSourceSelected: (source) => bloc.add(
+                                          PickDocumentRequested(
+                                            source: source,
+                                            append: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ))
                       : SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.fromLTRB(
                             AppConstants.horizontalPadding.w,
-                            8.h,
+                            10.h,
                             AppConstants.horizontalPadding.w,
                             24.h,
                           ),
@@ -231,6 +303,194 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
           ),
         );
       },
+    );
+  }
+}
+
+class _UploadParsingShimmerState extends StatelessWidget {
+  final String stageLabel;
+  final double progress;
+
+  const _UploadParsingShimmerState({
+    required this.stageLabel,
+    required this.progress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(AppConstants.horizontalPadding.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCard,
+              borderRadius: BorderRadius.circular(18.r),
+              border: Border.all(
+                color: AppColors.primaryLight.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      color: AppColors.primaryLight,
+                      size: 18.sp,
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        stageLabel.isNotEmpty
+                            ? stageLabel
+                            : 'Preparing study materials...',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${(progress * 100).round()}%',
+                      style: TextStyle(
+                        color: AppColors.primaryLight,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10.h),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progress > 0 ? progress : null,
+                    minHeight: 6.h,
+                    backgroundColor: AppColors.surface,
+                    color: AppColors.primaryLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 16.h),
+          AppShimmer(
+            child: Column(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerBox(height: 58.h, borderRadius: 14),
+                      SizedBox(height: 14.h),
+                      ShimmerBox(width: 140.w, height: 14.h, borderRadius: 6),
+                      SizedBox(height: 8.h),
+                      ShimmerBox(height: 44.h, borderRadius: 12),
+                      SizedBox(height: 14.h),
+                      Row(
+                        children: [
+                          ShimmerBox(
+                            width: 80.w,
+                            height: 28.h,
+                            borderRadius: 999,
+                          ),
+                          SizedBox(width: 8.w),
+                          ShimmerBox(
+                            width: 96.w,
+                            height: 28.h,
+                            borderRadius: 999,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Container(
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerBox(width: 160.w, height: 16.h, borderRadius: 6),
+                      SizedBox(height: 14.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ShimmerBox(height: 40.h, borderRadius: 10),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: ShimmerBox(height: 40.h, borderRadius: 10),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: ShimmerBox(height: 40.h, borderRadius: 10),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 14.h),
+                      ShimmerBox(height: 46.h, borderRadius: 12),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UploadCapabilityChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _UploadCapabilityChip({
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: AppColors.border.withValues(alpha: 0.55),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13.sp, color: AppColors.primaryLight),
+          SizedBox(width: 5.w),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

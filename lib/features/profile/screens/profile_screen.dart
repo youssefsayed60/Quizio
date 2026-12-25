@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:quizio/core/widgets/app_dialogs.dart';
 import 'package:quizio/core/widgets/app_top_bar.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -245,141 +246,45 @@ class _ProfileLoadedBody extends StatelessWidget {
   }
 
   // Sign out confirmation.
-  void _showSignOutConfirmation(
-      BuildContext context,
-      ProfileBloc bloc,
-      ) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(
-            AppConstants.cardRadius.r,
-          ),
-        ),
-        title: Text(
-          LocaleKeys.signOutFromApp.tr(
-            namedArgs: {'app': AppConstants.appName},
-          ),
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Text(
-          'Are you sure you want to sign out from your account?',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13.5.sp,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(
-              'Cancel',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 13.sp,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              elevation: 0,
-            ),
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              bloc.add(const ProfileSignOutRequested());
-            },
-            child: Text(
-              LocaleKeys.signOutFromApp.tr(
-                namedArgs: {'app': AppConstants.appName},
-              ),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+  Future<void> _showSignOutConfirmation(
+    BuildContext context,
+    ProfileBloc bloc,
+  ) async {
+    final confirmed = await AppDialogs.showConfirm(
+      context,
+      title: LocaleKeys.signOutFromApp.tr(
+        namedArgs: {'app': AppConstants.appName},
       ),
+      message: 'Are you sure you want to sign out from your account?',
+      confirmLabel: 'Sign Out',
+      cancelLabel: LocaleKeys.cancel.tr(),
+      icon: Icons.logout_rounded,
+      isDestructive: true,
     );
+    if (confirmed) {
+      bloc.add(const ProfileSignOutRequested());
+    }
   }
 
   // Delete account confirmation.
-  void _showDeleteAccountConfirmation(
-      BuildContext context,
-      ProfileBloc bloc,
-      ) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(
-            AppConstants.cardRadius.r,
-          ),
-        ),
-        title: Text(
-          'Delete account?',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Text(
+  Future<void> _showDeleteAccountConfirmation(
+    BuildContext context,
+    ProfileBloc bloc,
+  ) async {
+    final confirmed = await AppDialogs.showConfirm(
+      context,
+      title: 'Delete account?',
+      message:
           'Are you sure you want to permanently delete your account? '
-              'This action cannot be undone.',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13.5.sp,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(
-              'Cancel',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 13.sp,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              elevation: 0,
-            ),
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-
-              bloc.add(
-                const ProfileDeleteAccountRequested(),
-              );
-            },
-            child: Text(
-              'Delete account',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+          'This action cannot be undone.',
+      confirmLabel: 'Delete account',
+      cancelLabel: LocaleKeys.cancel.tr(),
+      icon: Icons.warning_amber_rounded,
+      isDestructive: true,
     );
+    if (confirmed) {
+      bloc.add(const ProfileDeleteAccountRequested());
+    }
   }
 
   // Edit profile, including profile photo.

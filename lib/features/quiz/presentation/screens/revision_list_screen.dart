@@ -6,6 +6,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
@@ -133,9 +134,7 @@ class _RevisionListScreenState extends State<RevisionListScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryLight),
-            )
+          ? const QuizCardShimmerList(itemCount: 5)
           : _items.isEmpty
               ? Center(
                   child: Padding(

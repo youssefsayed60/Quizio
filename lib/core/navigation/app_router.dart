@@ -11,6 +11,7 @@ import '../../features/library/presentation/ui/library_presenter.dart';
 import '../../features/quiz/data/models/quiz_attempt_model.dart';
 import '../../features/quiz/data/models/quiz_session_config.dart';
 import '../../features/quiz/presentation/bloc/quiz_session_bloc.dart';
+import '../../features/quiz/presentation/screens/all_generated_quizzes_screen.dart';
 import '../../features/quiz/presentation/screens/quiz_history_screen.dart';
 import '../../features/quiz/presentation/screens/quiz_review_screen.dart';
 import '../../features/quiz/presentation/screens/revision_list_screen.dart';
@@ -28,6 +29,7 @@ abstract class AppRoutes {
   static const String upload = '/upload';
   static const String librarySelect = '/library/select';
   static const String quiz = '/quiz';
+  static const String allGeneratedQuizzes = '/quiz/all';
   static const String quizReview = '/quiz/review';
   static const String quizHistory = '/quiz/history';
   static const String revisionList = '/quiz/revision';
@@ -155,6 +157,12 @@ abstract class AppRouter {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const QuizHistoryScreen(),
+        );
+
+      case AppRoutes.allGeneratedQuizzes:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const AllGeneratedQuizzesScreen(),
         );
 
       case AppRoutes.revisionList:
@@ -286,6 +294,11 @@ abstract class AppRouter {
   static Future<void> goToQuizHistory(BuildContext context) {
     debugPrint('[NAV] goToQuizHistory');
     return Navigator.of(context).pushNamed(AppRoutes.quizHistory);
+  }
+
+  static Future<void> goToAllGeneratedQuizzes(BuildContext context) {
+    debugPrint('[NAV] goToAllGeneratedQuizzes');
+    return Navigator.of(context).pushNamed(AppRoutes.allGeneratedQuizzes);
   }
 
   static Future<void> goToRevisionList(BuildContext context) {

@@ -109,13 +109,6 @@ class FirestoreProfileRepository implements ProfileRepository {
         ? currentProfile.uid
         : _auth.currentUser?.uid;
 
-    String? updatedPhotoUrl = null;
-
-    if (clearPhotoUrl) {
-      updatedPhotoUrl = null;
-    } else if (photoDataUrl != null) {
-      updatedPhotoUrl = photoDataUrl;
-    }
 
     if (currentUid != null && currentUid.isNotEmpty && currentUid != 'guest') {
       if (normalizedUsername != currentProfile.username.toLowerCase()) {

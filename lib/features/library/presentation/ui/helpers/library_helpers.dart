@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../../../../core/localization/locale_keys.dart';
-import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/app_dialogs.dart';
+import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../data/models/library_material_model.dart';
 
 class LibraryHelpers {
@@ -66,10 +66,9 @@ class LibraryHelpers {
     LibraryMaterialModel material,
   ) async {
     if (material.localFilePath.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The document file is not available locally.'),
-        ),
+      AppSnackBar.showError(
+        context,
+        'The document file is not available locally.',
       );
       return;
     }
@@ -77,12 +76,7 @@ class LibraryHelpers {
     final result = await OpenFilex.open(material.localFilePath);
 
     if (result.type != ResultType.done && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not open ${material.fileName}.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      AppSnackBar.showError(context, 'Could not open ${material.fileName}.');
     }
   }
 
@@ -91,132 +85,36 @@ class LibraryHelpers {
     LibraryMaterialModel material,
     Function(String) onConfirm,
   ) async {
-    final controller = TextEditingController(
-      text: displayNameWithoutExtension(material.fileName),
+    final result = await AppDialogs.showInput(
+      context,
+      title: LocaleKeys.libraryRenameTitle.tr(),
+      subtitle: 'Update the display name for this study material.',
+      hintText: LocaleKeys.libraryRenameHint.tr(),
+      initialValue: displayNameWithoutExtension(material.fileName),
+      confirmLabel: LocaleKeys.libraryRenameConfirm.tr(),
+      cancelLabel: LocaleKeys.cancel.tr(),
+      icon: Icons.drive_file_rename_outline_rounded,
+      fieldPrefixIcon: Icons.insert_drive_file_outlined,
     );
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
-        ),
-        title: Text(
-          LocaleKeys.libraryRenameTitle.tr(),
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
-          decoration: InputDecoration(
-            hintText: LocaleKeys.libraryRenameHint.tr(),
-            hintStyle: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13.sp,
-            ),
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
-              borderSide: BorderSide(color: AppColors.border),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              LocaleKeys.cancel.tr(),
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13.sp),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryLight,
-              elevation: 0,
-            ),
-            onPressed: () {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) {
-                onConfirm(text);
-              }
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(
-              LocaleKeys.libraryRenameConfirm.tr(),
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13.sp,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    if (result != null && result.isNotEmpty) {
+      onConfirm(result);
+    }
   }
 
   static Future<bool> showDeleteConfirmDialog(
     BuildContext context,
     LibraryMaterialModel material,
-  ) async {
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            backgroundColor: AppColors.surfaceCard,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16.r),
-            ),
-            title: Text(
-              LocaleKeys.libraryDeleteTitle.tr(),
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            content: Text(
-              LocaleKeys.libraryDeleteMessage.tr(
-                namedArgs: {
-                  'name': displayNameWithoutExtension(material.fileName),
-                },
-              ),
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14.sp,
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(
-                  LocaleKeys.cancel.tr(),
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13.sp),
-                ),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  elevation: 0,
-                ),
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(
-                  LocaleKeys.libraryDeleteConfirm.tr(),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.sp,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+  ) {
+    return AppDialogs.showConfirm(
+      context,
+      title: LocaleKeys.libraryDeleteTitle.tr(),
+      message: LocaleKeys.libraryDeleteMessage.tr(
+        namedArgs: {'name': displayNameWithoutExtension(material.fileName)},
+      ),
+      confirmLabel: LocaleKeys.libraryDeleteConfirm.tr(),
+      cancelLabel: LocaleKeys.cancel.tr(),
+      icon: Icons.delete_forever_rounded,
+      isDestructive: true,
+    );
   }
 }
