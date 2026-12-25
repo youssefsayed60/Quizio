@@ -11,6 +11,14 @@ import '../../features/library/presentation/ui/library_presenter.dart';
 import '../../features/quiz/data/models/quiz_attempt_model.dart';
 import '../../features/quiz/data/models/quiz_session_config.dart';
 import '../../features/quiz/presentation/bloc/quiz_session_bloc.dart';
+import '../../features/flashcard/data/models/flashcard_model.dart';
+import '../../features/flashcard/presentation/screens/deck_detail_screen.dart';
+import '../../features/flashcard/presentation/screens/flashcards_home_screen.dart';
+import '../../features/flashcard/presentation/screens/generate_flashcards_screen.dart';
+import '../../features/flashcard/presentation/screens/generate_summary_screen.dart';
+import '../../features/flashcard/presentation/screens/manual_card_screen.dart';
+import '../../features/flashcard/presentation/screens/study_screen.dart';
+import '../../features/flashcard/presentation/screens/summaries_screen.dart';
 import '../../features/quiz/presentation/screens/quiz_history_screen.dart';
 import '../../features/quiz/presentation/screens/quiz_review_screen.dart';
 import '../../features/quiz/presentation/screens/revision_list_screen.dart';
@@ -31,6 +39,13 @@ abstract class AppRoutes {
   static const String quizReview = '/quiz/review';
   static const String quizHistory = '/quiz/history';
   static const String revisionList = '/quiz/revision';
+  static const String flashcards = '/flashcards';
+  static const String flashcardDeck = '/flashcards/deck';
+  static const String flashcardStudy = '/flashcards/study';
+  static const String flashcardGenerate = '/flashcards/generate';
+  static const String flashcardManual = '/flashcards/manual';
+  static const String flashcardSummaries = '/flashcards/summaries';
+  static const String flashcardSummaryGenerate = '/flashcards/summary/generate';
 }
 
 class HomeRouteArgs {
@@ -72,6 +87,31 @@ class QuizReviewRouteArgs {
     this.initialFilter = QuizReviewFilter.all,
     this.sessionBloc,
   });
+}
+
+class FlashcardDeckRouteArgs {
+  final String deckId;
+  final String? deckTitle;
+  const FlashcardDeckRouteArgs({required this.deckId, this.deckTitle});
+}
+
+class FlashcardStudyRouteArgs {
+  /// Null deckId => cross-deck daily revision session.
+  final String? deckId;
+  final String? deckTitle;
+  const FlashcardStudyRouteArgs({this.deckId, this.deckTitle});
+}
+
+class FlashcardGenerateRouteArgs {
+  final String? initialDeckId;
+  const FlashcardGenerateRouteArgs({this.initialDeckId});
+}
+
+class FlashcardManualRouteArgs {
+  final String? deckId;
+  final String? deckTitle;
+  final FlashcardModel? card;
+  const FlashcardManualRouteArgs({this.deckId, this.deckTitle, this.card});
 }
 
 /// Centralized navigation manager and route generator for the entire app.
@@ -161,6 +201,63 @@ abstract class AppRouter {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const RevisionListScreen(),
+        );
+
+      case AppRoutes.flashcards:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const FlashcardsHomeScreen(),
+        );
+
+      case AppRoutes.flashcardDeck:
+        final args = settings.arguments as FlashcardDeckRouteArgs?;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => DeckDetailScreen(
+            deckId: args?.deckId ?? '',
+            deckTitle: args?.deckTitle,
+          ),
+        );
+
+      case AppRoutes.flashcardStudy:
+        final args = settings.arguments as FlashcardStudyRouteArgs?;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => StudyScreen(
+            deckId: args?.deckId,
+            deckTitle: args?.deckTitle,
+          ),
+        );
+
+      case AppRoutes.flashcardGenerate:
+        final args = settings.arguments as FlashcardGenerateRouteArgs?;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) =>
+              GenerateFlashcardsScreen(initialDeckId: args?.initialDeckId),
+        );
+
+      case AppRoutes.flashcardManual:
+        final args = settings.arguments as FlashcardManualRouteArgs?;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => ManualCardScreen(
+            deckId: args?.deckId,
+            deckTitle: args?.deckTitle,
+            card: args?.card,
+          ),
+        );
+
+      case AppRoutes.flashcardSummaries:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const SummariesScreen(),
+        );
+
+      case AppRoutes.flashcardSummaryGenerate:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const GenerateSummaryScreen(),
         );
 
       default:
@@ -291,5 +388,67 @@ abstract class AppRouter {
   static Future<void> goToRevisionList(BuildContext context) {
     debugPrint('[NAV] goToRevisionList');
     return Navigator.of(context).pushNamed(AppRoutes.revisionList);
+  }
+
+  static Future<void> goToFlashcards(BuildContext context) {
+    debugPrint('[NAV] goToFlashcards');
+    return Navigator.of(context).pushNamed(AppRoutes.flashcards);
+  }
+
+  static Future<void> goToDeckDetail(
+    BuildContext context, {
+    required String deckId,
+    String? deckTitle,
+  }) {
+    return Navigator.of(context).pushNamed(
+      AppRoutes.flashcardDeck,
+      arguments: FlashcardDeckRouteArgs(deckId: deckId, deckTitle: deckTitle),
+    );
+  }
+
+  static Future<void> goToStudy(
+    BuildContext context, {
+    String? deckId,
+    String? deckTitle,
+  }) {
+    return Navigator.of(context).pushNamed(
+      AppRoutes.flashcardStudy,
+      arguments: FlashcardStudyRouteArgs(deckId: deckId, deckTitle: deckTitle),
+    );
+  }
+
+  static Future<void> goToDailyRevision(BuildContext context) {
+    return goToStudy(context);
+  }
+
+  static Future<void> goToGenerateFlashcards(
+    BuildContext context, {
+    String? initialDeckId,
+  }) {
+    return Navigator.of(context).pushNamed(
+      AppRoutes.flashcardGenerate,
+      arguments: FlashcardGenerateRouteArgs(initialDeckId: initialDeckId),
+    );
+  }
+
+  static Future<void> goToManualCard(
+    BuildContext context, {
+    String? deckId,
+    String? deckTitle,
+    FlashcardModel? card,
+  }) {
+    return Navigator.of(context).pushNamed(
+      AppRoutes.flashcardManual,
+      arguments:
+          FlashcardManualRouteArgs(deckId: deckId, deckTitle: deckTitle, card: card),
+    );
+  }
+
+  static Future<void> goToSummaries(BuildContext context) {
+    return Navigator.of(context).pushNamed(AppRoutes.flashcardSummaries);
+  }
+
+  static Future<void> goToGenerateSummary(BuildContext context) {
+    return Navigator.of(context).pushNamed(AppRoutes.flashcardSummaryGenerate);
   }
 }

@@ -20,9 +20,12 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  await FirebaseAppCheck.instance.activate(
-    providerAndroid: kDebugMode ? AndroidDebugProvider() : AndroidPlayIntegrityProvider(),
-  );
+  // App Check: enable in release, skip in debug until token is registered
+  if (!kDebugMode) {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: AndroidPlayIntegrityProvider(),
+    );
+  }
 
   await Supabase.initialize(
     url: 'https://grvmaivyfagahrkstjcz.supabase.co',

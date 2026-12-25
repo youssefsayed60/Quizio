@@ -17,6 +17,7 @@ import '../bloc/home_state.dart';
 import '../models/home_data_model.dart';
 import '../models/recommended_quiz_model.dart';
 import '../widgets/daily_missions_card.dart';
+import '../widgets/flashcards_entry_card.dart';
 import '../widgets/greeting_card.dart';
 import '../widgets/quick_actions_section.dart';
 import '../widgets/recent_activities_section.dart';
@@ -187,6 +188,8 @@ class _HomeDashboardContent extends StatelessWidget {
                       action,
                     ),
                   ),
+                  SizedBox(height: 12.h),
+                  const FlashcardsEntryCard(),
                   SizedBox(height: AppConstants.sectionSpacing.h),
                   DailyMissionsCard(
                     data: data,
