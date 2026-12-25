@@ -9,10 +9,12 @@ import '../models/user_stats_model.dart';
 
 class GreetingCard extends StatelessWidget {
   final UserStatsModel stats;
+  final bool allDailyGoalsCompleted;
 
   const GreetingCard({
     super.key,
     required this.stats,
+    this.allDailyGoalsCompleted = false,
   });
 
   @override
@@ -21,6 +23,14 @@ class GreetingCard extends StatelessWidget {
     final displayName = stats.userName.trim().isNotEmpty
         ? stats.userName.trim()
         : 'Student';
+
+    final motivationalMessage = allDailyGoalsCompleted
+        ? LocaleKeys.motivationAllGoalsDone.tr()
+        : stats.streakDays > 0
+            ? LocaleKeys.motivationKeepStreak.tr(
+                namedArgs: {'days': '${stats.streakDays}'},
+              )
+            : LocaleKeys.motivationStartToday.tr();
 
     return Container(
       width: double.infinity,
@@ -59,13 +69,26 @@ class GreetingCard extends StatelessWidget {
                 ),
                 SizedBox(height: 6.h),
                 Text(
-                  LocaleKeys.greetingSubtitle.tr(),
+                  motivationalMessage,
                   style: textTheme.bodyMedium?.copyWith(
                     fontSize: 13.sp,
                     color: AppColors.textSecondary,
                     height: 1.35,
                   ),
                 ),
+                if (stats.academicTrack.isNotEmpty) ...[
+                  SizedBox(height: 6.h),
+                  Text(
+                    stats.academicTrack,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      fontSize: 11.sp,
+                      color: AppColors.primaryLight,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

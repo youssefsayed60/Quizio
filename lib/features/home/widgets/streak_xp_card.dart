@@ -190,6 +190,41 @@ class StreakXpCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 14.h),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    LocaleKeys.levelProgressLabel.tr(),
+                    style: textTheme.bodySmall?.copyWith(
+                      fontSize: 11.5.sp,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    '${(stats.levelProgress * 100).round()}%',
+                    style: textTheme.labelMedium?.copyWith(
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryLight,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 6.h),
+              GradientProgressBar(
+                progress: stats.levelProgress,
+                height: 6.h,
+                colors: const [
+                  AppColors.primaryLight,
+                  AppColors.secondaryLight,
+                ],
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
@@ -203,26 +238,28 @@ class StreakXpCard extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.access_time_rounded,
+                  Icons.quiz_outlined,
                   size: 15.sp,
-                  color: AppColors.textSecondary,
+                  color: AppColors.primaryLight,
                 ),
                 SizedBox(width: 6.w),
                 Expanded(
                   child: Text(
-                    LocaleKeys.dailyQuestBoostActive.tr(),
+                    LocaleKeys.completedQuizzesCount.tr(
+                      namedArgs: {'count': '${stats.testsCount}'},
+                    ),
                     style: textTheme.bodySmall?.copyWith(
                       fontSize: 11.5.sp,
-                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
                 SizedBox(width: 8.w),
                 AppBadge(
-                  label: LocaleKeys.xpBonusCountdown.tr(
+                  label: LocaleKeys.avgAccuracyShort.tr(
                     namedArgs: {
-                      'xp': '${stats.dailyQuestBoostXp}',
-                      'hours': '${stats.dailyQuestBoostHours}',
+                      'accuracy': stats.avgAccuracy.toStringAsFixed(1),
                     },
                   ),
                   backgroundColor: AppColors.primary.withValues(alpha: 0.22),

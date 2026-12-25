@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum MissionType { quiz, battle, study }
+enum MissionType { quiz, battle, study, revision }
 
 class DailyMissionModel extends Equatable {
   final String id;

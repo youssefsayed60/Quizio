@@ -3,7 +3,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
+import '../../library/data/models/library_material_model.dart';
+import '../../library/domain/repositories/library_repository.dart';
+import '../../quiz/data/models/quiz_attempt_model.dart';
+import '../../quiz/data/models/revision_question_model.dart';
+import '../../quiz/data/models/topic_performance_model.dart';
 import '../../quiz/data/services/quiz_local_database.dart';
+import '../../upload/data/models/generated_quiz_model.dart';
+import '../../upload/data/models/quiz_config_model.dart' as upload_cfg;
 import '../models/daily_mission_model.dart';
 import '../models/home_data_model.dart';
 import '../models/recommended_quiz_model.dart';
@@ -22,17 +29,17 @@ abstract class HomeRepository {
 class FirestoreHomeRepository implements HomeRepository {
   final FirebaseFirestore? _injectedFirestore;
   final FirebaseAuth? _injectedAuth;
-  final HomeRepository _baseRepository;
   final QuizLocalDatabase? _quizLocalDatabase;
+  final LibraryRepository? _libraryRepository;
 
   FirestoreHomeRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
     HomeRepository? baseRepository,
     this._quizLocalDatabase,
+    this._libraryRepository,
   })  : _injectedFirestore = firestore,
-        _injectedAuth = auth,
-        _baseRepository = baseRepository ?? MockHomeRepository();
+        _injectedAuth = auth;
 
   FirebaseFirestore get _firestore =>
       _injectedFirestore ?? FirebaseFirestore.instance;
@@ -41,93 +48,84 @@ class FirestoreHomeRepository implements HomeRepository {
 
   @override
   Future<HomeDataModel> fetchHomeData() async {
-    final baseData = await _baseRepository.fetchHomeData();
-    final userName = await _fetchFirebaseUserName();
+    final user = await _resolveCurrentUser();
+    final uid = user?.uid;
+    final userData = uid != null && uid.isNotEmpty
+        ? await _fetchUserDoc(uid)
+        : null;
 
-    var stats = baseData.stats.copyWith(userName: userName);
-    var recommended = baseData.recommendedQuizzes;
+    final userName = _resolveNameFromUserAndDoc(user, userData);
+    final attempts = await _fetchMergedAttempts(uid);
+    final upcomingReviews = await _fetchMergedRevisionList(uid);
+    final communityQuizzes = await _fetchCommunityQuizzes();
+    final weakTopics = await _fetchMergedWeakTopics(uid);
+    final libraryMaterials = await _fetchLibraryMaterials();
 
-    // Personalize XP/Streak from Firestore user document if available.
-    try {
-      final uid = _auth.currentUser?.uid;
-      if (uid != null && uid.isNotEmpty) {
-        final userDoc = await _firestore
-            .collection(AppConstants.usersCollection)
-            .doc(uid)
-            .get();
-        final data = userDoc.data();
-        if (data != null) {
-          final xp = (data['totalXp'] as num?)?.toInt();
-          final level = (data['level'] as num?)?.toInt();
-          final streak = (data['streakDays'] as num?)?.toInt();
-          debugPrint(
-            '[HOME_FLOW] Firestore user stats loaded: totalXp=$xp, level=$level, streak=$streak '
-            '(fallback static stats used where null)',
-          );
-          stats = stats.copyWith(
-            totalXp: xp ?? stats.totalXp,
-            level: level ?? stats.level,
-            streakDays: streak ?? stats.streakDays,
-          );
-        } else {
-          debugPrint('[HOME_STATIC] No Firestore user doc found; using static stats.');
-        }
-      } else {
-        debugPrint('[HOME_STATIC] No signed-in user; using static Home stats.');
-      }
-    } catch (e) {
-      debugPrint('[HOME_STATIC] Firestore stats read failed, using static stats: $e');
-    }
+    // Compute stats from Firestore user document with real fallbacks from attempts.
+    final totalXp = (userData?['totalXp'] as num?)?.toInt() ??
+        (userData?['xp'] as num?)?.toInt() ??
+        0;
+    final level = (userData?['level'] as num?)?.toInt() ??
+        ((totalXp ~/ 250) + 1);
+    final levelProgress = (userData?['levelProgress'] as num?)?.toDouble() ??
+        ((totalXp % 250) / 250.0).clamp(0.0, 1.0);
+    final streakDays = (userData?['streakDays'] as num?)?.toInt() ??
+        (userData?['streak'] as num?)?.toInt() ??
+        0;
+    final testsCount = (userData?['testsCount'] as num?)?.toInt() ??
+        attempts.length;
+    final avgAccuracy = (userData?['avgAccuracy'] as num?)?.toDouble() ??
+        _computeAverageAccuracy(attempts);
+    final academicTrack =
+        (userData?['academicTrack'] as String?)?.trim() ?? '';
+    final photoUrl = (userData?['photoUrl'] as String?)?.trim();
 
-    // Use recorded incorrect answers (weak topics) to improve future learning recommendations.
-    if (_quizLocalDatabase != null) {
-      try {
-        final weakTopics = await _quizLocalDatabase.getWeakTopics(limit: 3);
-        if (weakTopics.isNotEmpty) {
-          debugPrint(
-            '[HOME_FLOW] Building ${weakTopics.length} dynamic recommendation(s) from local DB weak topics.',
-          );
-          final weakRecs = weakTopics.asMap().entries.map((entry) {
-            final idx = entry.key;
-            final topic = entry.value;
-            final diff = topic.accuracy < 50
-                ? QuizDifficulty.easy
-                : (topic.accuracy < 75
-                    ? QuizDifficulty.medium
-                    : QuizDifficulty.hard);
-            return RecommendedQuizModel(
-              id: 'weak_${topic.topic}',
-              category: topic.knowledgeDomain.isNotEmpty
-                  ? topic.knowledgeDomain.toUpperCase()
-                  : 'WEAK TOPIC',
-              difficulty: diff,
-              title: 'Focus Drill: ${topic.topic}',
-              description:
-                  '${topic.incorrectCount} recent mistakes (${topic.accuracy.round()}% accuracy). Recommended for revision.',
-              durationMinutes: 5,
-              questionCount: 5,
-              xpReward: 120 + (topic.incorrectCount * 15),
-              isPrimaryCta: idx == 0,
-              iconType: idx.isEven ? QuizIconType.neuro : QuizIconType.bio,
-            );
-          }).toList();
+    final nextMilestoneDays = ((streakDays ~/ 5) + 1) * 5;
+    final nextMilestoneXp = nextMilestoneDays * 20;
+    final streakShieldDays =
+        streakDays.clamp(0, AppConstants.streakShieldMaxDays);
 
-          recommended = [...weakRecs, ...baseData.recommendedQuizzes]
-              .take(4)
-              .toList();
-        } else {
-          debugPrint(
-            '[HOME_STATIC] No weak topics in local DB yet; showing static recommended quizzes.',
-          );
-        }
-      } catch (e) {
-        debugPrint('[HOME_STATIC] Local DB weak topics error, using static recommendations: $e');
-      }
-    }
+    final stats = UserStatsModel(
+      userName: userName,
+      avatarUrl: (photoUrl != null && photoUrl.isNotEmpty) ? photoUrl : null,
+      academicTrack: academicTrack,
+      streakDays: streakDays,
+      nextMilestoneDays: nextMilestoneDays,
+      nextMilestoneXp: nextMilestoneXp,
+      totalXp: totalXp,
+      level: level,
+      levelProgress: levelProgress.clamp(0.0, 1.0),
+      testsCount: testsCount,
+      avgAccuracy: avgAccuracy,
+      rankTitleKey: _rankKeyForLevel(level),
+      streakShieldDays: streakShieldDays,
+      streakShieldMaxDays: AppConstants.streakShieldMaxDays,
+      dailyQuestBoostXp: 150,
+      dailyQuestBoostHours: 3,
+      hasUnreadNotifications: upcomingReviews.isNotEmpty,
+    );
 
-    return baseData.copyWith(
+    final missions = _buildDailyGoals(attempts);
+    final materials = _mapStudyMaterials(libraryMaterials, attempts);
+    final recommended = communityQuizzes.isNotEmpty
+        ? _buildCommunityRecommendations(communityQuizzes)
+        : _buildRecommendations(weakTopics);
+
+    debugPrint(
+      '[HOME_FLOW] Loaded real Home data: user="$userName", xp=$totalXp, '
+      'level=$level, streak=$streakDays, tests=$testsCount, '
+      'activities=${attempts.length}, reviews=${upcomingReviews.length}, '
+      'materials=${libraryMaterials.length}, recs=${recommended.length}',
+    );
+
+    return HomeDataModel(
       stats: stats,
+      missions: missions,
+      materials: materials,
+      totalMaterialsCount: libraryMaterials.length,
       recommendedQuizzes: recommended,
+      recentActivities: attempts.take(5).toList(),
+      upcomingReviews: upcomingReviews,
     );
   }
 
@@ -135,70 +133,398 @@ class FirestoreHomeRepository implements HomeRepository {
   Future<HomeDataModel> completeMission({
     required HomeDataModel currentData,
     required String missionId,
-  }) {
-    return _baseRepository.completeMission(
-      currentData: currentData,
-      missionId: missionId,
-    );
+  }) async {
+    return currentData;
   }
 
-  Future<String> _fetchFirebaseUserName() async {
-    User? user;
+  Future<User?> _resolveCurrentUser() async {
     try {
-      user = _auth.currentUser ??
+      return _auth.currentUser ??
           await _auth.authStateChanges().first.timeout(
-            const Duration(seconds: 2),
-            onTimeout: () => _auth.currentUser,
-          );
+                const Duration(seconds: 2),
+                onTimeout: () => _auth.currentUser,
+              );
     } catch (_) {
-      return 'Student';
+      return null;
     }
+  }
 
-    if (user == null) {
-      debugPrint('[HOME] _fetchFirebaseUserName: currentUser is null');
-      return 'Student';
-    }
-
-    Map<String, dynamic>? userData;
+  Future<Map<String, dynamic>?> _fetchUserDoc(String uid) async {
     try {
       final usersCollection =
           _firestore.collection(AppConstants.usersCollection);
-      final doc = await usersCollection.doc(user.uid).get();
-      if (doc.exists) {
-        userData = doc.data();
-      } else {
-        final query = await usersCollection
-            .where('uid', isEqualTo: user.uid)
-            .limit(1)
-            .get();
-        if (query.docs.isNotEmpty) {
-          userData = query.docs.first.data();
-        }
-      }
+      final doc = await usersCollection.doc(uid).get();
+      if (doc.exists) return doc.data();
+
+      final query =
+          await usersCollection.where('uid', isEqualTo: uid).limit(1).get();
+      if (query.docs.isNotEmpty) return query.docs.first.data();
     } catch (e) {
-      // Fall back to FirebaseAuth user fields if Firestore is unavailable.
-      debugPrint('[HOME] _fetchFirebaseUserName Firestore error: $e');
+      debugPrint('[HOME] Firestore user doc read failed: $e');
+    }
+    return null;
+  }
+
+  String _resolveNameFromUserAndDoc(
+    User? user,
+    Map<String, dynamic>? userData,
+  ) {
+    if (user == null && userData == null) return 'Student';
+    final providerDisplayName = user == null
+        ? null
+        : _firstNonEmpty(user.providerData.map((p) => p.displayName).toList());
+    final providerEmail = user == null
+        ? null
+        : _firstNonEmpty(user.providerData.map((p) => p.email).toList());
+
+    return resolveUserName(
+      userData: userData,
+      authDisplayName: _firstNonEmpty([user?.displayName, providerDisplayName]),
+      authEmail: _firstNonEmpty([user?.email, providerEmail]),
+    );
+  }
+
+  Future<List<QuizAttemptModel>> _fetchMergedAttempts(String? uid) async {
+    final byId = <String, QuizAttemptModel>{};
+
+    if (_quizLocalDatabase != null) {
+      try {
+        final local = await _quizLocalDatabase.getAllAttempts(limit: 50);
+        for (final attempt in local) {
+          byId[attempt.id] = attempt;
+        }
+      } catch (e) {
+        debugPrint('[HOME] Local attempts read failed: $e');
+      }
     }
 
-    final providerDisplayName = _firstNonEmpty(
-      user.providerData.map((p) => p.displayName).toList(),
-    );
-    final providerEmail = _firstNonEmpty(
-      user.providerData.map((p) => p.email).toList(),
-    );
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        final snapshot = await _firestore
+            .collection(AppConstants.usersCollection)
+            .doc(uid)
+            .collection('quiz_attempts')
+            .orderBy('completedAt', descending: true)
+            .limit(50)
+            .get();
+        for (final doc in snapshot.docs) {
+          final attempt = QuizAttemptModel.fromMap(doc.data());
+          byId.putIfAbsent(attempt.id, () => attempt);
+        }
+      } catch (e) {
+        debugPrint('[HOME] Firestore quiz_attempts read failed: $e');
+      }
+    }
 
-    final resolved = resolveUserName(
-      userData: userData,
-      authDisplayName: _firstNonEmpty([user.displayName, providerDisplayName]),
-      authEmail: _firstNonEmpty([user.email, providerEmail]),
-    );
-    debugPrint(
-      '[HOME] _fetchFirebaseUserName: uid=${user.uid}, '
-      'authDisplayName="${user.displayName}", email="${user.email}", '
-      'firestoreName="${userData?['name'] ?? userData?['displayName']}", '
-      'firestoreUsername="${userData?['username']}", resolved="$resolved"',
-    );
-    return resolved;
+    final merged = byId.values.toList()
+      ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+    return merged;
+  }
+
+  Future<List<RevisionQuestionModel>> _fetchMergedRevisionList(
+    String? uid,
+  ) async {
+    final byId = <String, RevisionQuestionModel>{};
+
+    if (_quizLocalDatabase != null) {
+      try {
+        final local = await _quizLocalDatabase.getRevisionList();
+        for (final item in local) {
+          byId[item.id] = item;
+        }
+      } catch (e) {
+        debugPrint('[HOME] Local revision list read failed: $e');
+      }
+    }
+
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        final snapshot = await _firestore
+            .collection(AppConstants.usersCollection)
+            .doc(uid)
+            .collection('revision_list')
+            .limit(50)
+            .get();
+        for (final doc in snapshot.docs) {
+          final data = doc.data();
+          final item = RevisionQuestionModel.fromMap({
+            ...data,
+            if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
+          });
+          byId.putIfAbsent(item.id, () => item);
+        }
+      } catch (e) {
+        debugPrint('[HOME] Firestore revision_list read failed: $e');
+      }
+    }
+
+    final list = byId.values.toList()
+      ..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+    return list;
+  }
+
+  Future<List<TopicPerformanceModel>> _fetchMergedWeakTopics(
+    String? uid,
+  ) async {
+    final byTopic = <String, TopicPerformanceModel>{};
+
+    if (_quizLocalDatabase != null) {
+      try {
+        final local = await _quizLocalDatabase.getWeakTopics(limit: 4);
+        for (final item in local) {
+          byTopic[item.topic.toLowerCase()] = item;
+        }
+      } catch (e) {
+        debugPrint('[HOME] Local weak topics read failed: $e');
+      }
+    }
+
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        final snapshot = await _firestore
+            .collection(AppConstants.usersCollection)
+            .doc(uid)
+            .collection('topic_analytics')
+            .orderBy('incorrectCount', descending: true)
+            .limit(4)
+            .get();
+        for (final doc in snapshot.docs) {
+          final data = doc.data();
+          final topic = (data['topic'] as String? ?? '').trim();
+          if (topic.isEmpty) continue;
+          final key = topic.toLowerCase();
+          if (!byTopic.containsKey(key)) {
+            final incorrectCount =
+                (data['incorrectCount'] as num?)?.toInt() ?? 1;
+            final lastMistakeRaw = data['lastMistakeAt'];
+            final lastUpdated = lastMistakeRaw is Timestamp
+                ? lastMistakeRaw.toDate()
+                : DateTime.now();
+            byTopic[key] = TopicPerformanceModel(
+              topic: topic,
+              knowledgeDomain:
+                  (data['knowledgeDomain'] as String? ?? '').trim(),
+              totalAnswered: incorrectCount + 1,
+              correctCount: 1,
+              incorrectCount: incorrectCount,
+              lastUpdatedAt: lastUpdated,
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('[HOME] Firestore topic_analytics read failed: $e');
+      }
+    }
+
+    final list = byTopic.values.toList()
+      ..sort((a, b) => b.incorrectCount.compareTo(a.incorrectCount));
+    return list.take(4).toList();
+  }
+
+  Future<List<GeneratedQuizModel>> _fetchCommunityQuizzes() async {
+    try {
+      QuerySnapshot<Map<String, dynamic>> snapshot;
+      try {
+        snapshot = await _firestore
+            .collectionGroup('quizzes')
+            .orderBy('createdAt', descending: true)
+            .limit(15)
+            .get();
+      } catch (_) {
+        // Fallback if collectionGroup index on createdAt is not configured yet.
+        snapshot = await _firestore
+            .collectionGroup('quizzes')
+            .limit(20)
+            .get();
+      }
+
+      final byId = <String, GeneratedQuizModel>{};
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        final quiz = GeneratedQuizModel.fromMap({
+          ...data,
+          if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
+        });
+        if (quiz.questions.isNotEmpty) {
+          byId.putIfAbsent(quiz.id, () => quiz);
+        }
+      }
+
+      final quizzes = byId.values.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return quizzes.take(6).toList();
+    } catch (e) {
+      debugPrint('[HOME] Firestore community quizzes read failed: $e');
+      return const [];
+    }
+  }
+
+  List<RecommendedQuizModel> _buildCommunityRecommendations(
+    List<GeneratedQuizModel> quizzes,
+  ) {
+    return quizzes.asMap().entries.map((entry) {
+      final idx = entry.key;
+      final quiz = entry.value;
+      final diff = switch (quiz.config.difficulty) {
+        upload_cfg.QuizDifficulty.easy => QuizDifficulty.easy,
+        upload_cfg.QuizDifficulty.medium => QuizDifficulty.medium,
+        upload_cfg.QuizDifficulty.hard => QuizDifficulty.hard,
+      };
+      final domain = quiz.knowledgeDomain.trim();
+      final source = quiz.sourceFileName.trim();
+
+      return RecommendedQuizModel(
+        id: quiz.id,
+        category: domain.isNotEmpty ? domain.toUpperCase() : 'COMMUNITY',
+        difficulty: diff,
+        title: quiz.title,
+        description: source.isNotEmpty
+            ? '$source • ${quiz.questionCount} questions'
+            : '${quiz.questionCount} questions • ${domain.isNotEmpty ? domain : 'General'}',
+        durationMinutes: quiz.estimatedMinutes,
+        questionCount: quiz.questionCount,
+        xpReward: (quiz.questionCount * 20).clamp(50, 500),
+        isPrimaryCta: idx == 0,
+        iconType: idx.isEven ? QuizIconType.neuro : QuizIconType.bio,
+        quiz: quiz,
+      );
+    }).toList();
+  }
+
+  Future<List<LibraryMaterialModel>> _fetchLibraryMaterials() async {
+    if (_libraryRepository == null) return const [];
+    try {
+      return await _libraryRepository.getAllMaterials();
+    } catch (e) {
+      debugPrint('[HOME] Library materials read failed: $e');
+      return const [];
+    }
+  }
+
+  List<DailyMissionModel> _buildDailyGoals(List<QuizAttemptModel> attempts) {
+    final now = DateTime.now();
+    final todayAttempts = attempts.where((a) {
+      return a.completedAt.year == now.year &&
+          a.completedAt.month == now.month &&
+          a.completedAt.day == now.day;
+    }).toList();
+
+    final todayQuizzesCount = todayAttempts.length;
+    final todayRevisionCount = todayAttempts
+        .where((a) => a.quizTitle.toLowerCase().startsWith('revision'))
+        .length;
+    final todayXp = todayAttempts.fold<int>(0, (acc, a) => acc + a.xpEarned);
+
+    return [
+      DailyMissionModel(
+        id: 'goal_quiz_today',
+        titleKey: LocaleKeys.goalQuizTodayTitle,
+        title: 'Complete 1 quiz today',
+        type: MissionType.quiz,
+        xpReward: 50,
+        currentProgress: todayQuizzesCount.clamp(0, 1),
+        targetProgress: 1,
+        isCompleted: todayQuizzesCount >= 1,
+        hasActionButton: todayQuizzesCount < 1,
+      ),
+      DailyMissionModel(
+        id: 'goal_revision_today',
+        titleKey: LocaleKeys.goalRevisionTodayTitle,
+        title: 'Complete 1 revision session',
+        type: MissionType.revision,
+        xpReward: 40,
+        currentProgress: todayRevisionCount.clamp(0, 1),
+        targetProgress: 1,
+        isCompleted: todayRevisionCount >= 1,
+        hasActionButton: todayRevisionCount < 1,
+      ),
+      DailyMissionModel(
+        id: 'goal_xp_today',
+        titleKey: LocaleKeys.goalXpTodayTitle,
+        title: 'Earn 100 XP today',
+        type: MissionType.study,
+        xpReward: 75,
+        currentProgress: todayXp.clamp(0, 100),
+        targetProgress: 100,
+        isCompleted: todayXp >= 100,
+        showProgressBar: todayXp < 100,
+      ),
+    ];
+  }
+
+  List<StudyMaterialModel> _mapStudyMaterials(
+    List<LibraryMaterialModel> materials,
+    List<QuizAttemptModel> attempts,
+  ) {
+    return materials.take(5).map((mat) {
+      final isPptx = mat.fileType.toLowerCase().contains('ppt');
+      final title = mat.fileNameWithoutExtension;
+      final relatedAttempts = attempts.where(
+        (a) => a.quizTitle.toLowerCase().contains(title.toLowerCase()),
+      );
+      final avgMastery = relatedAttempts.isEmpty
+          ? 0
+          : (relatedAttempts
+                      .map((a) => a.scorePercentage)
+                      .reduce((a, b) => a + b) /
+                  relatedAttempts.length)
+              .round()
+              .clamp(0, 100);
+
+      return StudyMaterialModel(
+        id: mat.id,
+        fileType: isPptx ? StudyMaterialType.pptx : StudyMaterialType.pdf,
+        pageOrSlideCount: (mat.sizeInMb * 10).round().clamp(1, 120),
+        title: title,
+        subtitle: '${mat.fileType.toUpperCase()} • ${mat.sizeInMb.toStringAsFixed(1)} MB',
+        masteryPercent: avgMastery,
+        quizzesReady: relatedAttempts.length,
+      );
+    }).toList();
+  }
+
+  List<RecommendedQuizModel> _buildRecommendations(
+    List<TopicPerformanceModel> weakTopics,
+  ) {
+    return weakTopics.asMap().entries.map((entry) {
+      final idx = entry.key;
+      final topic = entry.value;
+      final diff = topic.accuracy < 50
+          ? QuizDifficulty.easy
+          : (topic.accuracy < 75
+              ? QuizDifficulty.medium
+              : QuizDifficulty.hard);
+
+      return RecommendedQuizModel(
+        id: 'weak_${topic.topic}',
+        category: topic.knowledgeDomain.isNotEmpty
+            ? topic.knowledgeDomain.toUpperCase()
+            : 'WEAK TOPIC',
+        difficulty: diff,
+        title: 'Focus Drill: ${topic.topic}',
+        description:
+            '${topic.incorrectCount} recent mistakes (${topic.accuracy.round()}% accuracy). Recommended for revision.',
+        durationMinutes: 5,
+        questionCount: 5,
+        xpReward: 120 + (topic.incorrectCount * 15),
+        isPrimaryCta: idx == 0,
+        iconType: idx.isEven ? QuizIconType.neuro : QuizIconType.bio,
+      );
+    }).toList();
+  }
+
+  static double _computeAverageAccuracy(List<QuizAttemptModel> attempts) {
+    if (attempts.isEmpty) return 0.0;
+    final total = attempts.fold<double>(0.0, (s, a) => s + a.scorePercentage);
+    return double.parse((total / attempts.length).toStringAsFixed(1));
+  }
+
+  static String _rankKeyForLevel(int level) {
+    if (level < 3) return LocaleKeys.rankNovice;
+    if (level < 6) return LocaleKeys.rankLearner;
+    if (level < 12) return LocaleKeys.rankScholar;
+    if (level < 20) return LocaleKeys.rankMaster;
+    return LocaleKeys.rankGrandmaster;
   }
 
   static const Set<String> _placeholderNames = {
@@ -277,148 +603,5 @@ class FirestoreHomeRepository implements HomeRepository {
     if (value == null) return null;
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
-  }
-}
-
-class MockHomeRepository implements HomeRepository {
-  @override
-  Future<HomeDataModel> fetchHomeData() async {
-    debugPrint(
-      '[HOME_STATIC] MockHomeRepository.fetchHomeData: returning static missions, '
-      'study materials, and fallback recommended quizzes.',
-    );
-    return const HomeDataModel(
-      stats: UserStatsModel(
-        userName: 'Alex',
-        streakDays: 7,
-        nextMilestoneDays: 10,
-        nextMilestoneXp: 200,
-        totalXp: 2450,
-        level: 14,
-        rankTitleKey: LocaleKeys.rankScholar,
-        streakShieldDays: 7,
-        streakShieldMaxDays: AppConstants.streakShieldMaxDays,
-        dailyQuestBoostXp: 150,
-        dailyQuestBoostHours: 3,
-      ),
-      missions: [
-        DailyMissionModel(
-          id: 'm1',
-          titleKey: LocaleKeys.mission1Title,
-          title: 'Complete 1 Neuroscience quiz',
-          type: MissionType.quiz,
-          xpReward: 75,
-          currentProgress: 1,
-          targetProgress: 1,
-          isCompleted: true,
-        ),
-        DailyMissionModel(
-          id: 'm2',
-          titleKey: LocaleKeys.mission2Title,
-          title: 'Score 80%+ in a Friend Battle',
-          type: MissionType.battle,
-          xpReward: 50,
-          currentProgress: 0,
-          targetProgress: 1,
-          isCompleted: false,
-          hasActionButton: true,
-        ),
-        DailyMissionModel(
-          id: 'm3',
-          titleKey: LocaleKeys.mission3Title,
-          title: 'Study for 20 minutes',
-          type: MissionType.study,
-          xpReward: 60,
-          currentProgress: 15,
-          targetProgress: 20,
-          isCompleted: false,
-          showProgressBar: true,
-        ),
-      ],
-      materials: [
-        StudyMaterialModel(
-          id: 'mat1',
-          fileType: StudyMaterialType.pdf,
-          pageOrSlideCount: 24,
-          titleKey: LocaleKeys.material1Title,
-          title: 'Cognitive Psych Ch. 4',
-          subtitleKey: LocaleKeys.material1Subtitle,
-          subtitle: 'Memory encoding & neural pathways',
-          masteryPercent: 94,
-          quizzesReady: 18,
-        ),
-        StudyMaterialModel(
-          id: 'mat2',
-          fileType: StudyMaterialType.pptx,
-          pageOrSlideCount: 42,
-          titleKey: LocaleKeys.material2Title,
-          title: 'Organic Chemistry Ch. 7',
-          subtitleKey: LocaleKeys.material2Subtitle,
-          subtitle: 'Nucleophilic addition & reactions',
-          masteryPercent: 78,
-          quizzesReady: 12,
-        ),
-      ],
-      totalMaterialsCount: 8,
-      recommendedQuizzes: [
-        RecommendedQuizModel(
-          id: 'q1',
-          categoryKey: LocaleKeys.quiz1Category,
-          category: 'NEUROSCIENCE',
-          difficulty: QuizDifficulty.medium,
-          titleKey: LocaleKeys.quiz1Title,
-          title: 'Synaptic Plasticity & LTP Mechanisms',
-          descriptionKey: LocaleKeys.quiz1Desc,
-          description: 'Consolidate long-term potentiation...',
-          durationMinutes: 5,
-          questionCount: 10,
-          xpReward: 120,
-          isPrimaryCta: true,
-          iconType: QuizIconType.neuro,
-        ),
-        RecommendedQuizModel(
-          id: 'q2',
-          categoryKey: LocaleKeys.quiz2Category,
-          category: 'BIOCHEMISTRY',
-          difficulty: QuizDifficulty.hard,
-          titleKey: LocaleKeys.quiz2Title,
-          title: 'Cellular Respiration: Krebs Cycle Drill',
-          descriptionKey: LocaleKeys.quiz2Desc,
-          description: 'High failure rate chapter. Recommended...',
-          durationMinutes: 7,
-          questionCount: 15,
-          xpReward: 180,
-          isPrimaryCta: false,
-          iconType: QuizIconType.bio,
-        ),
-      ],
-    );
-  }
-
-  @override
-  Future<HomeDataModel> completeMission({
-    required HomeDataModel currentData,
-    required String missionId,
-  }) async {
-    var earnedXp = 0;
-    final updatedMissions = currentData.missions.map((mission) {
-      if (mission.id == missionId && !mission.isCompleted) {
-        earnedXp = mission.xpReward;
-        return mission.copyWith(
-          currentProgress: mission.targetProgress,
-          isCompleted: true,
-          hasActionButton: false,
-          showProgressBar: false,
-        );
-      }
-      return mission;
-    }).toList();
-
-    return currentData.copyWith(
-      missions: updatedMissions,
-      stats: currentData.stats.copyWith(
-        totalXp: currentData.stats.totalXp + earnedXp,
-      ),
-    );
   }
 }

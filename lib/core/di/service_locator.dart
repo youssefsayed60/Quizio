@@ -207,6 +207,7 @@ Future<void> setupServiceLocator() async {
     getIt.registerLazySingleton<HomeRepository>(
       () => FirestoreHomeRepository(
         quizLocalDatabase: getIt<QuizLocalDatabase>(),
+        libraryRepository: getIt<LibraryRepository>(),
       ),
     );
   }
