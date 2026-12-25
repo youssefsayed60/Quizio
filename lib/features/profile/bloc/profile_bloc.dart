@@ -20,26 +20,27 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onStarted(
-    ProfileStarted event,
-    Emitter<ProfileState> emit,
-  ) async {
+      ProfileStarted event,
+      Emitter<ProfileState> emit,
+      ) async {
     emit(state.copyWith(status: ProfileStatus.loading));
     await _loadProfile(emit, userId: event.userId);
   }
 
   Future<void> _onRefreshed(
-    ProfileRefreshed event,
-    Emitter<ProfileState> emit,
-  ) async {
+      ProfileRefreshed event,
+      Emitter<ProfileState> emit,
+      ) async {
     await _loadProfile(emit, userId: event.userId);
   }
 
   Future<void> _loadProfile(
-    Emitter<ProfileState> emit, {
-    String? userId,
-  }) async {
+      Emitter<ProfileState> emit, {
+        String? userId,
+      }) async {
     try {
       final profile = await _repository.fetchUserProfile(userId: userId);
+
       emit(
         state.copyWith(
           status: ProfileStatus.loaded,
@@ -49,17 +50,24 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       );
     } catch (e) {
       emit(
-        state.copyWith(status: ProfileStatus.error, errorMessage: e.toString()),
+        state.copyWith(
+          status: ProfileStatus.error,
+          errorMessage: e.toString(),
+        ),
       );
     }
   }
 
   Future<void> _onLanguageChanged(
-    ProfileLanguageChanged event,
-    Emitter<ProfileState> emit,
-  ) async {
+      ProfileLanguageChanged event,
+      Emitter<ProfileState> emit,
+      ) async {
     final current = state.profile;
-    if (current == null || current.languageCode == event.languageCode) return;
+
+    if (current == null ||
+        current.languageCode == event.languageCode) {
+      return;
+    }
 
     emit(
       state.copyWith(
@@ -78,14 +86,16 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onThemeModeToggled(
-    ProfileThemeModeToggled event,
-    Emitter<ProfileState> emit,
-  ) async {
+      ProfileThemeModeToggled event,
+      Emitter<ProfileState> emit,
+      ) async {
     final current = state.profile;
     if (current == null) return;
 
     emit(
-      state.copyWith(profile: current.copyWith(isDarkTheme: event.isDarkTheme)),
+      state.copyWith(
+        profile: current.copyWith(isDarkTheme: event.isDarkTheme),
+      ),
     );
 
     try {
@@ -99,15 +109,17 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onPushAlertsToggled(
-    ProfilePushAlertsToggled event,
-    Emitter<ProfileState> emit,
-  ) async {
+      ProfilePushAlertsToggled event,
+      Emitter<ProfileState> emit,
+      ) async {
     final current = state.profile;
     if (current == null) return;
 
     emit(
       state.copyWith(
-        profile: current.copyWith(pushAlertsEnabled: event.enabled),
+        profile: current.copyWith(
+          pushAlertsEnabled: event.enabled,
+        ),
       ),
     );
 
@@ -122,21 +134,24 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   void _onNotificationsCleared(
-    ProfileNotificationsCleared event,
-    Emitter<ProfileState> emit,
-  ) {
+      ProfileNotificationsCleared event,
+      Emitter<ProfileState> emit,
+      ) {
     final current = state.profile;
+
     if (current == null || !current.hasUnreadNotifications) return;
 
     emit(
-      state.copyWith(profile: current.copyWith(hasUnreadNotifications: false)),
+      state.copyWith(
+        profile: current.copyWith(hasUnreadNotifications: false),
+      ),
     );
   }
 
   Future<void> _onProfileUpdated(
-    ProfileUpdated event,
-    Emitter<ProfileState> emit,
-  ) async {
+      ProfileUpdated event,
+      Emitter<ProfileState> emit,
+      ) async {
     final current = state.profile;
     if (current == null) return;
 
@@ -152,40 +167,65 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       );
 
       emit(
-        state.copyWith(status: ProfileStatus.loaded, profile: updatedProfile),
+        state.copyWith(
+          status: ProfileStatus.loaded,
+          profile: updatedProfile,
+          errorMessage: null,
+        ),
       );
     } catch (e) {
-      emit(state.copyWith(errorMessage: e.toString()));
+      emit(
+        state.copyWith(
+          status: ProfileStatus.loaded,
+          errorMessage: e.toString(),
+        ),
+      );
+
       rethrow;
     }
   }
 
   Future<void> _onSignOutRequested(
-    ProfileSignOutRequested event,
-    Emitter<ProfileState> emit,
-  ) async {
+      ProfileSignOutRequested event,
+      Emitter<ProfileState> emit,
+      ) async {
     try {
       await _repository.signOut();
-      emit(state.copyWith(status: ProfileStatus.signedOut));
+
+      emit(
+        state.copyWith(
+          status: ProfileStatus.signedOut,
+        ),
+      );
     } catch (e) {
       emit(
-        state.copyWith(status: ProfileStatus.error, errorMessage: e.toString()),
+        state.copyWith(
+          status: ProfileStatus.error,
+          errorMessage: e.toString(),
+        ),
       );
     }
   }
 
   Future<void> _onDeleteAccountRequested(
-    ProfileDeleteAccountRequested event,
-    Emitter<ProfileState> emit,
-  ) async {
-    emit(state.copyWith(isDeletingAccount: true));
+      ProfileDeleteAccountRequested event,
+      Emitter<ProfileState> emit,
+      ) async {
+    emit(
+      state.copyWith(
+        isDeletingAccount: true,
+        errorMessage: null,
+      ),
+    );
 
     try {
       await _repository.deleteAccount();
+
       emit(
         state.copyWith(
           status: ProfileStatus.accountDeleted,
           isDeletingAccount: false,
+          errorMessage: null,
         ),
       );
     } catch (e) {

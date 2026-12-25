@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quizio/core/widgets/app_top_bar.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
@@ -33,7 +35,8 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<ProfileBloc>(
       create: (_) =>
-          (bloc ?? getIt<ProfileBloc>())..add(ProfileStarted(userId: userId)),
+      (bloc ?? getIt<ProfileBloc>())
+        ..add(ProfileStarted(userId: userId)),
       child: _ProfileView(userId: userId),
     );
   }
@@ -55,28 +58,56 @@ class _ProfileView extends StatelessWidget {
               namedArgs: {'app': AppConstants.appName},
             ),
           );
+
           AppRouter.goToAuth(context);
+        }
+
+        if (state.status == ProfileStatus.accountDeleted) {
+          _showSnackBar(
+            context,
+            'Your account has been deleted successfully.',
+          );
+
+          AppRouter.goToAuth(context);
+        }
+
+        // Display errors from profile updates or account deletion.
+        if (state.errorMessage != null &&
+            state.status == ProfileStatus.loaded) {
+          _showSnackBar(context, state.errorMessage!);
         }
       },
       builder: (context, state) {
         return ColoredBox(
           color: AppColors.background,
           child: switch (state.status) {
-            ProfileStatus.initial || ProfileStatus.loading => const Center(
-                child: CircularProgressIndicator(color: AppColors.primaryLight),
+            ProfileStatus.initial ||
+            ProfileStatus.loading =>
+            const Center(
+              child: CircularProgressIndicator(
+                color: AppColors.primaryLight,
               ),
+            ),
+
             ProfileStatus.error => _ProfileErrorView(
-                onRetry: () => context
-                    .read<ProfileBloc>()
-                    .add(ProfileStarted(userId: userId)),
-              ),
-            ProfileStatus.loaded || ProfileStatus.signedOut =>
-              state.profile == null
-                  ? const SizedBox.shrink()
-                  : _ProfileLoadedBody(
-                      profile: state.profile!,
-                      userId: userId,
-                    ),
+              onRetry: () {
+                context.read<ProfileBloc>().add(
+                  ProfileStarted(userId: userId),
+                );
+              },
+            ),
+
+            ProfileStatus.loaded ||
+            ProfileStatus.signedOut =>
+            state.profile == null
+                ? const SizedBox.shrink()
+                : _ProfileLoadedBody(
+              profile: state.profile!,
+              userId: userId,
+            ),
+
+            ProfileStatus.accountDeleted =>
+            const SizedBox.shrink(),
           },
         );
       },
@@ -132,38 +163,77 @@ class _ProfileLoadedBody extends StatelessWidget {
                 children: [
                   ProfileHeaderCard(
                     profile: profile,
-                    onEditTap: () => _openEditProfile(context, profile, bloc),
+                    onEditTap: () {
+                      _openEditProfile(context, profile, bloc);
+                    },
                   ),
+
                   SizedBox(height: AppConstants.sectionSpacing.h),
+
                   MasteryRankingSection(profile: profile),
+
                   SizedBox(height: AppConstants.sectionSpacing.h),
+
                   AchievementsSection(
                     profile: profile,
-                    onViewAllTap: () => _showSnackBar(
-                      context,
-                      LocaleKeys.comingSoon.tr(
-                        namedArgs: {'feature': LocaleKeys.achievements.tr()},
-                      ),
-                    ),
+                    onViewAllTap: () {
+                      _showSnackBar(
+                        context,
+                        LocaleKeys.comingSoon.tr(
+                          namedArgs: {
+                            'feature': LocaleKeys.achievements.tr(),
+                          },
+                        ),
+                      );
+                    },
                   ),
+
                   SizedBox(height: AppConstants.sectionSpacing.h),
-                  RecentBattlesSection(battles: profile.recentBattles),
+
+                  RecentBattlesSection(
+                    battles: profile.recentBattles,
+                  ),
+
                   SizedBox(height: AppConstants.sectionSpacing.h),
+
                   PreferencesSystemsSection(
                     profile: profile,
+
                     onLanguageChanged: (langCode) {
                       context.setLocale(Locale(langCode));
                       bloc.add(ProfileLanguageChanged(langCode));
                     },
-                    onThemeToggled: (isDark) =>
-                        bloc.add(ProfileThemeModeToggled(isDark)),
-                    onPushAlertsToggled: (enabled) =>
-                        bloc.add(ProfilePushAlertsToggled(enabled)),
-                    onSignOutTap: () => _showSignOutConfirmation(context, bloc),
-                    onItemInfoTap: (title) => _showSnackBar(
-                      context,
-                      LocaleKeys.comingSoon.tr(namedArgs: {'feature': title}),
+
+                    onThemeToggled: (isDark) {
+                      bloc.add(ProfileThemeModeToggled(isDark));
+                    },
+
+                    onPushAlertsToggled: (enabled) {
+                      bloc.add(ProfilePushAlertsToggled(enabled));
+                    },
+
+                    onSignOutTap: () {
+                      _showSignOutConfirmation(context, bloc);
+                    },
+
+                    // Delete account.
+                    onDeleteAccountTap: () {
+                      _showDeleteAccountConfirmation(context, bloc);
+                    },
+
+                    // Show loading state on the delete account tile.
+                    isDeletingAccount: context.select(
+                          (ProfileBloc bloc) => bloc.state.isDeletingAccount,
                     ),
+
+                    onItemInfoTap: (title) {
+                      _showSnackBar(
+                        context,
+                        LocaleKeys.comingSoon.tr(
+                          namedArgs: {'feature': title},
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -174,13 +244,19 @@ class _ProfileLoadedBody extends StatelessWidget {
     );
   }
 
-  void _showSignOutConfirmation(BuildContext context, ProfileBloc bloc) {
+  // Sign out confirmation.
+  void _showSignOutConfirmation(
+      BuildContext context,
+      ProfileBloc bloc,
+      ) {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surfaceCard,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
+          borderRadius: BorderRadius.circular(
+            AppConstants.cardRadius.r,
+          ),
         ),
         title: Text(
           LocaleKeys.signOutFromApp.tr(
@@ -201,7 +277,9 @@ class _ProfileLoadedBody extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+            },
             child: Text(
               'Cancel',
               style: TextStyle(
@@ -235,11 +313,81 @@ class _ProfileLoadedBody extends StatelessWidget {
     );
   }
 
+  // Delete account confirmation.
+  void _showDeleteAccountConfirmation(
+      BuildContext context,
+      ProfileBloc bloc,
+      ) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(
+            AppConstants.cardRadius.r,
+          ),
+        ),
+        title: Text(
+          'Delete account?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to permanently delete your account? '
+              'This action cannot be undone.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5.sp,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+            },
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 13.sp,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              elevation: 0,
+            ),
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+
+              bloc.add(
+                const ProfileDeleteAccountRequested(),
+              );
+            },
+            child: Text(
+              'Delete account',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Edit profile, including profile photo.
   void _openEditProfile(
-    BuildContext context,
-    UserProfileModel profile,
-    ProfileBloc bloc,
-  ) {
+      BuildContext context,
+      UserProfileModel profile,
+      ProfileBloc bloc,
+      ) {
     EditProfileBottomSheet.show(
       context,
       profile: profile,
@@ -248,6 +396,8 @@ class _ProfileLoadedBody extends StatelessWidget {
         required String username,
         required String academicTrack,
         required String bio,
+        String? photoDataUrl,
+        bool clearPhotoUrl = false,
       }) async {
         bloc.add(
           ProfileUpdated(
@@ -255,9 +405,15 @@ class _ProfileLoadedBody extends StatelessWidget {
             username: username,
             academicTrack: academicTrack,
             bio: bio,
+            photoDataUrl: photoDataUrl,
+            clearPhotoUrl: clearPhotoUrl,
           ),
         );
-        _showSnackBar(context, LocaleKeys.profileUpdated.tr());
+
+        _showSnackBar(
+          context,
+          LocaleKeys.profileUpdated.tr(),
+        );
       },
     );
   }
@@ -278,7 +434,9 @@ class _ProfileLoadedBody extends StatelessWidget {
 class _ProfileErrorView extends StatelessWidget {
   final VoidCallback onRetry;
 
-  const _ProfileErrorView({required this.onRetry});
+  const _ProfileErrorView({
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
