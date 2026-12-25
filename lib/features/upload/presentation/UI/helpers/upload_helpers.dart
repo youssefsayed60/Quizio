@@ -35,6 +35,17 @@ class UploadHelpers {
     return (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
   }
 
+  /// Human-readable file size (`B`, `KB`, or `MB`) so small files never show `0.0 MB`.
+  static String formatFileSize(int sizeBytes) {
+    if (sizeBytes <= 0) return 'Unknown size';
+    if (sizeBytes < 1024) return '$sizeBytes B';
+    if (sizeBytes < 1024 * 1024) {
+      final kb = sizeBytes / 1024;
+      return kb < 10 ? '${kb.toStringAsFixed(1)} KB' : '${kb.round()} KB';
+    }
+    return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
   static Color getFileBadgeColor(SupportedDocumentType type) => switch (type) {
         SupportedDocumentType.pdf => const Color(0xFFB71C1C),
         SupportedDocumentType.pptx => const Color(0xFFD84315),

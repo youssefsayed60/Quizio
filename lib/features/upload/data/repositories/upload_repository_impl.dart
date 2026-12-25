@@ -377,9 +377,12 @@ class UploadRepositoryImpl implements UploadRepository {
       }
 
       final file = File(material.localFilePath);
-      final actualBytes = material.fileSizeBytes > 0
-          ? material.fileSizeBytes
-          : await file.length();
+      // Always read actual file size from disk to ensure accuracy
+      final actualBytes = await file.length();
+      debugPrint(
+        '[UPLOAD] Loading library material: ${material.fileName}, '
+        'DB size=${material.fileSizeBytes}, actual size=$actualBytes',
+      );
       Uint8List? bytes;
       if (fileType == SupportedDocumentType.pptx ||
           fileType == SupportedDocumentType.docx ||
@@ -403,6 +406,25 @@ class UploadRepositoryImpl implements UploadRepository {
           onProgress?.call(stage, overall.clamp(0.0, 1.0));
         },
       );
+
+      debugPrint(
+        '[UPLOAD] Parsed document: ${doc.fileName}, sizeBytes=${doc.sizeBytes}',
+      );
+
+      // Update the database with the correct file size if it was previously 0
+      if (material.fileSizeBytes <= 0 && actualBytes > 0) {
+        try {
+          await _materialPersistenceService.updateMaterialFileSize(
+            material.id,
+            actualBytes,
+          );
+          debugPrint(
+            '[UPLOAD] Updated DB file size for ${material.id}: 0 -> $actualBytes',
+          );
+        } catch (e) {
+          debugPrint('[UPLOAD] Failed to update file size in DB: $e');
+        }
+      }
 
       parsed.add(
         doc.copyWith(

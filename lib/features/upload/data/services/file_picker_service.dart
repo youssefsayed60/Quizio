@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 
@@ -120,16 +120,20 @@ class FilePickerService {
 
     if (resolvedBytes != null) {
       sizeBytes = resolvedBytes.lengthInBytes;
+      debugPrint('[FilePicker] Using provided bytes: $sizeBytes bytes');
     } else if (xFile != null) {
       sizeBytes = await xFile.length();
+      debugPrint('[FilePicker] XFile.length() returned: $sizeBytes bytes');
       if (sizeBytes <= 0 ||
           kIsWeb ||
           docType == SupportedDocumentType.pptx ||
           docType == SupportedDocumentType.docx ||
           docType.isImage) {
         resolvedBytes = await xFile.readAsBytes();
+        debugPrint('[FilePicker] Read bytes from XFile: ${resolvedBytes.length} bytes');
         if (sizeBytes <= 0) {
           sizeBytes = resolvedBytes.lengthInBytes;
+          debugPrint('[FilePicker] Using readBytes length: $sizeBytes bytes');
         }
       }
     } else if (!kIsWeb && filePath.isNotEmpty) {
@@ -140,11 +144,14 @@ class FilePickerService {
         );
       }
       sizeBytes = await ioFile.length();
+      debugPrint('[FilePicker] File.length() returned: $sizeBytes bytes');
     } else {
       throw const DocumentParsingException(
         'Could not access the selected file data.',
       );
     }
+
+    debugPrint('[FilePicker] Final sizeBytes for $resolvedName: $sizeBytes bytes');
 
     if (sizeBytes <= 0) {
       throw const DocumentParsingException('The selected file is empty.');

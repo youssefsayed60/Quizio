@@ -337,6 +337,10 @@ class DocumentParserService {
     UploadProgressCallback? onProgress, {
     bool enableOcr = true,
   }) async {
+    debugPrint(
+      '[DocumentParser] Parsing image: ${payload.fileName}, '
+      'payload.sizeBytes=${payload.sizeBytes}',
+    );
     String ocrText = '';
     if (enableOcr) {
       onProgress?.call(UploadOperationStage.runningOcr, 0.4);
@@ -358,7 +362,7 @@ class DocumentParserService {
       imageBytes = await _readBytesFromPath(payload.filePath);
     }
 
-    return UploadedDocumentModel(
+    final doc = UploadedDocumentModel(
       id: _uuid.v4(),
       fileName: payload.fileName,
       filePath: payload.filePath,
@@ -371,6 +375,11 @@ class DocumentParserService {
       rawBytes: imageBytes,
       uploadedAt: DateTime.now(),
     );
+    debugPrint(
+      '[DocumentParser] Created UploadedDocumentModel: ${doc.fileName}, '
+      'sizeBytes=${doc.sizeBytes}',
+    );
+    return doc;
   }
 
   Future<String> _extractTextWithTesseract(String imagePath) async {
