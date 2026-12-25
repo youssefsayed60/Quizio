@@ -1,0 +1,86 @@
+
+name: Android CI/CD
+
+on:
+  push:
+    branches:
+      - develop
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Get project source code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Install Java
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 3. Install Flutter
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # 4. Install dependencies
+      - name: Install Dependencies
+        run: flutter pub get
+
+      # 5. Run tests
+      - name: Run Tests
+        run: flutter test
+
+      # 6. Build APK
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      # 7. Upload APK to GitHub Actions
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      # 8. Send APK via Gmail
+      - name: Send APK via Email
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+
+          subject: "New Android Build - ${{ github.repository }}"
+          to: ${{ secrets.MAIL_TO }}
+          from: "Flutter CI/CD <${{ secrets.MAIL_USERNAME }}>"
+
+          body: |
+            Hello,
+
+            A new Android APK has been successfully built.
+
+            Repository: ${{ github.repository }}
+            Branch: ${{ github.ref_name }}
+            Commit: ${{ github.sha }}
+
+            The APK is attached to this email.
+
+            Regards,
+            GitHub Actions CI/CD
+
+          attachments: build/app/outputs/flutter-apk/app-release.apk
