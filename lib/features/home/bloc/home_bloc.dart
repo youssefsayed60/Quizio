@@ -18,6 +18,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     HomeStarted event,
     Emitter<HomeState> emit,
   ) async {
+    if (state.status == HomeStatus.loaded || state.status == HomeStatus.loading) {
+      return;
+    }
     emit(state.copyWith(status: HomeStatus.loading));
     await _loadData(emit);
   }
