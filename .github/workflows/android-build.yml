@@ -61,6 +61,7 @@ jobs:
           retention-days: 14
 
       # 8. Send APK via Gmail
+
       - name: Send APK via Email
         uses: dawidd6/action-send-mail@v3
         with:
@@ -70,22 +71,25 @@ jobs:
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
 
-          subject: "New Android Build - ${{ github.repository }}"
+          subject: "New Android Build - Quizio"
           to: ${{ secrets.MAIL_TO }}
-          from: "Flutter CI/CD <${{ secrets.MAIL_USERNAME }}>"
+          from: "Quizio CI/CD <${{ secrets.MAIL_USERNAME }}>"
 
           body: |
             Hello,
 
-            A new Android APK has been successfully built.
+            A new Android APK has been successfully built!
 
             Repository: ${{ github.repository }}
             Branch: ${{ github.ref_name }}
             Commit: ${{ github.sha }}
 
-            The APK is attached to this email.
+            Download your APK from the GitHub Actions Artifacts:
+
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
             Regards,
-            GitHub Actions CI/CD
+            Quizio CI/CD
+      
 
-          attachments: build/app/outputs/flutter-apk/app-release.apk
+         
