@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import 'app_top_bar.dart';
 
@@ -307,6 +308,168 @@ class QuizPhaseShimmerView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shimmer skeleton loading screen for Home screen layout.
+class HomeShimmerSkeleton extends StatelessWidget {
+  const HomeShimmerSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const AppTopBar(),
+        Expanded(
+          child: AppShimmer(
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                AppConstants.horizontalPadding.w,
+                8.h,
+                AppConstants.horizontalPadding.w,
+                24.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Greeting Card Skeleton
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCard,
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: AppColors.border.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ShimmerBox(
+                                width: 140.w,
+                                height: 14.h,
+                                borderRadius: 6,
+                              ),
+                              SizedBox(height: 8.h),
+                              ShimmerBox(
+                                width: 200.w,
+                                height: 20.h,
+                                borderRadius: 6,
+                              ),
+                            ],
+                          ),
+                        ),
+                        ShimmerBox(
+                          width: 48.w,
+                          height: 48.w,
+                          borderRadius: 999,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  // Streak & XP Card Skeleton
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCard,
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: AppColors.border.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ShimmerBox(height: 50.h, borderRadius: 12),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: ShimmerBox(height: 50.h, borderRadius: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  // Quick Actions Skeleton
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ShimmerBox(height: 72.h, borderRadius: 16),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: ShimmerBox(height: 72.h, borderRadius: 16),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: ShimmerBox(height: 72.h, borderRadius: 16),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  // Daily Missions Skeleton
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCard,
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: AppColors.border.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerBox(
+                          width: 160.w,
+                          height: 18.h,
+                          borderRadius: 6,
+                        ),
+                        SizedBox(height: 14.h),
+                        ShimmerBox(
+                          width: double.infinity,
+                          height: 44.h,
+                          borderRadius: 12,
+                        ),
+                        SizedBox(height: 8.h),
+                        ShimmerBox(
+                          width: double.infinity,
+                          height: 44.h,
+                          borderRadius: 12,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+                  // Quizzes / Activity Section Skeleton
+                  ShimmerBox(width: 150.w, height: 18.h, borderRadius: 6),
+                  SizedBox(height: 12.h),
+                  ShimmerBox(
+                    width: double.infinity,
+                    height: 80.h,
+                    borderRadius: 16,
+                  ),
+                  SizedBox(height: 10.h),
+                  ShimmerBox(
+                    width: double.infinity,
+                    height: 80.h,
+                    borderRadius: 16,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
