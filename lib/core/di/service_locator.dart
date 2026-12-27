@@ -216,7 +216,7 @@ Future<void> setupServiceLocator() async {
     );
   }
   if (!getIt.isRegistered<HomeBloc>()) {
-    getIt.registerFactory<HomeBloc>(
+    getIt.registerLazySingleton<HomeBloc>(
       () => HomeBloc(repository: getIt<HomeRepository>()),
     );
   }

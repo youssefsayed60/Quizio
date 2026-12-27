@@ -2,14 +2,16 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:quizio/core/widgets/app_top_bar.dart';
-import 'package:quizio/core/widgets/bottom_navigation_bar.dart';
-import 'package:quizio/features/library/presentation/ui/library_presenter.dart';
+import '../../../core/widgets/app_shimmer.dart';
+import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/bottom_navigation_bar.dart';
+import '../../../features/library/presentation/ui/library_presenter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../arena/screens/arena_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
@@ -38,14 +40,12 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<HomeBloc>(
-      create: (_) {
-        final created = (bloc ?? getIt<HomeBloc>())..add(const HomeStarted());
-        if (initialTabIndex != 0) {
-          created.add(HomeTabChanged(initialTabIndex));
-        }
-        return created;
-      },
+    final homeBloc = (bloc ?? getIt<HomeBloc>())..add(const HomeStarted());
+    if (initialTabIndex != 0) {
+      homeBloc.add(HomeTabChanged(initialTabIndex));
+    }
+    return BlocProvider<HomeBloc>.value(
+      value: homeBloc,
       child: const _HomeView(),
     );
   }
@@ -77,9 +77,7 @@ class _HomeView extends StatelessWidget {
     switch (state.status) {
       case HomeStatus.initial:
       case HomeStatus.loading:
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryLight),
-        );
+        return const HomeShimmerSkeleton();
       case HomeStatus.error:
         return Center(
           child: Padding(
@@ -120,10 +118,7 @@ class _HomeView extends StatelessWidget {
               onToggleLanguage: () => _toggleLocale(context),
             ),
             const LibraryPresenter(),
-            _PlaceholderTabView(
-              tabIndex: 2,
-              onToggleLanguage: () => _toggleLocale(context),
-            ),
+            const ArenaScreen(),
             _PlaceholderTabView(
               tabIndex: 3,
               onToggleLanguage: () => _toggleLocale(context),
@@ -201,7 +196,6 @@ class _HomeDashboardContent extends StatelessWidget {
                     reviews: data.upcomingReviews,
                     onPracticeTap: () async {
                       await AppRouter.goToRevisionList(context);
-                      bloc.add(const HomeRefreshed());
                     },
                   ),
                   SizedBox(height: AppConstants.sectionSpacing.h),
@@ -209,7 +203,6 @@ class _HomeDashboardContent extends StatelessWidget {
                     activities: data.recentActivities,
                     onViewAllTap: () async {
                       await AppRouter.goToQuizHistory(context);
-                      bloc.add(const HomeRefreshed());
                     },
                     onActivityTap: (attempt) async {
                       if (attempt.answers.isNotEmpty) {
@@ -220,7 +213,6 @@ class _HomeDashboardContent extends StatelessWidget {
                       } else {
                         await AppRouter.goToQuizHistory(context);
                       }
-                      bloc.add(const HomeRefreshed());
                     },
                   ),
                   SizedBox(height: AppConstants.sectionSpacing.h),
@@ -262,7 +254,6 @@ class _HomeDashboardContent extends StatelessWidget {
   ) async {
     if (missionId == 'goal_revision_today') {
       await AppRouter.goToRevisionList(context);
-      bloc.add(const HomeRefreshed());
       return;
     }
     await _openQuizScreen(context, bloc);
@@ -276,7 +267,6 @@ class _HomeDashboardContent extends StatelessWidget {
     switch (action) {
       case QuickActionType.upload:
         await AppRouter.goToUpload(context, showBackButton: true);
-        bloc.add(const HomeRefreshed());
       case QuickActionType.generateQuiz:
         await _openQuizScreen(context, bloc);
       case QuickActionType.arena:
@@ -290,12 +280,10 @@ class _HomeDashboardContent extends StatelessWidget {
     RecommendedQuizModel recommended,
   ) async {
     await AppRouter.goToQuiz(context, quiz: recommended.quiz);
-    bloc.add(const HomeRefreshed());
   }
 
   Future<void> _openQuizScreen(BuildContext context, HomeBloc bloc) async {
     await AppRouter.goToQuiz(context);
-    bloc.add(const HomeRefreshed());
   }
 
   void _showSnackBar(BuildContext context, String message) {

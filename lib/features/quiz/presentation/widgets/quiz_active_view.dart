@@ -4,6 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_dialogs.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/gradient_progress_bar.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
@@ -58,9 +60,10 @@ class _QuizActiveViewState extends State<QuizActiveView> {
     _syncFillBlankText(question, draft);
 
     if (question == null) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator()),
+      return const QuizPhaseShimmerView(
+        title: 'Loading Question',
+        subtitle: 'Preparing your quiz session...',
+        icon: Icons.quiz_outlined,
       );
     }
 
@@ -424,43 +427,18 @@ class _QuizActiveViewState extends State<QuizActiveView> {
   }
 
   Future<void> _confirmExit(BuildContext context) async {
-    final shouldLeave = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18.r),
-        ),
-        title: Text(
-          'Exit Quiz Session?',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Text(
-          'Your current quiz progress will be lost if you exit before completing.',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13.sp,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Stay'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Exit', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+    final shouldLeave = await AppDialogs.showConfirm(
+      context,
+      title: 'Exit Quiz Session?',
+      message:
+          'Your current quiz progress and timer will be lost if you exit before finishing.',
+      confirmLabel: 'Exit Quiz',
+      cancelLabel: 'Stay',
+      icon: Icons.exit_to_app_rounded,
+      isDestructive: true,
     );
 
-    if (shouldLeave == true && context.mounted) {
+    if (shouldLeave && context.mounted) {
       Navigator.of(context).pop();
     }
   }
