@@ -27,7 +27,8 @@ class GenerateFlashcardsScreen extends StatefulWidget {
       _GenerateFlashcardsScreenState();
 }
 
-class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
+class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
+    with SingleTickerProviderStateMixin {
   final FlashcardRepository _repo = getIt<FlashcardRepository>();
   final FlashcardAiService _ai = getIt<FlashcardAiService>();
 
@@ -43,21 +44,32 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
   bool _generating = false;
   bool _saving = false;
   bool _sourceExpanded = false;
+  late AnimationController _shimmerController;
+  late Animation<double> _shimmerAnimation;
 
   @override
   void initState() {
     super.initState();
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+    _shimmerAnimation = Tween<double>(begin: -1.0, end: 1.0).animate(_shimmerController);
+    _shimmerController.repeat();
     _targetDeckId = widget.initialDeckId;
     _loadDecks();
   }
 
   @override
   void dispose() {
+    _shimmerController.dispose();
     _titleController.dispose();
     _subjectController.dispose();
     _contentController.dispose();
     super.dispose();
   }
+
+
 
   Future<void> _loadDecks() async {
     final decks = await _repo.getDecks();
@@ -214,31 +226,35 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
             _StepLabel(step: 3, label: 'flashcards.step_generate'.tr()),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _canGenerate ? _generate : null,
-                icon: _generating
-                    ? SizedBox(
-                        width: 18.sp,
-                        height: 18.sp,
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.auto_awesome_rounded),
-                label: Text(
-                  _generating
-                      ? 'flashcards.generating'.tr()
-                      : 'flashcards.generate_cards'
-                          .tr(namedArgs: {'count': '$_count'}),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.secondary,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.surfaceCard,
-                  padding: EdgeInsets.symmetric(vertical: 14.h),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14.r),
+              child: _ShimmerButton(
+                shimmerAnimation: _shimmerAnimation,
+                isShimmering: _generating,
+                child: ElevatedButton.icon(
+                  onPressed: _canGenerate ? _generate : null,
+                  icon: _generating
+                      ? SizedBox(
+                          width: 18.sp,
+                          height: 18.sp,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.auto_awesome_rounded),
+                  label: Text(
+                    _generating
+                        ? 'flashcards.generating'.tr()
+                        : 'flashcards.generate_cards'
+                            .tr(namedArgs: {'count': '$_count'}),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.secondary,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: AppColors.surfaceCard,
+                    padding: EdgeInsets.symmetric(vertical: 14.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
                   ),
                 ),
               ),
@@ -258,14 +274,16 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
                     setState(() => _targetDeckId = 'new'),
               ),
               SizedBox(height: 12.h),
-              _DraftsReviewList(
-                drafts: _drafts,
-                onChanged: (d) => setState(() {
-                  final i = _drafts.indexWhere((x) => x.id == d.id);
-                  if (i >= 0) _drafts[i] = d;
-                }),
-                onDeleted: (id) => setState(
-                  () => _drafts.removeWhere((d) => d.id == id),
+              _AnimatedDraftsList(
+                child: _DraftsReviewList(
+                  drafts: _drafts,
+                  onChanged: (d) => setState(() {
+                    final i = _drafts.indexWhere((x) => x.id == d.id);
+                    if (i >= 0) _drafts[i] = d;
+                  }),
+                  onDeleted: (id) => setState(
+                    () => _drafts.removeWhere((d) => d.id == id),
+                  ),
                 ),
               ),
               SizedBox(height: 16.h),
@@ -887,6 +905,96 @@ class _DraftTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ShimmerButton extends StatelessWidget {
+  final Animation<double> shimmerAnimation;
+  final bool isShimmering;
+  final Widget child;
+
+  const _ShimmerButton({
+    required this.shimmerAnimation,
+    required this.isShimmering,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: shimmerAnimation,
+      builder: (context, child) {
+        if (!isShimmering) return child!;
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) {
+            final dx = bounds.width * (shimmerAnimation.value - 0.5) * 2;
+            return LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.0),
+                Colors.white.withValues(alpha: 0.4),
+                Colors.white.withValues(alpha: 0.0),
+              ],
+              stops: [
+                0.0,
+                0.5 - (dx / bounds.width).clamp(-0.5, 0.5),
+                1.0,
+              ],
+            ).createShader(bounds);
+          },
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _AnimatedDraftsList extends StatefulWidget {
+  final Widget child;
+
+  const _AnimatedDraftsList({required this.child});
+
+  @override
+  State<_AnimatedDraftsList> createState() => _AnimatedDraftsListState();
+}
+
+class _AnimatedDraftsListState extends State<_AnimatedDraftsList>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _scaleAnimation = Tween<double>(
+      begin: 0.9,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.elasticOut,
+    ));
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scaleAnimation,
+      child: widget.child,
     );
   }
 }

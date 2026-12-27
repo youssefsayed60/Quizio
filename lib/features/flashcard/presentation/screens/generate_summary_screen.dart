@@ -20,7 +20,8 @@ class GenerateSummaryScreen extends StatefulWidget {
       _GenerateSummaryScreenState();
 }
 
-class _GenerateSummaryScreenState extends State<GenerateSummaryScreen> {
+class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
+    with SingleTickerProviderStateMixin {
   final FlashcardRepository _repo = getIt<FlashcardRepository>();
   final FlashcardAiService _ai = getIt<FlashcardAiService>();
 
@@ -32,9 +33,22 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen> {
   bool _loading = false;
   bool _saving = false;
   bool _sourceExpanded = false;
+  late AnimationController _fadeController;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(_fadeController);
+  }
 
   @override
   void dispose() {
+    _fadeController.dispose();
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
@@ -81,6 +95,7 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen> {
         _summary = summary;
         _loading = false;
       });
+      _fadeController.forward();
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -289,7 +304,10 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen> {
             SizedBox(height: 24.h),
 
             if (_summary != null) ...[
-              _SummaryPreview(summary: _summary!),
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: _SummaryPreview(summary: _summary!),
+              ),
               SizedBox(height: 16.h),
               SizedBox(
                 width: double.infinity,

@@ -266,6 +266,8 @@
     "session_done_title": "Session complete!",
     "session_done_subtitle": "Your progress has been saved.",
     "card_counter": "Card {current} of {total}",
+    "loading_session": "Loading session...",
+    "session_error_title": "Session error",
     "known": "Known",
     "unknown": "Unknown",
     "accuracy": "Accuracy",

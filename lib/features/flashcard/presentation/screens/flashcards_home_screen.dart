@@ -18,7 +18,8 @@ class FlashcardsHomeScreen extends StatefulWidget {
   State<FlashcardsHomeScreen> createState() => _FlashcardsHomeScreenState();
 }
 
-class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen> {
+class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
+    with SingleTickerProviderStateMixin {
   final FlashcardRepository _repo = getIt<FlashcardRepository>();
 
   List<FlashcardDeckModel> _decks = const [];
@@ -27,11 +28,31 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen> {
   bool _hasDailySession = false;
   String? _selectedSubject;
   bool _loading = true;
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+    _pulseAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.08,
+    ).animate(CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    ));
+    _pulseController.repeat(reverse: true);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
   }
 
   @override
@@ -98,8 +119,10 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen> {
                             childAspectRatio: 1.05,
                           ),
                           delegate: SliverChildBuilderDelegate(
-                            (context, i) =>
-                                _DeckCard(deck: _decks[i], onTap: () => _openDeck(_decks[i])),
+                            (context, i) => _AnimatedDeckCard(
+                              index: i,
+                              child: _DeckCard(deck: _decks[i], onTap: () => _openDeck(_decks[i])),
+                            ),
                             childCount: _decks.length,
                           ),
                         ),
@@ -210,92 +233,99 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen> {
 
   Widget _buildDailyCard(BuildContext context) {
     final due = _stats.dueToday;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
-      child: Material(
+    final cardContent = Material(
+      borderRadius: BorderRadius.circular(20.r),
+      child: InkWell(
         borderRadius: BorderRadius.circular(20.r),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20.r),
-          onTap: due == 0 ? null : _startDaily,
-          child: Container(
-            padding: EdgeInsets.all(18.w),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: due > 0
-                    ? [
-                        AppColors.secondary.withValues(alpha: 0.5),
-                        AppColors.primary.withValues(alpha: 0.35),
-                      ]
-                    : [AppColors.surfaceCard, AppColors.surfaceCard],
-              ),
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(
-                color: due > 0
-                    ? AppColors.secondaryLight.withValues(alpha: 0.5)
-                    : AppColors.border.withValues(alpha: 0.5),
-              ),
+        onTap: due == 0 ? null : _startDaily,
+        child: Container(
+          padding: EdgeInsets.all(18.w),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: due > 0
+                  ? [
+                      AppColors.secondary.withValues(alpha: 0.5),
+                      AppColors.primary.withValues(alpha: 0.35),
+                    ]
+                  : [AppColors.surfaceCard, AppColors.surfaceCard],
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52.w,
-                  height: 52.w,
-                  decoration: BoxDecoration(
-                    color: due > 0
-                        ? AppColors.tertiary.withValues(alpha: 0.25)
-                        : AppColors.success.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    due > 0
-                        ? Icons.bolt_rounded
-                        : Icons.check_circle_rounded,
-                    color: due > 0
-                        ? AppColors.tertiaryLight
-                        : AppColors.success,
-                    size: 26.sp,
-                  ),
-                ),
-                SizedBox(width: 14.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        due > 0
-                            ? 'flashcards.daily_due_title'
-                                .tr(namedArgs: {'count': '$due'})
-                            : 'flashcards.daily_caught_up'.tr(),
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                      ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        _hasDailySession
-                            ? 'flashcards.resume_session'.tr()
-                            : (due > 0
-                                ? 'flashcards.daily_due_subtitle'.tr()
-                                : 'flashcards.daily_caught_up_subtitle'.tr()),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 11.5.sp,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.play_circle_fill_rounded,
-                  color: due > 0 ? AppColors.tertiaryLight : AppColors.textMuted,
-                  size: 34.sp,
-                ),
-              ],
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(
+              color: due > 0
+                  ? AppColors.secondaryLight.withValues(alpha: 0.5)
+                  : AppColors.border.withValues(alpha: 0.5),
             ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52.w,
+                height: 52.w,
+                decoration: BoxDecoration(
+                  color: due > 0
+                      ? AppColors.tertiary.withValues(alpha: 0.25)
+                      : AppColors.success.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  due > 0
+                      ? Icons.bolt_rounded
+                      : Icons.check_circle_rounded,
+                  color: due > 0
+                      ? AppColors.tertiaryLight
+                      : AppColors.success,
+                  size: 26.sp,
+                ),
+              ),
+              SizedBox(width: 14.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      due > 0
+                          ? 'flashcards.daily_due_title'
+                              .tr(namedArgs: {'count': '$due'})
+                          : 'flashcards.daily_caught_up'.tr(),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      _hasDailySession
+                          ? 'flashcards.resume_session'.tr()
+                          : (due > 0
+                              ? 'flashcards.daily_due_subtitle'.tr()
+                              : 'flashcards.daily_caught_up_subtitle'.tr()),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.5.sp,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.play_circle_fill_rounded,
+                color: due > 0 ? AppColors.tertiaryLight : AppColors.textMuted,
+                size: 34.sp,
+              ),
+            ],
           ),
         ),
       ),
+    );
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
+      child: due > 0
+          ? _AnimatedDailyCard(
+              animation: _pulseAnimation,
+              child: cardContent,
+            )
+          : cardContent,
     );
   }
 
@@ -702,6 +732,88 @@ class _DeckCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AnimatedDeckCard extends StatefulWidget {
+  final int index;
+  final Widget child;
+
+  const _AnimatedDeckCard({
+    required this.index,
+    required this.child,
+  });
+
+  @override
+  State<_AnimatedDeckCard> createState() => _AnimatedDeckCardState();
+}
+
+class _AnimatedDeckCardState extends State<_AnimatedDeckCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _scaleAnimation = Tween<double>(
+      begin: 0.8,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.elasticOut,
+    ));
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: Future.delayed(Duration(milliseconds: widget.index * 50)),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.done) {
+          return ScaleTransition(
+            scale: _scaleAnimation,
+            child: widget.child,
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    );
+  }
+}
+
+class _AnimatedDailyCard extends StatelessWidget {
+  final Animation<double> animation;
+  final Widget child;
+
+  const _AnimatedDailyCard({
+    required this.animation,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: animation.value,
+          child: child,
+        );
+      },
+      child: child,
     );
   }
 }

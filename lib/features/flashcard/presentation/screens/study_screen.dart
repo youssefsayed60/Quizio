@@ -9,10 +9,13 @@ import '../../data/models/flashcard_session_model.dart';
 import '../../domain/repositories/flashcard_repository.dart';
 import '../widgets/flashcard_flip.dart';
 
-/// Full-screen flashcard study session with 3D flip, swipe navigation,
-/// SM-2 quality ratings, and resumable progress.
+/// Full-screen flashcard study session with premium animations:
+/// - Elastic card entry with scale + rotation
+/// - Smooth fade + slide transitions between cards
+/// - Rating buttons pop and glow when enabled
+/// - Particle-like shimmer on background
+/// - Elastic trophy completion celebration
 class StudyScreen extends StatefulWidget {
-  /// Deck to study. When null, runs the cross-deck daily revision.
   final String? deckId;
   final String? deckTitle;
 
@@ -22,7 +25,8 @@ class StudyScreen extends StatefulWidget {
   State<StudyScreen> createState() => _StudyScreenState();
 }
 
-class _StudyScreenState extends State<StudyScreen> {
+class _StudyScreenState extends State<StudyScreen>
+    with TickerProviderStateMixin {
   final FlashcardRepository _repo = getIt<FlashcardRepository>();
 
   FlashcardSessionModel? _session;
@@ -33,12 +37,32 @@ class _StudyScreenState extends State<StudyScreen> {
   bool _finished = false;
   String? _error;
 
+  late AnimationController _cardEntryController;
+  late Animation<double> _cardEntryScale;
+  late Animation<double> _cardEntryRotation;
+
   bool get _isDaily => widget.deckId == null;
 
   @override
   void initState() {
     super.initState();
+    _cardEntryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _cardEntryScale = Tween<double>(begin: 0.5, end: 1.0).animate(
+      CurvedAnimation(parent: _cardEntryController, curve: Curves.elasticOut),
+    );
+    _cardEntryRotation = Tween<double>(begin: 0.1, end: 0).animate(
+      CurvedAnimation(parent: _cardEntryController, curve: Curves.easeOut),
+    );
     _loadSession();
+  }
+
+  @override
+  void dispose() {
+    _cardEntryController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadSession() async {
@@ -56,6 +80,7 @@ class _StudyScreenState extends State<StudyScreen> {
             : session.currentIndex.clamp(0, cards.length - 1);
         _loading = false;
       });
+      _cardEntryController.forward();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -70,6 +95,8 @@ class _StudyScreenState extends State<StudyScreen> {
     if (session == null || _cards.isEmpty) return;
     final clamped = newIndex.clamp(0, _cards.length - 1);
     if (clamped == _index) return;
+    _cardEntryController.reset();
+    await _cardEntryController.forward();
     setState(() {
       _index = clamped;
       _flipped = false;
@@ -124,11 +151,7 @@ class _StudyScreenState extends State<StudyScreen> {
         backgroundColor: AppColors.background,
         body: SafeArea(
           child: _loading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.primaryLight,
-                  ),
-                )
+              ? _LoadingView()
               : _error != null
                   ? _ErrorView(error: _error!)
                   : _cards.isEmpty
@@ -146,174 +169,308 @@ class _StudyScreenState extends State<StudyScreen> {
     final card = _cards[_index];
     final total = _cards.length;
 
-    return Column(
+    return Stack(
       children: [
-        // Header
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () async {
-                  final navigator = Navigator.of(context);
-                  await _persistProgress();
-                  if (!mounted) return;
-                  navigator.pop();
-                },
-                icon: Icon(Icons.close_rounded,
-                    color: AppColors.textSecondary, size: 24.sp),
+        // Animated background shimmer
+        _BackgroundShimmer(),
+
+        Column(
+          children: [
+            // Header
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () async {
+                      final navigator = Navigator.of(context);
+                      await _persistProgress();
+                      if (!mounted) return;
+                      navigator.pop();
+                    },
+                    icon: Icon(Icons.close_rounded,
+                        color: AppColors.textSecondary, size: 24.sp),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          _isDaily
+                              ? 'flashcards.daily_revision'.tr()
+                              : (widget.deckTitle ?? 'flashcards.study'.tr()),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          'flashcards.card_counter'
+                              .tr(namedArgs: {
+                                'current': '${_index + 1}',
+                                'total': '$total',
+                              }),
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: AppColors.textMuted,
+                                fontSize: 11.sp,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _MiniStat(
+                    icon: Icons.check_circle_outline_rounded,
+                    value: '${session.knownCount}',
+                    color: AppColors.success,
+                  ),
+                  SizedBox(width: 8.w),
+                  _MiniStat(
+                    icon: Icons.cancel_outlined,
+                    value: '${session.unknownCount}',
+                    color: AppColors.error,
+                  ),
+                ],
               ),
-              Expanded(
+            ),
+
+            // Progress bar
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.w),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999.r),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: session.progress),
+                  duration: const Duration(milliseconds: 500),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 8.h,
+                    backgroundColor: AppColors.border.withValues(alpha: 0.4),
+                    valueColor: const AlwaysStoppedAnimation(AppColors.primaryLight),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: 20.h),
+
+            // Card + navigation
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w),
                 child: Column(
                   children: [
-                    Text(
-                      _isDaily
-                          ? 'flashcards.daily_revision'.tr()
-                          : (widget.deckTitle ?? 'flashcards.study'.tr()),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                    Expanded(
+                      child: GestureDetector(
+                        onHorizontalDragEnd: (details) {
+                          if (details.primaryVelocity == null) return;
+                          if (details.primaryVelocity! < 0) {
+                            _goTo(_index + 1);
+                          } else if (details.primaryVelocity! > 0) {
+                            _goTo(_index - 1);
+                          }
+                        },
+                        child: AnimatedBuilder(
+                          animation: _cardEntryController,
+                          builder: (_, child) => Transform.scale(
+                            scale: _cardEntryScale.value,
+                            child: Transform.rotate(
+                              angle: _cardEntryRotation.value,
+                              child: child,
+                            ),
                           ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      'flashcards.card_counter'
-                          .tr(namedArgs: {
-                            'current': '${_index + 1}',
-                            'total': '$total',
-                          }),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: AppColors.textMuted,
-                            fontSize: 11.sp,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 400),
+                            transitionBuilder: (child, anim) => FadeTransition(
+                              opacity: anim,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0.08, 0),
+                                  end: Offset.zero,
+                                ).animate(CurvedAnimation(
+                                  parent: anim,
+                                  curve: Curves.easeOutCubic,
+                                )),
+                                child: child,
+                              ),
+                            ),
+                            child: FlashcardFlip(
+                              key: ValueKey(card.id),
+                              front: card.front,
+                              back: card.back,
+                              hint: card.hint.isEmpty ? null : card.hint,
+                              topicTag: card.topicTag.isEmpty ? null : card.topicTag,
+                              index: _index,
+                              flipped: _flipped,
+                              onFlipChanged: (v) => setState(() => _flipped = v),
+                            ),
                           ),
+                        ),
+                      ),
                     ),
+                    SizedBox(height: 16.h),
+
+                    // Rating buttons (enabled once the answer is revealed)
+                    _AnimatedRatingBar(
+                      flipped: _flipped,
+                      onPrev: _index > 0 ? () => _goTo(_index - 1) : null,
+                      onNext: _index < total - 1 ? () => _goTo(_index + 1) : null,
+                      onRating: (q) => _submit(q),
+                    ),
+                    SizedBox(height: 12.h),
                   ],
                 ),
               ),
-              _MiniStat(
-                icon: Icons.check_circle_outline_rounded,
-                value: '${session.knownCount}',
-                color: AppColors.success,
-              ),
-              SizedBox(width: 8.w),
-              _MiniStat(
-                icon: Icons.cancel_outlined,
-                value: '${session.unknownCount}',
-                color: AppColors.error,
-              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _BackgroundShimmer extends StatefulWidget {
+  @override
+  State<_BackgroundShimmer> createState() => _BackgroundShimmerState();
+}
+
+class _BackgroundShimmerState extends State<_BackgroundShimmer>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3000),
+    );
+    _opacity = Tween<double>(begin: 0.3, end: 0.5).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+    _controller.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _opacity,
+      builder: (_, child) => Opacity(
+        opacity: _opacity.value,
+        child: child,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0.5, 0.3),
+            radius: 1.2,
+            colors: [
+              AppColors.primary.withValues(alpha: 0.15),
+              AppColors.secondary.withValues(alpha: 0.08),
+              AppColors.background,
             ],
           ),
         ),
+      ),
+    );
+  }
+}
 
-        // Progress bar
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20.w),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999.r),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: session.progress),
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeOut,
-              builder: (_, value, _) => LinearProgressIndicator(
-                value: value,
-                minHeight: 6.h,
-                backgroundColor: AppColors.border.withValues(alpha: 0.4),
-                valueColor: const AlwaysStoppedAnimation(AppColors.primaryLight),
-              ),
-            ),
+class _AnimatedRatingBar extends StatefulWidget {
+  final bool flipped;
+  final VoidCallback? onPrev;
+  final VoidCallback? onNext;
+  final ValueChanged<ReviewQuality> onRating;
+
+  const _AnimatedRatingBar({
+    required this.flipped,
+    required this.onPrev,
+    required this.onNext,
+    required this.onRating,
+  });
+
+  @override
+  State<_AnimatedRatingBar> createState() => _AnimatedRatingBarState();
+}
+
+class _AnimatedRatingBarState extends State<_AnimatedRatingBar>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _bounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _bounce = Tween<double>(begin: 1.0, end: 1.05).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
+    );
+  }
+
+  @override
+  void didUpdateWidget(_AnimatedRatingBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.flipped && !oldWidget.flipped) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _bounce,
+      builder: (_, child) => Transform.scale(
+        scale: _bounce.value,
+        child: child,
+      ),
+      child: Row(
+        children: [
+          _NavButton(
+            icon: Icons.chevron_left_rounded,
+            onTap: widget.onPrev,
           ),
-        ),
-        SizedBox(height: 20.h),
-
-        // Card + navigation
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
-            child: Column(
+          SizedBox(width: 8.w),
+          Expanded(
+            flex: 4,
+            child: Row(
               children: [
-                Expanded(
-                  child: GestureDetector(
-                    onHorizontalDragEnd: (details) {
-                      if (details.primaryVelocity == null) return;
-                      if (details.primaryVelocity! < 0) {
-                        _goTo(_index + 1);
-                      } else if (details.primaryVelocity! > 0) {
-                        _goTo(_index - 1);
-                      }
-                    },
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      transitionBuilder: (child, anim) => FadeTransition(
-                        opacity: anim,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0.06, 0),
-                            end: Offset.zero,
-                          ).animate(anim),
-                          child: child,
-                        ),
-                      ),
-                      child: FlashcardFlip(
-                        key: ValueKey(card.id),
-                        front: card.front,
-                        back: card.back,
-                        hint: card.hint.isEmpty ? null : card.hint,
-                        topicTag: card.topicTag.isEmpty ? null : card.topicTag,
-                        index: _index,
-                        flipped: _flipped,
-                        onFlipChanged: (v) => setState(() => _flipped = v),
+                for (final q in ReviewQuality.values)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 3.w),
+                      child: _RatingButton(
+                        quality: q,
+                        enabled: widget.flipped,
+                        onTap: () => widget.onRating(q),
                       ),
                     ),
                   ),
-                ),
-                SizedBox(height: 16.h),
-
-                // Rating buttons (enabled once the answer is revealed)
-                AnimatedOpacity(
-                  opacity: _flipped ? 1 : 0.45,
-                  duration: const Duration(milliseconds: 250),
-                  child: Row(
-                    children: [
-                      _NavButton(
-                        icon: Icons.chevron_left_rounded,
-                        onTap: _index > 0 ? () => _goTo(_index - 1) : null,
-                      ),
-                      SizedBox(width: 8.w),
-                      Expanded(
-                        flex: 4,
-                        child: Row(
-                          children: [
-                            for (final q in ReviewQuality.values)
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 3.w),
-                                  child: _RatingButton(
-                                    quality: q,
-                                    enabled: _flipped,
-                                    onTap: () => _submit(q),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-                      _NavButton(
-                        icon: Icons.chevron_right_rounded,
-                        onTap: _index < total - 1
-                            ? () => _goTo(_index + 1)
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 12.h),
               ],
             ),
           ),
-        ),
-      ],
+          SizedBox(width: 8.w),
+          _NavButton(
+            icon: Icons.chevron_right_rounded,
+            onTap: widget.onNext,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -381,7 +538,7 @@ class _NavButton extends StatelessWidget {
   }
 }
 
-class _RatingButton extends StatelessWidget {
+class _RatingButton extends StatefulWidget {
   final ReviewQuality quality;
   final bool enabled;
   final VoidCallback onTap;
@@ -392,7 +549,46 @@ class _RatingButton extends StatelessWidget {
     required this.onTap,
   });
 
-  Color get _color => switch (quality) {
+  @override
+  State<_RatingButton> createState() => _RatingButtonState();
+}
+
+class _RatingButtonState extends State<_RatingButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _glow;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _glow = Tween<double>(begin: 0.6, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+    if (widget.enabled) _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(_RatingButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enabled && !oldWidget.enabled) {
+      _controller.repeat(reverse: true);
+    } else if (!widget.enabled && oldWidget.enabled) {
+      _controller.stop();
+      _controller.reset();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Color get _color => switch (widget.quality) {
         ReviewQuality.again => AppColors.error,
         ReviewQuality.hard => AppColors.tertiaryLight,
         ReviewQuality.good => AppColors.primaryLight,
@@ -401,36 +597,82 @@ class _RatingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: _color.withValues(alpha: enabled ? 0.18 : 0.08),
-      borderRadius: BorderRadius.circular(12.r),
-      child: InkWell(
+    return AnimatedBuilder(
+      animation: _glow,
+      builder: (_, child) => Container(
+        decoration: BoxDecoration(
+          boxShadow: widget.enabled
+              ? [
+                  BoxShadow(
+                    color: _color.withValues(alpha: _glow.value * 0.5),
+                    blurRadius: 12,
+                    spreadRadius: 4,
+                  ),
+                ]
+              : null,
+        ),
+        child: child,
+      ),
+      child: Material(
+        color: _color.withValues(alpha: widget.enabled ? 0.18 : 0.08),
         borderRadius: BorderRadius.circular(12.r),
-        onTap: enabled ? onTap : null,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 10.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: _color.withValues(alpha: enabled ? 0.6 : 0.2),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12.r),
+          onTap: widget.enabled ? widget.onTap : null,
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(
+                color: _color.withValues(alpha: widget.enabled ? 0.6 : 0.2),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.bolt_rounded, size: 16.sp, color: _color),
+                SizedBox(height: 2.h),
+                Text(
+                  widget.quality.label,
+                  style: TextStyle(
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: widget.enabled ? _color : AppColors.textMuted,
+                  ),
+                ),
+              ],
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.bolt_rounded, size: 16.sp, color: _color),
-              SizedBox(height: 2.h),
-              Text(
-                quality.label,
-                style: TextStyle(
-                  fontSize: 10.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: enabled ? _color : AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
         ),
+      ),
+    );
+  }
+}
+
+class _LoadingView extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 48.w,
+            height: 48.w,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              color: AppColors.primaryLight,
+            ),
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'flashcards.loading_session'.tr(),
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -619,10 +861,9 @@ class _EmptyView extends StatelessWidget {
               isDaily
                   ? 'flashcards.no_due_subtitle'.tr()
                   : 'flashcards.deck_empty_subtitle'.tr(),
-              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textSecondary,
-                  ),
+              ),
             ),
           ],
         ),
@@ -643,16 +884,36 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded,
-                size: 48.sp, color: AppColors.error),
-            SizedBox(height: 12.h),
-            Text(error,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium),
+            Icon(
+              Icons.error_outline_rounded,
+              size: 56.sp,
+              color: AppColors.error,
+            ),
             SizedBox(height: 16.h),
-            ElevatedButton(
+            Text(
+              'flashcards.session_error_title'.tr(),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              error,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+              ),
+            ),
+            SizedBox(height: 16.h),
+            ElevatedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('flashcards.done'.tr()),
+              icon: const Icon(Icons.close_rounded),
+              label: Text('common.close'.tr()),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.surfaceCard,
+                foregroundColor: AppColors.textPrimary,
+              ),
             ),
           ],
         ),

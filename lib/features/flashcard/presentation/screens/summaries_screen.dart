@@ -16,15 +16,29 @@ class SummariesScreen extends StatefulWidget {
   State<SummariesScreen> createState() => _SummariesScreenState();
 }
 
-class _SummariesScreenState extends State<SummariesScreen> {
+class _SummariesScreenState extends State<SummariesScreen>
+    with SingleTickerProviderStateMixin {
   final FlashcardRepository _repo = getIt<FlashcardRepository>();
   List<DocumentSummaryModel> _summaries = const [];
   bool _loading = true;
+  late AnimationController _fadeController;
+  late Animation<double> _fadeAnimation;
 
   @override
   void initState() {
     super.initState();
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(_fadeController);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _fadeController.dispose();
+    super.dispose();
   }
 
   @override
@@ -44,6 +58,7 @@ class _SummariesScreenState extends State<SummariesScreen> {
         _summaries = summaries;
         _loading = false;
       });
+      if (!silent) _fadeController.forward();
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -120,18 +135,21 @@ class _SummariesScreenState extends State<SummariesScreen> {
                 ? _EmptyState(onGenerate: () =>
                     AppRouter.goToGenerateSummary(context)
                         .then((_) => _load(silent: true)))
-                : RefreshIndicator(
-                    color: AppColors.primaryLight,
-                    backgroundColor: AppColors.surface,
-                    onRefresh: _load,
-                    child: ListView.separated(
-                      padding: EdgeInsets.all(20.w),
-                      itemCount: _summaries.length,
-                      separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                      itemBuilder: (context, i) => _SummaryTile(
-                        summary: _summaries[i],
-                        onTap: () => _open(_summaries[i]),
-                        onDelete: () => _delete(_summaries[i]),
+                : FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: RefreshIndicator(
+                      color: AppColors.primaryLight,
+                      backgroundColor: AppColors.surface,
+                      onRefresh: _load,
+                      child: ListView.separated(
+                        padding: EdgeInsets.all(20.w),
+                        itemCount: _summaries.length,
+                        separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                        itemBuilder: (context, i) => _SummaryTile(
+                          summary: _summaries[i],
+                          onTap: () => _open(_summaries[i]),
+                          onDelete: () => _delete(_summaries[i]),
+                        ),
                       ),
                     ),
                   ),
