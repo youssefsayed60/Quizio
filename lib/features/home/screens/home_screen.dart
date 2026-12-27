@@ -11,7 +11,6 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../arena/screens/arena_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
@@ -19,6 +18,7 @@ import '../bloc/home_state.dart';
 import '../models/home_data_model.dart';
 import '../models/recommended_quiz_model.dart';
 import '../widgets/daily_missions_card.dart';
+import '../widgets/flashcards_entry_card.dart';
 import '../widgets/greeting_card.dart';
 import '../widgets/quick_actions_section.dart';
 import '../widgets/recent_activities_section.dart';
@@ -117,7 +117,10 @@ class _HomeView extends StatelessWidget {
               onToggleLanguage: () => _toggleLocale(context),
             ),
             const LibraryPresenter(),
-            const ArenaScreen(),
+            _PlaceholderTabView(
+              tabIndex: 2,
+              onToggleLanguage: () => _toggleLocale(context),
+            ),
             _PlaceholderTabView(
               tabIndex: 3,
               onToggleLanguage: () => _toggleLocale(context),
@@ -182,6 +185,8 @@ class _HomeDashboardContent extends StatelessWidget {
                       action,
                     ),
                   ),
+                  SizedBox(height: 12.h),
+                  const FlashcardsEntryCard(),
                   SizedBox(height: AppConstants.sectionSpacing.h),
                   DailyMissionsCard(
                     data: data,

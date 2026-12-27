@@ -30,6 +30,10 @@ import '../../features/quiz/data/services/quiz_ai_service.dart';
 import '../../features/quiz/data/services/quiz_history_remote_service.dart';
 import '../../features/quiz/data/services/quiz_local_database.dart';
 import '../../features/quiz/domain/repositories/quiz_repository.dart';
+import '../../features/flashcard/data/repositories/flashcard_repository_impl.dart';
+import '../../features/flashcard/data/services/flashcard_ai_service.dart';
+import '../../features/flashcard/data/services/flashcard_remote_service.dart';
+import '../../features/flashcard/domain/repositories/flashcard_repository.dart';
 
 final getIt = GetIt.instance;
 
@@ -225,6 +229,27 @@ Future<void> setupServiceLocator() async {
   if (!getIt.isRegistered<ProfileBloc>()) {
     getIt.registerFactory<ProfileBloc>(
       () => ProfileBloc(repository: getIt<ProfileRepository>()),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Flashcard Feature - Services & Repository
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<FlashcardRemoteService>()) {
+    getIt.registerLazySingleton<FlashcardRemoteService>(
+      FlashcardRemoteService.new,
+    );
+  }
+  if (!getIt.isRegistered<FlashcardAiService>()) {
+    getIt.registerLazySingleton<FlashcardAiService>(FlashcardAiService.new);
+  }
+  if (!getIt.isRegistered<FlashcardRepository>()) {
+    getIt.registerLazySingleton<FlashcardRepository>(
+      () => FlashcardRepositoryImpl(
+        remote: getIt<FlashcardRemoteService>(),
+        materialPersistence: getIt<QuizMaterialPersistenceService>(),
+        documentParser: getIt<DocumentParserService>(),
+      ),
     );
   }
 }
