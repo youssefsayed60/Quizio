@@ -11,7 +11,6 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../arena/screens/arena_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
@@ -118,7 +117,10 @@ class _HomeView extends StatelessWidget {
               onToggleLanguage: () => _toggleLocale(context),
             ),
             const LibraryPresenter(),
-            const ArenaScreen(),
+            _PlaceholderTabView(
+              tabIndex: 2,
+              onToggleLanguage: () => _toggleLocale(context),
+            ),
             _PlaceholderTabView(
               tabIndex: 3,
               onToggleLanguage: () => _toggleLocale(context),
