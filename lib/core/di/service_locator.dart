@@ -35,6 +35,9 @@ import '../../features/quiz/data/services/quiz_ai_service.dart';
 import '../../features/quiz/data/services/quiz_history_remote_service.dart';
 import '../../features/quiz/data/services/quiz_local_database.dart';
 import '../../features/quiz/domain/repositories/quiz_repository.dart';
+import '../../features/education/data/repositories/education_repository.dart';
+import '../../features/education/data/services/education_local_database.dart';
+import '../../features/education/data/services/education_remote_service.dart';
 import '../../features/flashcard/data/repositories/flashcard_repository_impl.dart';
 import '../../features/flashcard/data/services/flashcard_ai_service.dart';
 import '../../features/flashcard/data/services/flashcard_remote_service.dart';
@@ -318,6 +321,28 @@ Future<void> setupServiceLocator() async {
         quizStorage: getIt<QuizStorageService>(),
         materialPersistence: getIt<QuizMaterialPersistenceService>(),
         flashcardRepo: getIt<FlashcardRepository>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Education Catalog - Services & Repository
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<EducationLocalDatabase>()) {
+    getIt.registerLazySingleton<EducationLocalDatabase>(
+      EducationLocalDatabase.new,
+    );
+  }
+  if (!getIt.isRegistered<EducationRemoteService>()) {
+    getIt.registerLazySingleton<EducationRemoteService>(
+      EducationRemoteService.new,
+    );
+  }
+  if (!getIt.isRegistered<EducationRepository>()) {
+    getIt.registerLazySingleton<EducationRepository>(
+      () => EducationRepository(
+        localDb: getIt<EducationLocalDatabase>(),
+        remoteService: getIt<EducationRemoteService>(),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../education/domain/models/education_models.dart';
 import '../../data/models/user_model.dart';
 
 class AuthService {
@@ -85,29 +86,66 @@ class AuthService {
     required String educationalLevel,
     String academicField = '',
     String academicYear = '',
+    EducationSelection? educationSelection,
+    bool isArabic = false,
   }) async {
     try {
       final trimmedEmail = email.trim().toLowerCase();
       final resolvedUsername = username.trim().toLowerCase();
-      final resolvedUniversity = universityName.trim();
-      final resolvedAcademicField = academicField.trim();
-      final resolvedAcademicYear = academicYear.trim();
+
+      String resolvedUniversity = universityName.trim();
+      String resolvedEducationalLevel = educationalLevel.trim();
+      String resolvedAcademicField = academicField.trim();
+      String resolvedAcademicYear = academicYear.trim();
+
+      if (educationSelection != null) {
+        resolvedEducationalLevel = educationSelection.educationalLevelLabel;
+        resolvedUniversity =
+            educationSelection.resolvedUniversityOrSchoolName(isArabic);
+        switch (educationSelection.status) {
+          case EducationStatus.schoolStudent:
+            resolvedAcademicField =
+                educationSelection.school?.localizedName(isArabic) ?? '';
+            resolvedAcademicYear =
+                educationSelection.grade?.localizedName(isArabic) ?? '';
+            break;
+          case EducationStatus.universityStudent:
+            final fac = educationSelection.faculty?.localizedName(isArabic) ?? '';
+            final dep =
+                educationSelection.department?.localizedName(isArabic) ?? '';
+            resolvedAcademicField =
+                [fac, dep].where((e) => e.isNotEmpty).join(' • ');
+            resolvedAcademicYear =
+                educationSelection.academicYear?.localizedName(isArabic) ?? '';
+            break;
+          case EducationStatus.graduated:
+            final fac = educationSelection.faculty?.localizedName(isArabic) ?? '';
+            final dep =
+                educationSelection.department?.localizedName(isArabic) ?? '';
+            resolvedAcademicField =
+                [fac, dep].where((e) => e.isNotEmpty).join(' • ');
+            resolvedAcademicYear = educationSelection.graduationYear != null
+                ? '${educationSelection.graduationYear}'
+                : '';
+            break;
+        }
+      }
 
       debugPrint(
-        '[AUTH] signUpWithEmail start: email=$trimmedEmail, username="$resolvedUsername", university="$resolvedUniversity", level=$educationalLevel, field=$resolvedAcademicField, year=$resolvedAcademicYear',
+        '[AUTH] signUpWithEmail start: email=$trimmedEmail, username="$resolvedUsername", university="$resolvedUniversity", level=$resolvedEducationalLevel, field=$resolvedAcademicField, year=$resolvedAcademicYear',
       );
 
       if (resolvedUsername.isEmpty) {
         throw 'Please enter a username.';
       }
-      if (resolvedUniversity.isEmpty) {
-        throw 'Please enter your university or school name.';
-      }
-      if (resolvedAcademicField.isEmpty) {
-        throw 'Please select your academic field.';
-      }
-      if (resolvedAcademicYear.isEmpty) {
-        throw 'Please select your academic year.';
+      if (educationSelection != null) {
+        if (!educationSelection.isComplete) {
+          throw 'Please complete your education information.';
+        }
+      } else {
+        if (resolvedUniversity.isEmpty) {
+          throw 'Please enter your university or school name.';
+        }
       }
 
       // Check if email already exists in Firestore users collection
@@ -158,9 +196,29 @@ class AuthService {
         username: resolvedUsername,
         email: trimmedEmail,
         universityName: resolvedUniversity,
-        educationalLevel: educationalLevel,
+        educationalLevel: resolvedEducationalLevel,
         academicField: resolvedAcademicField,
         academicYear: resolvedAcademicYear,
+        educationStatus: educationSelection?.status.code ?? '',
+        schoolId: educationSelection?.school?.id,
+        schoolNameEn: educationSelection?.school?.nameEn,
+        schoolNameAr: educationSelection?.school?.nameAr,
+        schoolGradeId: educationSelection?.grade?.id,
+        schoolGradeNameEn: educationSelection?.grade?.nameEn,
+        schoolGradeNameAr: educationSelection?.grade?.nameAr,
+        universityId: educationSelection?.university?.id,
+        universityNameEn: educationSelection?.university?.nameEn,
+        universityNameAr: educationSelection?.university?.nameAr,
+        facultyId: educationSelection?.faculty?.id,
+        facultyNameEn: educationSelection?.faculty?.nameEn,
+        facultyNameAr: educationSelection?.faculty?.nameAr,
+        departmentId: educationSelection?.department?.id,
+        departmentNameEn: educationSelection?.department?.nameEn,
+        departmentNameAr: educationSelection?.department?.nameAr,
+        academicYearId: educationSelection?.academicYear?.id,
+        academicYearNameEn: educationSelection?.academicYear?.nameEn,
+        academicYearNameAr: educationSelection?.academicYear?.nameAr,
+        graduationYear: educationSelection?.graduationYear,
         xp: 600, // 100 email + 500 welcome bonus
         streak: 1,
       );

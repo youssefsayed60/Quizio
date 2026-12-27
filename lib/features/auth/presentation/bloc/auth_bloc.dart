@@ -44,6 +44,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         educationalLevel: event.educationalLevel,
         academicField: event.academicField,
         academicYear: event.academicYear,
+        educationSelection: event.educationSelection,
+        isArabic: event.isArabic,
       );
       if (user != null) {
         debugPrint(
