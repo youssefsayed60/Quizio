@@ -37,7 +37,7 @@ class AuthTopBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
+            Text(
               'Quizio',
               style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
             ),
@@ -47,12 +47,12 @@ class AuthTopBar extends StatelessWidget {
           children: [
             TextButton(
               onPressed: onSkip,
-              child: const Text('Skip', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+              child: Text('Skip', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
             ),
             const SizedBox(width: 4),
             Container(
               decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.primaryLight, width: 1.5)),
-              child: const CircleAvatar(
+              child: CircleAvatar(
                 radius: 16,
                 backgroundColor: AppColors.surface,
                 child: Icon(Icons.person, color: AppColors.textPrimary, size: 18),

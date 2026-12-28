@@ -30,12 +30,12 @@ class AuthHeader extends StatelessWidget {
         ),
 
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Join Quizio',
           style: TextStyle(color: AppColors.textPrimary, fontSize: 26, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Your Study Materials. Your AI Tutor. Your Competition.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),

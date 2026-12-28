@@ -278,14 +278,14 @@ class _RecommendedQuizCard extends StatelessWidget {
 class _MetaItem extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color iconColor;
-  final Color textColor;
+  final Color? iconColor;
+  final Color? textColor;
 
   const _MetaItem({
     required this.icon,
     required this.label,
-    this.iconColor = AppColors.textMuted,
-    this.textColor = AppColors.textSecondary,
+    this.iconColor,
+    this.textColor,
   });
 
   @override
@@ -293,13 +293,13 @@ class _MetaItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14.sp, color: iconColor),
+        Icon(icon, size: 14.sp, color: iconColor ?? AppColors.textMuted),
         SizedBox(width: 4.w),
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: 11.5.sp,
-                color: textColor,
+                color: textColor ?? AppColors.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
         ),

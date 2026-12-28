@@ -113,7 +113,7 @@ class OnboardingStep1Card extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'What initiates synaptic vesicle...',
                         style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                       ),
@@ -129,7 +129,7 @@ class OnboardingStep1Card extends StatelessWidget {
                           children: [
                             CircleAvatar(radius: 10, backgroundColor: AppColors.primary, child: const Text('A', style: TextStyle(fontSize: 10, color: Colors.white))),
                             const SizedBox(width: 8),
-                            const Expanded(
+                            Expanded(
                               child: Text('Calcium influx(Ca²⁺)', style: TextStyle(color: AppColors.textPrimary, fontSize: 12)),
                             ),
                             const Icon(Icons.check_circle, color: AppColors.primaryLight, size: 16),
@@ -145,9 +145,9 @@ class OnboardingStep1Card extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            CircleAvatar(radius: 10, backgroundColor: AppColors.border, child: const Text('B', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))),
+                            CircleAvatar(radius: 10, backgroundColor: AppColors.border, child: Text('B', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))),
                             const SizedBox(width: 8),
-                            const Text('Potassium hyperpolarization', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                            Text('Potassium hyperpolarization', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -159,7 +159,7 @@ class OnboardingStep1Card extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           RichText(
-            text: const TextSpan(
+            text: TextSpan(
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, fontFamily: 'Inter', height: 1.1),
               children: [
                 TextSpan(text: 'Upload U Material.\n', style: TextStyle(color: AppColors.textPrimary)),
@@ -168,7 +168,7 @@ class OnboardingStep1Card extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Drop your university lectures, PDF slides, or notebook photos. Neura AI synthesizes key concepts into bite-sized practice tests in seconds.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
           ),
@@ -195,7 +195,7 @@ class OnboardingStep1Card extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 12),
           const SizedBox(width: 4),
-          Text(name, style: const TextStyle(color: AppColors.textPrimary, fontSize: 10, fontWeight: FontWeight.bold)),
+          Text(name, style: TextStyle(color: AppColors.textPrimary, fontSize: 10, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -218,7 +218,7 @@ class _FeaturePill extends StatelessWidget {
           children: [
             Icon(icon, color: AppColors.primaryLight, size: 14),
             const SizedBox(width: 6),
-            Text(label, style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w500)),
+            Text(label, style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w500)),
           ],
         ),
       ),

@@ -19,15 +19,15 @@ class SocialLoginButtons extends StatelessWidget {
                   backgroundColor: AppColors.surface,
                 ),
                 onPressed: () => onSocialLogin('Google'),
-                icon: const Icon(Icons.g_mobiledata, color: AppColors.textPrimary, size: 24),
-                label: const Text('Google', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                icon: Icon(Icons.g_mobiledata, color: AppColors.textPrimary, size: 24),
+                label: Text('Google', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
               ),
             ),
           ],
         ),
         const SizedBox(height: 20),
         Row(
-          children: const [
+          children: [
             Expanded(child: Divider(color: AppColors.border)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),

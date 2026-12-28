@@ -492,7 +492,7 @@ class _CreateDeckDialogState extends State<_CreateDeckDialog> {
       backgroundColor: AppColors.surface,
       title: Text(
         'flashcards.create_deck_title'.tr(),
-        style: const TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: AppColors.textPrimary),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -501,20 +501,20 @@ class _CreateDeckDialogState extends State<_CreateDeckDialog> {
             TextField(
               controller: _titleController,
               autofocus: true,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
                 labelText: 'flashcards.deck_name'.tr(),
-                labelStyle: const TextStyle(color: AppColors.textSecondary),
+                labelStyle: TextStyle(color: AppColors.textSecondary),
               ),
             ),
             SizedBox(height: 12.h),
             TextField(
               controller: _subjectController,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
                 labelText: 'flashcards.subject'.tr(),
                 hintText: 'flashcards.subject_hint'.tr(),
-                labelStyle: const TextStyle(color: AppColors.textSecondary),
+                labelStyle: TextStyle(color: AppColors.textSecondary),
               ),
             ),
           ],

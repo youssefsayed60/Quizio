@@ -3,12 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
+import '../../../core/security/biometric_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_badge.dart';
+import '../../auth/data/services/biometric_login_service.dart';
+import '../data/services/account_security_service.dart';
 import '../models/user_profile_model.dart';
+import 'change_password_sheet.dart';
+import 'enable_biometric_sheet.dart';
 
-class PreferencesSystemsSection extends StatelessWidget {
+class PreferencesSystemsSection extends StatefulWidget {
   final UserProfileModel profile;
   final ValueChanged<String> onLanguageChanged;
   final ValueChanged<bool> onThemeToggled;
@@ -16,7 +21,6 @@ class PreferencesSystemsSection extends StatelessWidget {
   final VoidCallback onSignOutTap;
   final VoidCallback onDeleteAccountTap;
   final bool isDeletingAccount;
-  final ValueChanged<String> onItemInfoTap;
 
   const PreferencesSystemsSection({
     super.key,
@@ -27,19 +31,84 @@ class PreferencesSystemsSection extends StatelessWidget {
     required this.onSignOutTap,
     required this.onDeleteAccountTap,
     required this.isDeletingAccount,
-    required this.onItemInfoTap,
   });
+
+  @override
+  State<PreferencesSystemsSection> createState() =>
+      _PreferencesSystemsSectionState();
+}
+
+class _PreferencesSystemsSectionState
+    extends State<PreferencesSystemsSection> {
+  final BiometricService _biometrics = getIt<BiometricService>();
+  final BiometricLoginService _biometricLogin =
+      getIt<BiometricLoginService>();
+
+  bool _biometricEnabled = false;
+  bool _biometricAvailable = false;
+  bool _biometricLoading = false;
+  bool _emailAccount = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometricState();
+  }
+
+  Future<void> _loadBiometricState() async {
+    final enabled = await _biometricLogin.hasCredentials();
+    final available = await _biometrics.isAvailable();
+    final emailAccount =
+        getIt<AccountSecurityService>().canChangePassword;
+    if (!mounted) return;
+    setState(() {
+      _biometricEnabled = enabled;
+      _biometricAvailable = available;
+      _emailAccount = emailAccount;
+    });
+  }
+
+  Future<void> _onBiometricToggled(bool enable) async {
+    if (_biometricLoading) return;
+    setState(() => _biometricLoading = true);
+
+    if (enable) {
+      final available = await _biometrics.isAvailable();
+      if (!available) {
+        _showSnack(LocaleKeys.biometricNotAvailable.tr());
+        setState(() => _biometricLoading = false);
+        return;
+      }
+      // Sheet verifies the password, runs the biometric prompt, then
+      // stores the credential encrypted on this device.
+      if (!mounted) return;
+      final ok = await EnableBiometricSheet.show(context);
+      if (!mounted) return;
+      setState(() {
+        _biometricEnabled = ok;
+        _biometricLoading = false;
+      });
+    } else {
+      await _biometricLogin.clearCredentials();
+      if (!mounted) return;
+      setState(() {
+        _biometricEnabled = false;
+        _biometricLoading = false;
+      });
+    }
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final currentLang = context.locale.languageCode.toUpperCase();
-    final personaSubtitle = profile.aiPersonaSubtitleKey != null
-        ? profile.aiPersonaSubtitleKey!.tr()
-        : profile.aiPersonaSubtitle;
-    final privacySubtitle = profile.privacySummaryKey != null
-        ? profile.privacySummaryKey!.tr()
-        : profile.privacySummary;
+    final profile = widget.profile;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,43 +125,18 @@ class PreferencesSystemsSection extends StatelessWidget {
         _SettingsGroupCard(
           children: [
             _SettingsTile(
-              icon: Icons.hub_outlined,
-              iconColor: AppColors.primaryLight,
-              title: LocaleKeys.aiStudyPersona.tr(),
-              subtitle: personaSubtitle,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppBadge(
-                    label: _difficultyLabel(profile.aiPersonaDifficulty),
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.2),
-                    textColor: AppColors.primaryContainer,
-                    borderColor: AppColors.primaryLight.withValues(alpha: 0.35),
-                    fontSize: 10.sp,
-                  ),
-                  SizedBox(width: 6.w),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18.sp,
-                    color: AppColors.textMuted,
-                  ),
-                ],
-              ),
-              onTap: () => onItemInfoTap(LocaleKeys.aiStudyPersona.tr()),
-            ),
-            _SettingsTile(
               icon: Icons.language_rounded,
               iconColor: AppColors.primaryLight,
               title: LocaleKeys.displayLanguage.tr(),
               subtitle: LocaleKeys.displayLanguageSubtitle.tr(),
               trailing: Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                padding:
+                    EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                 decoration: BoxDecoration(
                   color: AppColors.background.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(10.r),
-                  border: Border.all(
-                    color: AppColors.border.withValues(alpha: 0.8),
-                  ),
+                  border:
+                      Border.all(color: AppColors.border.withValues(alpha: 0.8)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -115,8 +159,9 @@ class PreferencesSystemsSection extends StatelessWidget {
                 ),
               ),
               onTap: () {
-                final next = context.locale.languageCode == 'en' ? 'ar' : 'en';
-                onLanguageChanged(next);
+                final next =
+                    context.locale.languageCode == 'en' ? 'ar' : 'en';
+                widget.onLanguageChanged(next);
               },
             ),
             _SettingsTile(
@@ -128,11 +173,11 @@ class PreferencesSystemsSection extends StatelessWidget {
                   : LocaleKeys.themeModeLightSubtitle.tr(),
               trailing: Switch(
                 value: profile.isDarkTheme,
-                onChanged: onThemeToggled,
+                onChanged: widget.onThemeToggled,
                 activeThumbColor: Colors.white,
                 activeTrackColor: AppColors.primary,
               ),
-              onTap: () => onThemeToggled(!profile.isDarkTheme),
+              onTap: () => widget.onThemeToggled(!profile.isDarkTheme),
             ),
             _SettingsTile(
               icon: Icons.notifications_none_rounded,
@@ -162,19 +207,8 @@ class PreferencesSystemsSection extends StatelessWidget {
                   ),
                 ],
               ),
-              onTap: () => onPushAlertsToggled(!profile.pushAlertsEnabled),
-            ),
-            _SettingsTile(
-              icon: Icons.verified_user_outlined,
-              iconColor: AppColors.textSecondary,
-              title: LocaleKeys.privacyVisibility.tr(),
-              subtitle: privacySubtitle,
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                size: 18.sp,
-                color: AppColors.textMuted,
-              ),
-              onTap: () => onItemInfoTap(LocaleKeys.privacyVisibility.tr()),
+              onTap: () =>
+                  widget.onPushAlertsToggled(!profile.pushAlertsEnabled),
             ),
           ],
         ),
@@ -182,27 +216,49 @@ class PreferencesSystemsSection extends StatelessWidget {
         _SettingsGroupCard(
           children: [
             _SettingsTile(
-              icon: Icons.help_outline_rounded,
-              iconColor: AppColors.textSecondary,
-              title: LocaleKeys.helpCenterFaqs.tr(),
-              trailing: Icon(
-                Icons.open_in_new_rounded,
-                size: 17.sp,
-                color: AppColors.textMuted,
-              ),
-              onTap: () => onItemInfoTap(LocaleKeys.helpCenterFaqs.tr()),
+              icon: Icons.fingerprint_rounded,
+              iconColor: AppColors.primaryLight,
+              title: LocaleKeys.biometricSignIn.tr(),
+              subtitle: _biometricEnabled
+                  ? LocaleKeys.biometricSignInOnSubtitle.tr()
+                  : _emailAccount
+                      ? LocaleKeys.biometricSignInOffSubtitle.tr()
+                      : LocaleKeys.biometricSignInEmailOnly.tr(),
+              trailing: _biometricLoading
+                  ? SizedBox(
+                      width: 18.sp,
+                      height: 18.sp,
+                      child: const CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Switch(
+                      value: _biometricEnabled,
+                      onChanged: (_biometricAvailable && _emailAccount)
+                          ? _onBiometricToggled
+                          : null,
+                      activeThumbColor: Colors.white,
+                      activeTrackColor: AppColors.primary,
+                    ),
+              onTap: (_biometricAvailable && _emailAccount)
+                  ? () => _onBiometricToggled(!_biometricEnabled)
+                  : null,
             ),
             _SettingsTile(
-              icon: Icons.admin_panel_settings_outlined,
+              icon: Icons.lock_reset_rounded,
               iconColor: AppColors.textSecondary,
-              title: LocaleKeys.accountSecurityPasskeys.tr(),
+              title: LocaleKeys.changePassword.tr(),
+              subtitle: LocaleKeys.changePasswordTileSubtitle.tr(),
               trailing: Icon(
                 Icons.chevron_right_rounded,
                 size: 18.sp,
                 color: AppColors.textMuted,
               ),
-              onTap: () =>
-                  onItemInfoTap(LocaleKeys.accountSecurityPasskeys.tr()),
+              onTap: () {
+                if (getIt<AccountSecurityService>().canChangePassword) {
+                  ChangePasswordSheet.show(context);
+                } else {
+                  _showSnack(LocaleKeys.passwordChangeUnavailable.tr());
+                }
+              },
             ),
             _SettingsTile(
               icon: Icons.delete_forever_outlined,
@@ -211,7 +267,7 @@ class PreferencesSystemsSection extends StatelessWidget {
               title: LocaleKeys.deleteAccount.tr(),
               subtitle: LocaleKeys.deleteAccountSubtitle.tr(),
               titleColor: AppColors.error,
-              trailing: isDeletingAccount
+              trailing: widget.isDeletingAccount
                   ? SizedBox(
                       width: 18.sp,
                       height: 18.sp,
@@ -225,7 +281,8 @@ class PreferencesSystemsSection extends StatelessWidget {
                       size: 18.sp,
                       color: AppColors.error,
                     ),
-              onTap: isDeletingAccount ? () {} : onDeleteAccountTap,
+              onTap:
+                  widget.isDeletingAccount ? () {} : widget.onDeleteAccountTap,
             ),
             _SettingsTile(
               icon: Icons.logout_rounded,
@@ -240,63 +297,12 @@ class PreferencesSystemsSection extends StatelessWidget {
                 size: 18.sp,
                 color: AppColors.error,
               ),
-              onTap: onSignOutTap,
+              onTap: widget.onSignOutTap,
             ),
           ],
         ),
-        SizedBox(height: 20.h),
-        Center(
-          child: Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6.w,
-                    height: 6.w,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryLight,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  SizedBox(width: 6.w),
-                  Text(
-                    LocaleKeys.neuralEngineOnline.tr(
-                      namedArgs: {'version': AppConstants.engineVersion},
-                    ),
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 9.5.sp,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                LocaleKeys.encryptedKnowledgeBase.tr(
-                  namedArgs: {'app': AppConstants.appName},
-                ),
-                textAlign: TextAlign.center,
-                style: textTheme.labelSmall?.copyWith(
-                  fontSize: 10.sp,
-                  color: AppColors.textMuted.withValues(alpha: 0.8),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
-  }
-
-  String _difficultyLabel(String raw) {
-    return switch (raw.toLowerCase()) {
-      'easy' => LocaleKeys.difficultyEasy.tr(),
-      'medium' => LocaleKeys.difficultyMedium.tr(),
-      _ => LocaleKeys.difficultyHard.tr(),
-    };
   }
 }
 
@@ -339,7 +345,7 @@ class _SettingsTile extends StatelessWidget {
   final Color? titleColor;
   final String? subtitle;
   final Widget trailing;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _SettingsTile({
     required this.icon,
@@ -349,7 +355,7 @@ class _SettingsTile extends StatelessWidget {
     this.titleColor,
     this.subtitle,
     required this.trailing,
-    required this.onTap,
+    this.onTap,
   });
 
   @override
@@ -369,9 +375,8 @@ class _SettingsTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: iconBgColor ?? AppColors.surface,
                 borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(
-                  color: AppColors.border.withValues(alpha: 0.45),
-                ),
+                border:
+                    Border.all(color: AppColors.border.withValues(alpha: 0.45)),
               ),
               child: Icon(icon, size: 18.sp, color: iconColor),
             ),

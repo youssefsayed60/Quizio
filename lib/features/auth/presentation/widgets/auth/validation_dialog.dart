@@ -51,7 +51,7 @@ void showValidationDialog(BuildContext context, String message) {
                       child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 36),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Almost There!',
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -63,7 +63,7 @@ void showValidationDialog(BuildContext context, String message) {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 14,
                         height: 1.4,

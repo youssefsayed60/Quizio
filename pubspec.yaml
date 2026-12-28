@@ -47,7 +47,7 @@ dependencies:
 
   # UI & Utilities
   cupertino_icons: ^2.0.0
-  google_fonts: ^9.0.0
+  google_fonts: 6.3.2
   cached_network_image: ^4.0.7
   flutter_svg: ^2.0.9
 
@@ -70,6 +70,8 @@ dependencies:
   supabase_flutter: ^2.18.5
   url_launcher: ^6.3.3
   open_filex: ^5.0.0
+  local_auth: ^3.0.4
+  flutter_secure_storage: ^11.2.0
 
 
 dev_dependencies:

@@ -80,7 +80,7 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                       alignment: Alignment.centerLeft,
                       child: IconButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary),
+                        icon: Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -113,12 +113,12 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
           child: const Icon(Icons.lock_reset, color: AppColors.primaryLight, size: 56),
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Forgot Password?',
           style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Enter your email address or username and we\'ll send you a link to reset your password.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.4),
@@ -126,7 +126,7 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
         const SizedBox(height: 28),
         Align(
           alignment: Alignment.centerLeft,
-          child: const Text(
+          child: Text(
             'Email Address',
             style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
           ),
@@ -135,8 +135,8 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
         TextFormField(
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
-          style: const TextStyle(color: AppColors.textPrimary),
-          decoration: const InputDecoration(
+          style: TextStyle(color: AppColors.textPrimary),
+          decoration: InputDecoration(
             hintText: 'alex@university.edu',
             prefixIcon: Icon(Icons.mail_outline, color: AppColors.textSecondary),
           ),
@@ -208,7 +208,7 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
           child: const Icon(Icons.mark_email_read_outlined, color: AppColors.success, size: 56),
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Check Your Email',
           style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
         ),
@@ -216,10 +216,10 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
         Text(
           'We\'ve sent a password reset link to\n$_sentToEmail',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.5),
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.5),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Open the link in your email to choose a new password. If you used a username, check the inbox of the email linked to your account.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4),
@@ -252,7 +252,7 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
         const SizedBox(height: 12),
         TextButton(
           onPressed: () => setState(() => _emailSent = false),
-          child: const Text(
+          child: Text(
             'Resend Email',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 13, decoration: TextDecoration.underline),
           ),

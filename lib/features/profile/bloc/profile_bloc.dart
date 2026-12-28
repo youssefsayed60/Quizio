@@ -1,13 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/state/app_settings_cubit.dart';
 import '../repository/profile_repository.dart';
 import 'profile_event.dart';
 import 'profile_state.dart';
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final ProfileRepository _repository;
+  final AppSettingsCubit? _appSettings;
 
-  ProfileBloc({required this._repository}) : super(const ProfileState()) {
+  ProfileBloc({
+    required this._repository,
+    AppSettingsCubit? appSettings,
+  })  : _appSettings = appSettings,
+        super(const ProfileState()) {
     on<ProfileStarted>(_onStarted);
     on<ProfileRefreshed>(_onRefreshed);
     on<ProfileLanguageChanged>(_onLanguageChanged);
@@ -48,6 +56,10 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           errorMessage: null,
         ),
       );
+
+      // Keep the app-wide theme in sync with the account preference.
+      unawaited(_appSettings?.syncFromProfile(profile.isDarkTheme) ??
+          Future.value());
     } catch (e) {
       emit(
         state.copyWith(

@@ -35,7 +35,7 @@ class OnboardingStepIndicator extends StatelessWidget {
                 border: Border.all(color: AppColors.primaryLight),
               ),
               child: Row(
-                children: const [
+                children: [
                   Icon(Icons.bolt, color: AppColors.tertiary, size: 14),
                   SizedBox(width: 4),
                   Text(

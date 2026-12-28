@@ -179,7 +179,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                 child: const Icon(Icons.mark_email_read_outlined, color: Colors.white, size: 40),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Verify Your Email',
                 style: TextStyle(
                   color: AppColors.textPrimary,
@@ -191,7 +191,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
               Text(
                 'We sent a verification link to',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 4),
               Text(
@@ -204,7 +204,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Open the email and tap the verification link to activate your account.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4),
@@ -291,7 +291,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Spam folder not seeing it? Tap Resend above.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 11),

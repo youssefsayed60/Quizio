@@ -306,12 +306,12 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
         backgroundColor: AppColors.surface,
         title: Text(
           'flashcards.delete_deck_title'.tr(),
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: AppColors.textPrimary),
         ),
         content: Text(
           'flashcards.delete_deck_message'
               .tr(namedArgs: {'name': _deck?.title ?? ''}),
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -529,7 +529,7 @@ class _RenameDeckDialogState extends State<_RenameDeckDialog> {
       backgroundColor: AppColors.surface,
       title: Text(
         'flashcards.rename_deck'.tr(),
-        style: const TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: AppColors.textPrimary),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -538,19 +538,19 @@ class _RenameDeckDialogState extends State<_RenameDeckDialog> {
             TextField(
               controller: _titleController,
               autofocus: true,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
                 labelText: 'flashcards.deck_name'.tr(),
-                labelStyle: const TextStyle(color: AppColors.textSecondary),
+                labelStyle: TextStyle(color: AppColors.textSecondary),
               ),
             ),
             SizedBox(height: 12.h),
             TextField(
               controller: _subjectController,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
                 labelText: 'flashcards.subject'.tr(),
-                labelStyle: const TextStyle(color: AppColors.textSecondary),
+                labelStyle: TextStyle(color: AppColors.textSecondary),
               ),
             ),
           ],

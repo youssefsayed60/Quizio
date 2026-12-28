@@ -142,7 +142,7 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
         backgroundColor: AppColors.surface,
         title: Text(
           'flashcards.delete_card_title'.tr(),
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: AppColors.textPrimary),
         ),
         actions: [
           TextButton(

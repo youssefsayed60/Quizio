@@ -109,7 +109,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                   return Column(
                     children: [
                       if (showMutationProgress)
-                        const LinearProgressIndicator(
+                        LinearProgressIndicator(
                           color: AppColors.primaryLight,
                           backgroundColor: AppColors.surface,
                         ),
@@ -381,7 +381,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                 bloc.add(const ExtensionFilterChanged(null));
               },
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: AppColors.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),

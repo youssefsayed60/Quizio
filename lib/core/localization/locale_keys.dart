@@ -201,6 +201,43 @@ abstract class LocaleKeys {
   static const String bioLabel = 'profile.bio_label';
   static const String profileUpdated = 'profile.profile_updated';
 
+  // Security & biometrics
+  static const String biometricSignIn = 'profile.biometric_signin';
+  static const String biometricSignInOnSubtitle =
+      'profile.biometric_signin_on_subtitle';
+  static const String biometricSignInOffSubtitle =
+      'profile.biometric_signin_off_subtitle';
+  static const String biometricSignInEmailOnly =
+      'profile.biometric_signin_email_only';
+  static const String biometricNotAvailable =
+      'profile.biometric_not_available';
+  static const String biometricEnableReason =
+      'profile.biometric_enable_reason';
+  static const String biometricEnableFailed =
+      'profile.biometric_enable_failed';
+  static const String biometricSignInReason =
+      'profile.biometric_signin_reason';
+  static const String enableBiometricSignIn =
+      'profile.enable_biometric_signin';
+  static const String enableBiometricSignInSubtitle =
+      'profile.enable_biometric_signin_subtitle';
+  static const String orSignInWith = 'profile.or_sign_in_with';
+  static const String changePassword = 'profile.change_password';
+  static const String changePasswordSubtitle =
+      'profile.change_password_subtitle';
+  static const String changePasswordTileSubtitle =
+      'profile.change_password_tile_subtitle';
+  static const String currentPassword = 'profile.current_password';
+  static const String newPassword = 'profile.new_password';
+  static const String confirmNewPassword = 'profile.confirm_new_password';
+  static const String updatePassword = 'profile.update_password';
+  static const String passwordChanged = 'profile.password_changed';
+  static const String passwordTooShort = 'profile.password_too_short';
+  static const String passwordsDontMatch = 'profile.passwords_dont_match';
+  static const String passwordChangeUnavailable =
+      'profile.password_change_unavailable';
+  static const String fieldRequired = 'profile.field_required';
+
   // Engine footer
   static const String neuralEngineOnline = 'profile.neural_engine_online';
   static const String encryptedKnowledgeBase =
@@ -272,4 +309,45 @@ abstract class LocaleKeys {
   static const String libraryDaysAgo = 'library.days_ago';
   static const String librarySearchHint = 'library.search_hint';
   static const String libraryNoResults = 'library.no_results';
+
+  // AI study assistant
+  static const String assistantTitle = 'assistant.title';
+  static const String assistantSubtitle = 'assistant.subtitle';
+  static const String assistantWelcome = 'assistant.welcome';
+  static const String assistantName = 'assistant.name';
+  static const String assistantInputHint = 'assistant.input_hint';
+  static const String assistantThinking = 'assistant.thinking';
+  static const String assistantPreparing = 'assistant.preparing';
+  static const String assistantErrorGeneric = 'assistant.error_generic';
+  static const String assistantErrorConnection = 'assistant.error_connection';
+  static const String assistantMaterialsContext =
+      'assistant.materials_context';
+  static const String assistantSuggestion1 = 'assistant.suggestion_1';
+  static const String assistantSuggestion2 = 'assistant.suggestion_2';
+  static const String assistantSuggestion3 = 'assistant.suggestion_3';
+  static const String assistantEntryTitle = 'assistant.entry_title';
+  static const String assistantEntryAsk = 'assistant.entry_ask';
+  static const String assistantEntryPath = 'assistant.entry_path';
+  static const String assistantEntrySubtitle = 'assistant.entry_subtitle';
+  static const String assistantEntryWeakTopics =
+      'assistant.entry_weak_topics';
+  static const String assistantEntryLoading = 'assistant.entry_loading';
+  static const String assistantRecentChats = 'assistant.recent_chats';
+  static const String assistantNewChat = 'assistant.new_chat';
+  static const String assistantNoChats = 'assistant.no_chats';
+  static const String assistantDeleteChatTitle = 'assistant.delete_chat_title';
+  static const String assistantDeleteChatMessage =
+      'assistant.delete_chat_message';
+  static const String delete = 'common.delete';
+
+  // Personalized learning path
+  static const String learningPathTitle = 'learning_path.title';
+  static const String learningPathSubtitle = 'learning_path.subtitle';
+  static const String learningPathProgress = 'learning_path.progress';
+  static const String learningPathNextUp = 'learning_path.next_up';
+  static const String learningPathStepsDone = 'learning_path.steps_done';
+  static const String learningPathMarkDone = 'learning_path.mark_done';
+  static const String learningPathEmptyTitle = 'learning_path.empty_title';
+  static const String learningPathEmptySubtitle =
+      'learning_path.empty_subtitle';
 }
