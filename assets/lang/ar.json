@@ -13,6 +13,9 @@
     "library": "المكتبة",
     "arena": "الساحة",
     "ranks": "التصنيف",
+    "school": "المدرسة",
+    "university": "الجامعة",
+    "community": "المجتمع",
     "profile": "الحساب"
   },
   "home": {
@@ -269,6 +272,8 @@
     "doc_not_available": "ملف المستند غير متوفر محلياً.",
     "could_not_open": "تعذر فتح {file}.",
     "custom_domain_subtitle": "أضف وسم موضوع أكاديمي مخصص لهذا الاختبار.",
+    "make_public_title": "اختبار عام (للمجتمع)",
+    "make_public_subtitle": "مشاركة الاختبار مع زملائك في المدرسة أو التخصص الجامعي.",
     "slides": "شرائح",
     "pages": "صفحات"
   },
@@ -387,6 +392,14 @@
     "immediate_feedback": "التغذية الراجعة الفورية",
     "immediate_feedback_desc": "عرض الإجابة الصحيحة والشرح فوراً بعد كل سؤال.",
     "exam_mode_desc": "وضع الامتحان: كشف الإجابات والشروح بعد الانتهاء من الاختبار.",
+    "public_quiz": "اختبار عام",
+    "public_quiz_desc": "مشاركة هذا الاختبار مع زملائك في مجتمع مدرستك أو جامعتك.",
+    "public_quiz_desc_school": "سيتمكن الجميع في مجتمع مدرستك من رؤية هذا الاختبار وبدء جلسة عليه.",
+    "public_quiz_desc_university": "سيتمكن الجميع في جامعتك وكليتك وتخصصك من رؤية هذا الاختبار وبدء جلسة عليه.",
+    "public_badge": "عام",
+    "private_badge": "خاص",
+    "visibility_updated_public": "أصبح الاختبار عاماً في مجتمعك الآن!",
+    "visibility_updated_private": "أصبح الاختبار خاصاً الآن.",
     "start_quiz_session": "بدء جلسة الاختبار",
     "questions": "الأسئلة",
     "difficulty": "الصعوبة",
@@ -667,5 +680,27 @@
     "mark_done": "وضع علامة كمكتمل",
     "empty_title": "لا يوجد مسار تعلم بعد",
     "empty_subtitle": "ارفع مواد دراسية أو أكمل اختباراً لإنشاء خارطة دراستك المخصصة."
+  },
+  "community": {
+    "school_community": "مجتمع المدرسة",
+    "university_community": "مجتمع الجامعة",
+    "subtitle_school": "الاختبارات العامة المشتركة في نطاق مدرستك",
+    "subtitle_university": "الاختبارات العامة من جامعتك وكليتك وتخصصك",
+    "search_hint": "ابحث عن اختبارات أو مواضيع أو منشئين...",
+    "quizzes_count": "{count} اختبار",
+    "creators_count": "{count} منشئ",
+    "empty_title": "لا توجد اختبارات في المجتمع بعد",
+    "empty_subtitle": "عندما يجعل زملاؤك اختباراً عاماً من إعداد الاختبار، سيظهر هنا.",
+    "incomplete_profile_title": "أكمل ملفك الأكاديمي",
+    "incomplete_profile_subtitle": "يحتاج حسابك إلى بيانات المدرسة أو الجامعة والكلية والتخصص لعرض مجتمعك.",
+    "start_session": "ابدأ الجلسة",
+    "owner_xp": "{xp} XP",
+    "you_badge": "أنت",
+    "filter_all": "الكل",
+    "load_error": "تعذر تحميل اختبارات المجتمع.",
+    "no_matches": "لا توجد اختبارات مطابقة للبحث أو التصفية.",
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "days_ago": "منذ {days}ي"
   }
 }

@@ -11,6 +11,9 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../community/presentation/bloc/community_bloc.dart';
+import '../../community/presentation/bloc/community_event.dart';
+import '../../community/presentation/screens/community_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
@@ -44,8 +47,13 @@ class HomeScreen extends StatelessWidget {
     if (initialTabIndex != 0) {
       homeBloc.add(HomeTabChanged(initialTabIndex));
     }
-    return BlocProvider<HomeBloc>.value(
-      value: homeBloc,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<HomeBloc>.value(value: homeBloc),
+        BlocProvider<CommunityBloc>(
+          create: (_) => getIt<CommunityBloc>()..add(const CommunityStarted()),
+        ),
+      ],
       child: const _HomeView(),
     );
   }
@@ -56,7 +64,13 @@ class _HomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<HomeBloc, HomeState>(
+    return BlocConsumer<HomeBloc, HomeState>(
+      listenWhen: (prev, curr) =>
+          prev.selectedTabIndex != curr.selectedTabIndex &&
+          curr.selectedTabIndex == 3,
+      listener: (context, state) {
+        context.read<CommunityBloc>().add(const CommunityRefreshed());
+      },
       builder: (context, state) {
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -66,6 +80,7 @@ class _HomeView extends StatelessWidget {
           ),
           bottomNavigationBar: AppBottomNavigationBar(
             currentIndex: state.selectedTabIndex,
+            isSchool: state.data?.stats.isSchool,
             onTap: (index) => context.read<HomeBloc>().add(HomeTabChanged(index)),
           ),
         );
@@ -122,10 +137,7 @@ class _HomeView extends StatelessWidget {
               tabIndex: 2,
               onToggleLanguage: () => _toggleLocale(context),
             ),
-            _PlaceholderTabView(
-              tabIndex: 3,
-              onToggleLanguage: () => _toggleLocale(context),
-            ),
+            CommunityScreen(isSchoolHint: data.stats.isSchool),
             const ProfileScreen(),
           ],
         );
@@ -318,7 +330,7 @@ class _PlaceholderTabView extends StatelessWidget {
     final (title, icon) = switch (tabIndex) {
       1 => (LocaleKeys.navLibrary.tr(), Icons.menu_book_rounded),
       2 => (LocaleKeys.navArena.tr(), Icons.sports_esports_rounded),
-      3 => (LocaleKeys.navRanks.tr(), Icons.emoji_events_outlined),
+      3 => (LocaleKeys.navCommunity.tr(), Icons.groups_outlined),
       _ => (LocaleKeys.navProfile.tr(), Icons.person_outline_rounded),
     };
 

@@ -19,6 +19,7 @@ class UserStatsModel extends Equatable {
   final int dailyQuestBoostHours;
   final bool isNeuralSyncOptimal;
   final bool hasUnreadNotifications;
+  final bool? isSchool;
 
   const UserStatsModel({
     required this.userName,
@@ -39,6 +40,7 @@ class UserStatsModel extends Equatable {
     required this.dailyQuestBoostHours,
     this.isNeuralSyncOptimal = true,
     this.hasUnreadNotifications = false,
+    this.isSchool,
   });
 
   double get streakShieldProgress => streakShieldMaxDays == 0
@@ -64,6 +66,7 @@ class UserStatsModel extends Equatable {
     int? dailyQuestBoostHours,
     bool? isNeuralSyncOptimal,
     bool? hasUnreadNotifications,
+    bool? isSchool,
   }) {
     return UserStatsModel(
       userName: userName ?? this.userName,
@@ -85,6 +88,7 @@ class UserStatsModel extends Equatable {
       isNeuralSyncOptimal: isNeuralSyncOptimal ?? this.isNeuralSyncOptimal,
       hasUnreadNotifications:
           hasUnreadNotifications ?? this.hasUnreadNotifications,
+      isSchool: isSchool ?? this.isSchool,
     );
   }
 
@@ -108,5 +112,6 @@ class UserStatsModel extends Equatable {
         dailyQuestBoostHours,
         isNeuralSyncOptimal,
         hasUnreadNotifications,
+        isSchool,
       ];
 }

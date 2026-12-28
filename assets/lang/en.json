@@ -14,6 +14,9 @@
     "library": "Library",
     "arena": "Arena",
     "ranks": "Ranks",
+    "school": "School",
+    "university": "University",
+    "community": "Community",
     "profile": "Profile"
   },
   "home": {
@@ -270,6 +273,8 @@
     "doc_not_available": "The document file is not available locally.",
     "could_not_open": "Could not open {file}.",
     "custom_domain_subtitle": "Add a specialized academic subject tag for this quiz.",
+    "make_public_title": "Public Quiz (Community)",
+    "make_public_subtitle": "Share with peers in your school or university major.",
     "slides": "Slides",
     "pages": "Pages"
   },
@@ -388,6 +393,14 @@
     "immediate_feedback": "Immediate Answer Feedback",
     "immediate_feedback_desc": "Show correct answer & explanation immediately after each question.",
     "exam_mode_desc": "Exam Mode: reveal answers & explanations after finishing the quiz.",
+    "public_quiz": "Public Quiz",
+    "public_quiz_desc": "Share this quiz with peers in your school or university community.",
+    "public_quiz_desc_school": "Everyone in your school community can view and start a session on this quiz.",
+    "public_quiz_desc_university": "Everyone in your university, college & major can view and start a session on this quiz.",
+    "public_badge": "Public",
+    "private_badge": "Private",
+    "visibility_updated_public": "Quiz is now public in your community!",
+    "visibility_updated_private": "Quiz is now private.",
     "start_quiz_session": "Start Quiz Session",
     "questions": "Questions",
     "difficulty": "Difficulty",
@@ -670,5 +683,27 @@
     "mark_done": "Mark as done",
     "empty_title": "No learning path yet",
     "empty_subtitle": "Upload study materials or complete a quiz to generate your personalized roadmap."
+  },
+  "community": {
+    "school_community": "School Community",
+    "university_community": "University Community",
+    "subtitle_school": "Public quizzes shared across your school domain",
+    "subtitle_university": "Public quizzes from your university, college & major",
+    "search_hint": "Search quizzes, topics, or creators...",
+    "quizzes_count": "{count} Quizzes",
+    "creators_count": "{count} Creators",
+    "empty_title": "No community quizzes yet",
+    "empty_subtitle": "When peers in your community mark a quiz as Public in Quiz Setup, it will appear here.",
+    "incomplete_profile_title": "Complete your academic profile",
+    "incomplete_profile_subtitle": "Your account needs school or university, college, and major details to match with your community.",
+    "start_session": "Start Session",
+    "owner_xp": "{xp} XP",
+    "you_badge": "You",
+    "filter_all": "All",
+    "load_error": "Could not load community quizzes.",
+    "no_matches": "No community quizzes match your search or filter.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "days_ago": "{days}d ago"
   }
 }

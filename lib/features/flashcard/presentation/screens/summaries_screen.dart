@@ -118,8 +118,7 @@ class _SummariesScreenState extends State<SummariesScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
+      appBar: AppTopBar(
         title: 'flashcards.summaries'.tr(),
         actions: [
           IconButton(

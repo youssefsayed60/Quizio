@@ -40,6 +40,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     on<DifficultyChanged>(_onDifficultyChanged);
     on<QuestionTypeToggled>(_onQuestionTypeToggled);
     on<QuizLanguageChanged>(_onQuizLanguageChanged);
+    on<QuizPublicToggled>(_onQuizPublicToggled);
     on<GenerateQuizRequested>(_onGenerateQuizRequested);
     on<ClearUploadError>(_onClearUploadError);
     on<ResetUploadState>(_onResetUploadState);
@@ -583,6 +584,18 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     emit(
       state.copyWith(
         config: state.config.copyWith(quizLanguage: event.languageCode),
+        clearError: true,
+      ),
+    );
+  }
+
+  void _onQuizPublicToggled(
+    QuizPublicToggled event,
+    Emitter<UploadState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        config: state.config.copyWith(isPublic: event.isPublic),
         clearError: true,
       ),
     );

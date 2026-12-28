@@ -2,22 +2,43 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../constants/app_constants.dart';
+import '../di/service_locator.dart';
 import '../localization/locale_keys.dart';
 import '../theme/app_colors.dart';
+import '../../features/home/bloc/home_bloc.dart';
 import '../../features/home/widgets/crossed_swords_icon.dart';
 
 class AppBottomNavigationBar extends StatelessWidget {
   final int? currentIndex;
   final ValueChanged<int> onTap;
+  final bool? isSchool;
 
   const AppBottomNavigationBar({
     super.key,
     this.currentIndex,
     required this.onTap,
+    this.isSchool,
   });
+
+  bool? _resolveIsSchool() {
+    if (isSchool != null) return isSchool;
+    try {
+      if (getIt.isRegistered<HomeBloc>()) {
+        return getIt<HomeBloc>().state.data?.stats.isSchool;
+      }
+    } catch (_) {}
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final resolvedIsSchool = _resolveIsSchool();
+    final communityLabel = switch (resolvedIsSchool) {
+      true => LocaleKeys.navSchool.tr(),
+      false => LocaleKeys.navUniversity.tr(),
+      null => LocaleKeys.navCommunity.tr(),
+    };
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
@@ -74,11 +95,13 @@ class AppBottomNavigationBar extends StatelessWidget {
                 onTap: () => onTap(2),
               ),
               _NavItem(
-                label: LocaleKeys.navRanks.tr(),
+                label: communityLabel,
                 isSelected: currentIndex == 3,
                 icon: Icon(
-                  Icons.emoji_events_outlined,
-                  size: 21.sp,
+                  currentIndex == 3
+                      ? Icons.groups_rounded
+                      : Icons.groups_outlined,
+                  size: 22.sp,
                   color: currentIndex == 3
                       ? AppColors.primaryLight
                       : AppColors.textSecondary,

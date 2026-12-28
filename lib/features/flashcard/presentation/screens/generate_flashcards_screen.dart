@@ -183,14 +183,14 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: 'flashcards.generate_title'.tr(),
-      ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.all(20.w),
           children: [
+            AppTopBar(
+              title: 'flashcards.generate_title'.tr(),
+                onBackTap: () => Navigator.of(context).maybePop()
+            ),
             // Step 1: source
             _StepLabel(step: 1, label: 'flashcards.step_source'.tr()),
             DocumentSourcePicker(

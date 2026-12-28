@@ -38,6 +38,7 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
                   totalTimeMinutes: quiz.estimatedMinutes,
                 ),
             attemptNumber: attemptNumber,
+            isOwner: _resolveIsOwner(quiz),
           ),
         ) {
     on<QuizSessionInitialized>(_onInitialized);
@@ -63,6 +64,17 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
   Future<void> close() {
     _timer?.cancel();
     return super.close();
+  }
+
+  static bool _resolveIsOwner(GeneratedQuizModel quiz) {
+    try {
+      final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      return quiz.userId.isEmpty ||
+          currentUid.isEmpty ||
+          quiz.userId == currentUid;
+    } catch (_) {
+      return true;
+    }
   }
 
   Future<void> _onInitialized(
@@ -91,6 +103,7 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
           revisionQuestionIds: revisionItems.map((e) => e.questionId).toSet(),
           userName: userMeta.$1,
           currentStreakDays: userMeta.$2,
+          isOwner: _resolveIsOwner(state.quiz),
         ),
       );
     } catch (e) {

@@ -8,6 +8,7 @@ import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../profile/widgets/profile_avatar_image.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
 import '../../data/models/quiz_session_config.dart';
 import '../bloc/quiz_session_bloc.dart';
@@ -28,10 +29,14 @@ class QuizSetupView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(context, title: LocaleKeys.quizQuizSetup.tr()),
       body: SafeArea(
         child: Column(
           children: [
+            AppTopBar(
+              title: LocaleKeys.quizQuizSetup.tr(),
+              showBackButton: true,
+              onBackTap: Navigator.of(context).maybePop,
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
@@ -51,6 +56,11 @@ class QuizSetupView extends StatelessWidget {
                       difficulty: state.activeDifficulty,
                       attemptNumber: state.attemptNumber,
                       generationMode: config.generationMode,
+                      isPublic: quiz.isPublic,
+                      isOwner: state.isOwner,
+                      ownerName: quiz.ownerName,
+                      ownerPhotoUrl: quiz.ownerPhotoUrl,
+                      ownerXp: quiz.ownerXp,
                     ),
                     SizedBox(height: 18.h),
 
@@ -298,6 +308,11 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
   final QuizDifficulty difficulty;
   final int attemptNumber;
   final QuizGenerationMode generationMode;
+  final bool isPublic;
+  final bool isOwner;
+  final String? ownerName;
+  final String? ownerPhotoUrl;
+  final int? ownerXp;
 
   const _QuizSummaryHeaderCard({
     required this.title,
@@ -307,6 +322,11 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
     required this.difficulty,
     required this.attemptNumber,
     required this.generationMode,
+    this.isPublic = false,
+    this.isOwner = true,
+    this.ownerName,
+    this.ownerPhotoUrl,
+    this.ownerXp,
   });
 
   @override
@@ -341,6 +361,11 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
                 label: 'Attempt #${attemptNumber.trNum(context)}',
                 color: AppColors.secondaryLight,
               ),
+              if (isPublic)
+                _PillTag(
+                  label: LocaleKeys.quizPublicBadge.tr(),
+                  color: AppColors.success,
+                ),
               if (generationMode == QuizGenerationMode.newQuestions)
                 const _PillTag(
                   label: 'New Questions',
@@ -348,6 +373,80 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (!isOwner &&
+              ownerName != null &&
+              ownerName!.trim().isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Row(
+                children: [
+                  ClipOval(
+                    child: SizedBox(
+                      width: 28.w,
+                      height: 28.w,
+                      child: ProfileAvatarImage(
+                        photoUrl: ownerPhotoUrl,
+                        fallback: Container(
+                          color: AppColors.primary.withValues(alpha: 0.2),
+                          alignment: Alignment.center,
+                          child: Text(
+                            ownerName!.trim()[0].toUpperCase(),
+                            style: TextStyle(
+                              color: AppColors.primaryLight,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      ownerName!.trim(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (ownerXp != null)
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 3.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.tertiary.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        LocaleKeys.communityOwnerXp.tr(
+                          namedArgs: {'xp': ownerXp!.trNum(context)},
+                        ),
+                        style: TextStyle(
+                          color: AppColors.tertiaryLight,
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           SizedBox(height: 12.h),
           Text(
             title,

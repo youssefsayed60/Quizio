@@ -174,27 +174,26 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: _isEditing
-            ? 'flashcards.edit_card'.tr()
-            : 'flashcards.add_card'.tr(),
-        actions: [
-          if (_isEditing)
-            IconButton(
-              onPressed: _delete,
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                color: AppColors.error,
-                size: 22.sp,
-              ),
-            ),
-        ],
-      ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.all(20.w),
           children: [
+            AppTopBar(
+              title: _isEditing
+                  ? 'flashcards.edit_card'.tr()
+                  : 'flashcards.add_card'.tr(),
+              actions: [
+                if (_isEditing)
+                  IconButton(
+                    onPressed: _delete,
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.error,
+                      size: 22.sp,
+                    ),
+                  ),
+              ],
+            ),
             _Field(
               controller: _frontController,
               label: 'flashcards.front_label'.tr(),

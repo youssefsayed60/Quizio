@@ -76,7 +76,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
               showBackButton: widget.selectionMode,
               title: widget.selectionMode
                   ? LocaleKeys.librarySelectMaterials.tr()
-                  : null,
+                  : LocaleKeys.navLibrary.tr(),
               subtitle: widget.selectionMode
                   ? LocaleKeys.librarySelectedForQuiz.tr(
                       namedArgs: {'count': _selectedIds.length.trNum(context)},

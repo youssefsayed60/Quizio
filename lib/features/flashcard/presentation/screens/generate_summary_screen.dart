@@ -145,14 +145,14 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: 'flashcards.summary_title'.tr(),
-      ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.all(20.w),
           children: [
+            AppTopBar(
+              title: 'flashcards.summary_title'.tr(),
+              onBackTap: () => Navigator.of(context).maybePop(),
+            ),
             DocumentSourcePicker(
               buttonLabel: _documents.isEmpty
                   ? 'flashcards.pick_content'.tr()

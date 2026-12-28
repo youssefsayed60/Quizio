@@ -1,0 +1,283 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+
+import '../../../../core/constants/app_constants.dart';
+import '../../../auth/data/repositories/education_repository.dart';
+import '../../../home/repository/home_repository.dart';
+import '../../../upload/data/models/generated_quiz_model.dart';
+import '../../../upload/data/services/quiz_storage_service.dart';
+import '../models/community_models.dart';
+
+abstract class CommunityRepository {
+  Future<CommunityFeedResult> fetchCommunityQuizzes();
+}
+
+class FirestoreCommunityRepository implements CommunityRepository {
+  final FirebaseFirestore? _injectedFirestore;
+  final FirebaseAuth? _injectedAuth;
+  final EducationRepository? _educationRepository;
+
+  FirestoreCommunityRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    this._educationRepository,
+  })  : _injectedFirestore = firestore,
+        _injectedAuth = auth;
+
+  FirebaseFirestore get _firestore =>
+      _injectedFirestore ?? FirebaseFirestore.instance;
+
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+
+  @override
+  Future<CommunityFeedResult> fetchCommunityQuizzes() async {
+    final user = await _resolveCurrentUser();
+    final uid = user?.uid ?? '';
+    final userData = uid.isNotEmpty ? await _fetchUserDoc(uid) : null;
+
+    var myProfile = UserCommunityProfile.fromUserMap(
+      userData,
+      uid: uid,
+      fallbackName: user?.displayName ?? user?.email?.split('@').first,
+      fallbackPhotoUrl: user?.photoURL,
+    );
+
+    myProfile = await _enrichSchoolDomainIfNeeded(myProfile);
+
+    if (!myProfile.hasCommunityTarget) {
+      debugPrint(
+        '[COMMUNITY] Incomplete academic profile for uid=$uid '
+        '(scope=${myProfile.scopeType.code})',
+      );
+      return CommunityFeedResult(
+        profile: myProfile,
+        quizzes: const [],
+        isProfileIncomplete: true,
+      );
+    }
+
+    final rawQuizzes = await _fetchCandidatePublicQuizzes(
+      communityKey: myProfile.communityKey,
+    );
+
+    // Collect unique owner IDs so we only fetch each owner document once.
+    final uniqueOwnerIds = rawQuizzes
+        .map((q) => q.userId.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+
+    final ownerDocs = await _fetchOwnerDocs(uniqueOwnerIds);
+    final ownerProfiles = <String, UserCommunityProfile>{};
+    for (final entry in ownerDocs.entries) {
+      var ownerProfile = UserCommunityProfile.fromUserMap(
+        entry.value,
+        uid: entry.key,
+      );
+      ownerProfile = await _enrichSchoolDomainIfNeeded(ownerProfile);
+      ownerProfiles[entry.key] = ownerProfile;
+    }
+
+    final matchedItems = <CommunityQuizItem>[];
+    for (final quiz in rawQuizzes) {
+      if (!quiz.isPublic || quiz.questions.isEmpty) continue;
+
+      final ownerId = quiz.userId.trim();
+      final ownerData = ownerDocs[ownerId];
+      final ownerProfile = ownerProfiles[ownerId];
+
+      if (!myProfile.matchesQuiz(quiz, ownerProfile: ownerProfile)) {
+        continue;
+      }
+
+      final resolvedName = ownerData != null
+          ? FirestoreHomeRepository.resolveUserName(
+              userData: ownerData,
+              fallback: quiz.ownerName ?? 'Student',
+            )
+          : ((quiz.ownerName != null && quiz.ownerName!.trim().isNotEmpty)
+              ? quiz.ownerName!.trim()
+              : 'Student');
+
+      final resolvedPhoto = _firstNonEmpty([
+        ownerData?['photoUrl'],
+        ownerData?['avatarUrl'],
+        quiz.ownerPhotoUrl,
+      ]);
+
+      final resolvedXp = (ownerData?['totalXp'] as num?)?.toInt() ??
+          (ownerData?['xp'] as num?)?.toInt() ??
+          quiz.ownerXp ??
+          0;
+
+      matchedItems.add(
+        CommunityQuizItem(
+          quiz: quiz.copyWith(
+            ownerName: resolvedName,
+            ownerPhotoUrl: resolvedPhoto,
+            ownerXp: resolvedXp,
+          ),
+          ownerName: resolvedName,
+          ownerPhotoUrl: resolvedPhoto,
+          ownerXp: resolvedXp,
+          isOwnedByCurrentUser: uid.isNotEmpty && ownerId == uid,
+        ),
+      );
+    }
+
+    matchedItems.sort((a, b) => b.quiz.createdAt.compareTo(a.quiz.createdAt));
+
+    debugPrint(
+      '[COMMUNITY] Loaded ${matchedItems.length} public quizzes for '
+      'key="${myProfile.communityKey}" (candidates=${rawQuizzes.length})',
+    );
+
+    return CommunityFeedResult(
+      profile: myProfile,
+      quizzes: matchedItems,
+      isProfileIncomplete: false,
+    );
+  }
+
+  Future<User?> _resolveCurrentUser() async {
+    try {
+      return _auth.currentUser ??
+          await _auth.authStateChanges().first.timeout(
+                const Duration(seconds: 2),
+                onTimeout: () => _auth.currentUser,
+              );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _fetchUserDoc(String uid) async {
+    try {
+      final usersCollection =
+          _firestore.collection(AppConstants.usersCollection);
+      final doc = await usersCollection.doc(uid).get();
+      if (doc.exists) return doc.data();
+
+      final query =
+          await usersCollection.where('uid', isEqualTo: uid).limit(1).get();
+      if (query.docs.isNotEmpty) return query.docs.first.data();
+    } catch (e) {
+      debugPrint('[COMMUNITY] Failed reading user doc $uid: $e');
+    }
+    return null;
+  }
+
+  Future<UserCommunityProfile> _enrichSchoolDomainIfNeeded(
+    UserCommunityProfile profile,
+  ) async {
+    if (!profile.isSchool ||
+        (profile.schoolDomain != null && profile.schoolDomain!.isNotEmpty) ||
+        profile.schoolId == null ||
+        profile.schoolId!.isEmpty ||
+        _educationRepository == null) {
+      return profile;
+    }
+    try {
+      final schools = await _educationRepository.getSchools();
+      for (final school in schools) {
+        if (school.id == profile.schoolId &&
+            school.schoolDomain != null &&
+            school.schoolDomain!.trim().isNotEmpty) {
+          return profile.copyWith(schoolDomain: school.schoolDomain!.trim());
+        }
+      }
+    } catch (e) {
+      debugPrint('[COMMUNITY] schoolDomain enrichment warning: $e');
+    }
+    return profile;
+  }
+
+  Future<List<GeneratedQuizModel>> _fetchCandidatePublicQuizzes({
+    required String communityKey,
+  }) async {
+    final byId = <String, GeneratedQuizModel>{};
+
+    // 1. Primary index-free top-level query on community_quizzes.
+    try {
+      final snap = await _firestore
+          .collection(QuizStorageService.communityQuizzesCollection)
+          .where('communityKey', isEqualTo: communityKey)
+          .limit(60)
+          .get();
+      for (final doc in snap.docs) {
+        final data = doc.data();
+        final quiz = GeneratedQuizModel.fromMap({
+          ...data,
+          if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
+        });
+        if (quiz.questions.isNotEmpty && quiz.isPublic) {
+          byId[quiz.id] = quiz;
+        }
+      }
+    } catch (e) {
+      debugPrint('[COMMUNITY] community_quizzes query warning: $e');
+    }
+
+    // 2. Fallback / merge from users/{uid}/quizzes collectionGroup for quizzes
+    // marked public directly on user subcollections.
+    try {
+      QuerySnapshot<Map<String, dynamic>> groupSnap;
+      try {
+        groupSnap = await _firestore
+            .collectionGroup('quizzes')
+            .where('isPublic', isEqualTo: true)
+            .limit(60)
+            .get();
+      } catch (_) {
+        groupSnap = await _firestore
+            .collectionGroup('quizzes')
+            .limit(60)
+            .get();
+      }
+
+      for (final doc in groupSnap.docs) {
+        final data = doc.data();
+        final quiz = GeneratedQuizModel.fromMap({
+          ...data,
+          if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
+        });
+        if (quiz.questions.isNotEmpty && quiz.isPublic) {
+          byId.putIfAbsent(quiz.id, () => quiz);
+        }
+      }
+    } catch (e) {
+      debugPrint('[COMMUNITY] collectionGroup quizzes query warning: $e');
+    }
+
+    return byId.values.toList();
+  }
+
+  Future<Map<String, Map<String, dynamic>>> _fetchOwnerDocs(
+    Set<String> ownerIds,
+  ) async {
+    if (ownerIds.isEmpty) return const {};
+    final entries = await Future.wait(
+      ownerIds.map((id) async {
+        final data = await _fetchUserDoc(id);
+        return MapEntry(id, data);
+      }),
+    );
+
+    final result = <String, Map<String, dynamic>>{};
+    for (final entry in entries) {
+      if (entry.value != null) {
+        result[entry.key] = entry.value!;
+      }
+    }
+    return result;
+  }
+
+  String? _firstNonEmpty(List<dynamic> values) {
+    for (final value in values) {
+      if (value is String && value.trim().isNotEmpty) {
+        return value.trim();
+      }
+    }
+    return null;
+  }
+}

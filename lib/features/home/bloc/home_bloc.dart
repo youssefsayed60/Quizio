@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../repository/home_repository.dart';
 import 'home_event.dart';
@@ -5,6 +6,7 @@ import 'home_state.dart';
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final HomeRepository _repository;
+  String? _loadedUid;
 
   HomeBloc({required this._repository}) : super(const HomeState()) {
     on<HomeStarted>(_onStarted);
@@ -14,11 +16,23 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomeNotificationsCleared>(_onNotificationsCleared);
   }
 
+  String? get _currentUid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _onStarted(
     HomeStarted event,
     Emitter<HomeState> emit,
   ) async {
-    if (state.status == HomeStatus.loaded || state.status == HomeStatus.loading) {
+    final currentUid = _currentUid;
+    if (state.status == HomeStatus.loading) {
+      return;
+    }
+    if (state.status == HomeStatus.loaded && _loadedUid == currentUid) {
       return;
     }
     emit(state.copyWith(status: HomeStatus.loading));
@@ -43,6 +57,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _loadData(Emitter<HomeState> emit) async {
     try {
       final data = await _repository.fetchHomeData();
+      _loadedUid = _currentUid;
       emit(
         state.copyWith(
           status: HomeStatus.loaded,

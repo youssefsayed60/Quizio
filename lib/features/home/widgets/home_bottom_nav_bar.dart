@@ -9,15 +9,23 @@ import 'crossed_swords_icon.dart';
 class HomeBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final bool? isSchool;
 
   const HomeBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.isSchool,
   });
 
   @override
   Widget build(BuildContext context) {
+    final communityLabel = switch (isSchool) {
+      true => LocaleKeys.navSchool.tr(),
+      false => LocaleKeys.navUniversity.tr(),
+      null => LocaleKeys.navCommunity.tr(),
+    };
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
@@ -74,11 +82,13 @@ class HomeBottomNavBar extends StatelessWidget {
                 onTap: () => onTap(2),
               ),
               _NavItem(
-                label: LocaleKeys.navRanks.tr(),
+                label: communityLabel,
                 isSelected: currentIndex == 3,
                 icon: Icon(
-                  Icons.emoji_events_outlined,
-                  size: 21.sp,
+                  currentIndex == 3
+                      ? Icons.groups_rounded
+                      : Icons.groups_outlined,
+                  size: 22.sp,
                   color: currentIndex == 3
                       ? AppColors.primaryLight
                       : AppColors.textSecondary,
