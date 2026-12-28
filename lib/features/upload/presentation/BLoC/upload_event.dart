@@ -192,6 +192,16 @@ final class QuizLanguageChanged extends UploadEvent {
   List<Object?> get props => [languageCode];
 }
 
+/// Toggles whether the generated quiz is shared publicly with the user's community.
+final class QuizPublicToggled extends UploadEvent {
+  final bool isPublic;
+
+  const QuizPublicToggled(this.isPublic);
+
+  @override
+  List<Object?> get props => [isPublic];
+}
+
 /// Triggers AI quiz generation and persistence for all uploaded documents.
 final class GenerateQuizRequested extends UploadEvent {
   const GenerateQuizRequested();

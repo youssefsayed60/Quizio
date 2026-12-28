@@ -74,168 +74,191 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: LocaleKeys.quizAllGeneratedQuizzes.tr(),
-      ),
-      body: _isLoading
-          ? const QuizCardShimmerList(itemCount: 6)
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppConstants.horizontalPadding.w,
-                    12.h,
-                    AppConstants.horizontalPadding.w,
-                    8.h,
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 14.w,
-                          vertical: 2.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceCard,
-                          borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(
-                            color: AppColors.border.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (v) => setState(() => _searchQuery = v),
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 14.sp,
-                          ),
-                          decoration: InputDecoration(
-                            filled: false,
-                            hintText: LocaleKeys.quizSearchQuizzesHint.tr(),
-                            hintStyle: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13.5.sp,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.search_rounded,
-                              color: AppColors.textSecondary,
-                              size: 20.sp,
-                            ),
-                            suffixIcon: _searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: Icon(
-                                      Icons.clear_rounded,
-                                      color: AppColors.textSecondary,
-                                      size: 19.sp,
-                                    ),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() => _searchQuery = '');
-                                    },
-                                  )
-                                : null,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 10.h),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _DifficultyChip(
-                              label: LocaleKeys.quizFilterAllCount.tr(
-                                namedArgs: {
-                                  'count': _quizzes.length.trNum(context),
-                                },
-                              ),
-                              isSelected: _selectedDifficulty == null,
-                              color: AppColors.primaryLight,
-                              onTap: () =>
-                                  setState(() => _selectedDifficulty = null),
-                            ),
-                            SizedBox(width: 8.w),
-                            _DifficultyChip(
-                              label: LocaleKeys.quizDiffEasy.tr(),
-                              isSelected:
-                                  _selectedDifficulty == QuizDifficulty.easy,
-                              color: AppColors.success,
-                              onTap: () => setState(
-                                () => _selectedDifficulty = QuizDifficulty.easy,
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
-                            _DifficultyChip(
-                              label: LocaleKeys.quizDiffMedium.tr(),
-                              isSelected:
-                                  _selectedDifficulty == QuizDifficulty.medium,
-                              color: AppColors.tertiaryLight,
-                              onTap: () => setState(
-                                () =>
-                                    _selectedDifficulty = QuizDifficulty.medium,
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
-                            _DifficultyChip(
-                              label: LocaleKeys.quizDiffHard.tr(),
-                              isSelected:
-                                  _selectedDifficulty == QuizDifficulty.hard,
-                              color: AppColors.error,
-                              onTap: () => setState(
-                                () => _selectedDifficulty = QuizDifficulty.hard,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: filtered.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24.w),
-                            child: Text(
-                              LocaleKeys.quizNoQuizzesMatchFilter.tr(),
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 13.5.sp,
-                              ),
-                            ),
-                          ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _loadQuizzes,
-                          color: AppColors.primaryLight,
-                          backgroundColor: AppColors.surface,
-                          child: ListView.builder(
-                            padding: EdgeInsets.fromLTRB(
-                              AppConstants.horizontalPadding.w,
-                              6.h,
-                              AppConstants.horizontalPadding.w,
-                              24.h,
-                            ),
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final quiz = filtered[index];
-                              return Padding(
-                                padding: EdgeInsets.only(bottom: 12.h),
-                                child: GeneratedQuizListCard(
-                                  quiz: quiz,
-                                  onTap: () =>
-                                      AppRouter.goToQuiz(context, quiz: quiz),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                ),
-              ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppTopBar(
+              title: LocaleKeys.quizAllGeneratedQuizzes.tr(),
+              showBackButton: true,
+              onBackTap: Navigator.of(context).maybePop,
             ),
+            Expanded(
+              child: _isLoading
+                  ? const QuizCardShimmerList(itemCount: 6)
+                  : Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            AppConstants.horizontalPadding.w,
+                            12.h,
+                            AppConstants.horizontalPadding.w,
+                            8.h,
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 14.w,
+                                  vertical: 2.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceCard,
+                                  borderRadius: BorderRadius.circular(16.r),
+                                  border: Border.all(
+                                    color: AppColors.border.withValues(
+                                      alpha: 0.6,
+                                    ),
+                                  ),
+                                ),
+                                child: TextField(
+                                  controller: _searchController,
+                                  onChanged: (v) =>
+                                      setState(() => _searchQuery = v),
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 14.sp,
+                                  ),
+                                  decoration: InputDecoration(
+                                    filled: false,
+                                    hintText: LocaleKeys.quizSearchQuizzesHint
+                                        .tr(),
+                                    hintStyle: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 13.5.sp,
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.search_rounded,
+                                      color: AppColors.textSecondary,
+                                      size: 20.sp,
+                                    ),
+                                    suffixIcon: _searchQuery.isNotEmpty
+                                        ? IconButton(
+                                            icon: Icon(
+                                              Icons.clear_rounded,
+                                              color: AppColors.textSecondary,
+                                              size: 19.sp,
+                                            ),
+                                            onPressed: () {
+                                              _searchController.clear();
+                                              setState(() => _searchQuery = '');
+                                            },
+                                          )
+                                        : null,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 10.h),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    _DifficultyChip(
+                                      label: LocaleKeys.quizFilterAllCount.tr(
+                                        namedArgs: {
+                                          'count': _quizzes.length.trNum(
+                                            context,
+                                          ),
+                                        },
+                                      ),
+                                      isSelected: _selectedDifficulty == null,
+                                      color: AppColors.primaryLight,
+                                      onTap: () => setState(
+                                        () => _selectedDifficulty = null,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    _DifficultyChip(
+                                      label: LocaleKeys.quizDiffEasy.tr(),
+                                      isSelected:
+                                          _selectedDifficulty ==
+                                          QuizDifficulty.easy,
+                                      color: AppColors.success,
+                                      onTap: () => setState(
+                                        () => _selectedDifficulty =
+                                            QuizDifficulty.easy,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    _DifficultyChip(
+                                      label: LocaleKeys.quizDiffMedium.tr(),
+                                      isSelected:
+                                          _selectedDifficulty ==
+                                          QuizDifficulty.medium,
+                                      color: AppColors.tertiaryLight,
+                                      onTap: () => setState(
+                                        () => _selectedDifficulty =
+                                            QuizDifficulty.medium,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    _DifficultyChip(
+                                      label: LocaleKeys.quizDiffHard.tr(),
+                                      isSelected:
+                                          _selectedDifficulty ==
+                                          QuizDifficulty.hard,
+                                      color: AppColors.error,
+                                      onTap: () => setState(
+                                        () => _selectedDifficulty =
+                                            QuizDifficulty.hard,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: filtered.isEmpty
+                              ? Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(24.w),
+                                    child: Text(
+                                      LocaleKeys.quizNoQuizzesMatchFilter.tr(),
+                                      style: TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 13.5.sp,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : RefreshIndicator(
+                                  onRefresh: _loadQuizzes,
+                                  color: AppColors.primaryLight,
+                                  backgroundColor: AppColors.surface,
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.fromLTRB(
+                                      AppConstants.horizontalPadding.w,
+                                      6.h,
+                                      AppConstants.horizontalPadding.w,
+                                      24.h,
+                                    ),
+                                    itemCount: filtered.length,
+                                    itemBuilder: (context, index) {
+                                      final quiz = filtered[index];
+                                      return Padding(
+                                        padding: EdgeInsets.only(bottom: 12.h),
+                                        child: GeneratedQuizListCard(
+                                          quiz: quiz,
+                                          onTap: () => AppRouter.goToQuiz(
+                                            context,
+                                            quiz: quiz,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

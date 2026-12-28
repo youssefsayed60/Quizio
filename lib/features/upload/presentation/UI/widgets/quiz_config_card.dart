@@ -13,6 +13,7 @@ class QuizConfigCard extends StatelessWidget {
   final ValueChanged<int> onQuestionCountChanged;
   final ValueChanged<QuizDifficulty> onDifficultyChanged;
   final ValueChanged<QuizQuestionType> onQuestionTypeToggled;
+  final ValueChanged<bool>? onPublicToggled;
 
   const QuizConfigCard({
     super.key,
@@ -21,6 +22,7 @@ class QuizConfigCard extends StatelessWidget {
     required this.onQuestionCountChanged,
     required this.onDifficultyChanged,
     required this.onQuestionTypeToggled,
+    this.onPublicToggled,
   });
 
   @override
@@ -221,6 +223,70 @@ class QuizConfigCard extends StatelessWidget {
             ),
             onTap: () => onQuestionTypeToggled(QuizQuestionType.fillInBlank),
           ),
+          if (onPublicToggled != null) ...[
+            SizedBox(height: 14.h),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: config.isPublic
+                      ? AppColors.success.withValues(alpha: 0.55)
+                      : AppColors.border.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34.w,
+                    height: 34.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Icon(
+                      Icons.public_rounded,
+                      color: AppColors.success,
+                      size: 18.sp,
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          LocaleKeys.uploadMakePublicTitle.tr(),
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          LocaleKeys.uploadMakePublicSubtitle.tr(),
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.sp,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 6.w),
+                  Switch.adaptive(
+                    value: config.isPublic,
+                    activeThumbColor: AppColors.success,
+                    activeTrackColor: AppColors.success.withValues(alpha: 0.45),
+                    onChanged: onPublicToggled,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

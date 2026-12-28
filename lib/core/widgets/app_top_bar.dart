@@ -248,22 +248,3 @@ class AppBackIconButton extends StatelessWidget {
   }
 }
 
-/// Builds a standardized, scroll-stable AppBar matching [AppTheme.darkTheme].
-PreferredSizeWidget buildQuizioAppBar(
-  BuildContext context, {
-  required String title,
-  String? subtitle,
-  VoidCallback? onBackTap,
-  List<Widget>? actions,
-  bool showBackButton = true,
-  bool showProfileAction = true,
-}) {
-  return AppTopBar(
-    title: title,
-    subtitle: subtitle,
-    showBackButton: showBackButton,
-    onBackTap: onBackTap,
-    actions: actions,
-    showProfileAction: showProfileAction,
-  );
-}

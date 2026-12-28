@@ -120,6 +120,17 @@ class GeneratedQuizModel extends Equatable {
   final List<QuizQuestionModel> questions;
   final int creditsConsumed;
   final DateTime createdAt;
+  final bool isPublic;
+  final String? communityKey;
+  final String? communityScopeType;
+  final String? schoolDomain;
+  final String? schoolId;
+  final String? universityId;
+  final String? facultyId;
+  final String? departmentId;
+  final String? ownerName;
+  final String? ownerPhotoUrl;
+  final int? ownerXp;
 
   const GeneratedQuizModel({
     required this.id,
@@ -138,6 +149,17 @@ class GeneratedQuizModel extends Equatable {
     required this.questions,
     required this.creditsConsumed,
     required this.createdAt,
+    this.isPublic = false,
+    this.communityKey,
+    this.communityScopeType,
+    this.schoolDomain,
+    this.schoolId,
+    this.universityId,
+    this.facultyId,
+    this.departmentId,
+    this.ownerName,
+    this.ownerPhotoUrl,
+    this.ownerXp,
   }) : seriesId = seriesId ?? id;
 
   int get questionCount => questions.length;
@@ -161,6 +183,17 @@ class GeneratedQuizModel extends Equatable {
     List<QuizQuestionModel>? questions,
     int? creditsConsumed,
     DateTime? createdAt,
+    bool? isPublic,
+    String? communityKey,
+    String? communityScopeType,
+    String? schoolDomain,
+    String? schoolId,
+    String? universityId,
+    String? facultyId,
+    String? departmentId,
+    String? ownerName,
+    String? ownerPhotoUrl,
+    int? ownerXp,
   }) {
     return GeneratedQuizModel(
       id: id ?? this.id,
@@ -179,6 +212,17 @@ class GeneratedQuizModel extends Equatable {
       questions: questions ?? this.questions,
       creditsConsumed: creditsConsumed ?? this.creditsConsumed,
       createdAt: createdAt ?? this.createdAt,
+      isPublic: isPublic ?? this.isPublic,
+      communityKey: communityKey ?? this.communityKey,
+      communityScopeType: communityScopeType ?? this.communityScopeType,
+      schoolDomain: schoolDomain ?? this.schoolDomain,
+      schoolId: schoolId ?? this.schoolId,
+      universityId: universityId ?? this.universityId,
+      facultyId: facultyId ?? this.facultyId,
+      departmentId: departmentId ?? this.departmentId,
+      ownerName: ownerName ?? this.ownerName,
+      ownerPhotoUrl: ownerPhotoUrl ?? this.ownerPhotoUrl,
+      ownerXp: ownerXp ?? this.ownerXp,
     );
   }
 
@@ -204,6 +248,23 @@ class GeneratedQuizModel extends Equatable {
       'questions': questions.map((q) => q.toMap()).toList(),
       'creditsConsumed': creditsConsumed,
       'createdAt': Timestamp.fromDate(createdAt),
+      'isPublic': isPublic,
+      if (communityKey != null && communityKey!.isNotEmpty)
+        'communityKey': communityKey,
+      if (communityScopeType != null && communityScopeType!.isNotEmpty)
+        'communityScopeType': communityScopeType,
+      if (schoolDomain != null && schoolDomain!.isNotEmpty)
+        'schoolDomain': schoolDomain,
+      if (schoolId != null && schoolId!.isNotEmpty) 'schoolId': schoolId,
+      if (universityId != null && universityId!.isNotEmpty)
+        'universityId': universityId,
+      if (facultyId != null && facultyId!.isNotEmpty) 'facultyId': facultyId,
+      if (departmentId != null && departmentId!.isNotEmpty)
+        'departmentId': departmentId,
+      if (ownerName != null && ownerName!.isNotEmpty) 'ownerName': ownerName,
+      if (ownerPhotoUrl != null && ownerPhotoUrl!.isNotEmpty)
+        'ownerPhotoUrl': ownerPhotoUrl,
+      if (ownerXp != null) 'ownerXp': ownerXp,
     };
   }
 
@@ -268,6 +329,17 @@ class GeneratedQuizModel extends Equatable {
       questions: questions,
       creditsConsumed: (map['creditsConsumed'] as num?)?.toInt() ?? 1,
       createdAt: createdAt,
+      isPublic: map['isPublic'] as bool? ?? config.isPublic,
+      communityKey: map['communityKey'] as String?,
+      communityScopeType: map['communityScopeType'] as String?,
+      schoolDomain: map['schoolDomain'] as String?,
+      schoolId: map['schoolId'] as String?,
+      universityId: map['universityId'] as String?,
+      facultyId: map['facultyId'] as String?,
+      departmentId: map['departmentId'] as String?,
+      ownerName: map['ownerName'] as String?,
+      ownerPhotoUrl: map['ownerPhotoUrl'] as String?,
+      ownerXp: (map['ownerXp'] as num?)?.toInt(),
     );
   }
 
@@ -289,5 +361,16 @@ class GeneratedQuizModel extends Equatable {
         questions,
         creditsConsumed,
         createdAt,
+        isPublic,
+        communityKey,
+        communityScopeType,
+        schoolDomain,
+        schoolId,
+        universityId,
+        facultyId,
+        departmentId,
+        ownerName,
+        ownerPhotoUrl,
+        ownerXp,
       ];
 }

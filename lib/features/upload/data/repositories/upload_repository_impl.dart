@@ -335,6 +335,7 @@ class UploadRepositoryImpl implements UploadRepository {
       questions: questions,
       creditsConsumed: config.creditsRequired,
       createdAt: DateTime.now(),
+      isPublic: config.isPublic,
     );
 
     onProgress?.call(UploadOperationStage.savingQuiz, 0.9);

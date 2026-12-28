@@ -62,6 +62,9 @@ abstract class LocaleKeys {
   static const String navLibrary = 'nav.library';
   static const String navArena = 'nav.arena';
   static const String navRanks = 'nav.ranks';
+  static const String navSchool = 'nav.school';
+  static const String navUniversity = 'nav.university';
+  static const String navCommunity = 'nav.community';
   static const String navProfile = 'nav.profile';
 
   // Placeholder tabs & feedback
@@ -316,6 +319,8 @@ abstract class LocaleKeys {
   static const String uploadCouldNotOpen = 'upload.could_not_open';
   static const String uploadCustomDomainSubtitle =
       'upload.custom_domain_subtitle';
+  static const String uploadMakePublicTitle = 'upload.make_public_title';
+  static const String uploadMakePublicSubtitle = 'upload.make_public_subtitle';
   static const String uploadSlides = 'upload.slides';
   static const String uploadPages = 'upload.pages';
 
@@ -447,6 +452,17 @@ abstract class LocaleKeys {
   static const String quizImmediateFeedbackDesc =
       'quiz.immediate_feedback_desc';
   static const String quizExamModeDesc = 'quiz.exam_mode_desc';
+  static const String quizPublicQuiz = 'quiz.public_quiz';
+  static const String quizPublicQuizDesc = 'quiz.public_quiz_desc';
+  static const String quizPublicQuizDescSchool = 'quiz.public_quiz_desc_school';
+  static const String quizPublicQuizDescUniversity =
+      'quiz.public_quiz_desc_university';
+  static const String quizPublicBadge = 'quiz.public_badge';
+  static const String quizPrivateBadge = 'quiz.private_badge';
+  static const String quizVisibilityUpdatedPublic =
+      'quiz.visibility_updated_public';
+  static const String quizVisibilityUpdatedPrivate =
+      'quiz.visibility_updated_private';
   static const String quizStartQuizSession = 'quiz.start_quiz_session';
   static const String quizQuestions = 'quiz.questions';
   static const String quizDifficulty = 'quiz.difficulty';
@@ -626,4 +642,30 @@ abstract class LocaleKeys {
   static const String learningPathEmptyTitle = 'learning_path.empty_title';
   static const String learningPathEmptySubtitle =
       'learning_path.empty_subtitle';
+
+  // School & University Community
+  static const String communitySchoolCommunity = 'community.school_community';
+  static const String communityUniversityCommunity =
+      'community.university_community';
+  static const String communitySubtitleSchool = 'community.subtitle_school';
+  static const String communitySubtitleUniversity =
+      'community.subtitle_university';
+  static const String communitySearchHint = 'community.search_hint';
+  static const String communityQuizzesCount = 'community.quizzes_count';
+  static const String communityCreatorsCount = 'community.creators_count';
+  static const String communityEmptyTitle = 'community.empty_title';
+  static const String communityEmptySubtitle = 'community.empty_subtitle';
+  static const String communityIncompleteProfileTitle =
+      'community.incomplete_profile_title';
+  static const String communityIncompleteProfileSubtitle =
+      'community.incomplete_profile_subtitle';
+  static const String communityStartSession = 'community.start_session';
+  static const String communityOwnerXp = 'community.owner_xp';
+  static const String communityYouBadge = 'community.you_badge';
+  static const String communityFilterAll = 'community.filter_all';
+  static const String communityLoadError = 'community.load_error';
+  static const String communityNoMatches = 'community.no_matches';
+  static const String communityToday = 'community.today';
+  static const String communityYesterday = 'community.yesterday';
+  static const String communityDaysAgo = 'community.days_ago';
 }

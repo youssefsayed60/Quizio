@@ -39,4 +39,9 @@ abstract class QuizRepository {
     required QuizDifficulty targetDifficulty,
     int? questionCount,
   });
+
+  Future<GeneratedQuizModel> updateQuizVisibility({
+    required GeneratedQuizModel quiz,
+    required bool isPublic,
+  });
 }

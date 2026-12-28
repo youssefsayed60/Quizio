@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
+import '../../community/data/models/community_models.dart';
 import '../../library/data/models/library_material_model.dart';
 import '../../library/domain/repositories/library_repository.dart';
 import '../../quiz/data/models/quiz_attempt_model.dart';
@@ -55,9 +56,13 @@ class FirestoreHomeRepository implements HomeRepository {
         : null;
 
     final userName = _resolveNameFromUserAndDoc(user, userData);
+    final communityProfile = UserCommunityProfile.fromUserMap(
+      userData,
+      uid: uid ?? '',
+    );
     final attempts = await _fetchMergedAttempts(uid);
     final upcomingReviews = await _fetchMergedRevisionList(uid);
-    final communityQuizzes = await _fetchCommunityQuizzes();
+    final communityQuizzes = await _fetchCommunityQuizzes(uid: uid);
     final weakTopics = await _fetchMergedWeakTopics(uid);
     final libraryMaterials = await _fetchLibraryMaterials();
 
@@ -103,6 +108,7 @@ class FirestoreHomeRepository implements HomeRepository {
       dailyQuestBoostXp: 150,
       dailyQuestBoostHours: 3,
       hasUnreadNotifications: upcomingReviews.isNotEmpty,
+      isSchool: communityProfile.isSchool,
     );
 
     final missions = _buildDailyGoals(attempts);
@@ -321,7 +327,7 @@ class FirestoreHomeRepository implements HomeRepository {
     return list.take(4).toList();
   }
 
-  Future<List<GeneratedQuizModel>> _fetchCommunityQuizzes() async {
+  Future<List<GeneratedQuizModel>> _fetchCommunityQuizzes({String? uid}) async {
     try {
       QuerySnapshot<Map<String, dynamic>> snapshot;
       try {
@@ -345,7 +351,8 @@ class FirestoreHomeRepository implements HomeRepository {
           ...data,
           if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
         });
-        if (quiz.questions.isNotEmpty) {
+        if (quiz.questions.isNotEmpty &&
+            (quiz.isPublic || (uid != null && quiz.userId == uid))) {
           byId.putIfAbsent(quiz.id, () => quiz);
         }
       }

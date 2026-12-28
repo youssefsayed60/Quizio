@@ -155,122 +155,131 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: LocaleKeys.quizLearningHistory.tr(),
-        actions: [
-          TextButton.icon(
-            onPressed: () => AppRouter.goToRevisionList(context),
-            icon: Icon(
-              Icons.bookmark_outline_rounded,
-              color: AppColors.tertiaryLight,
-              size: 18.sp,
-            ),
-            label: Text(
-              LocaleKeys.quizRevision.tr(),
-              style: TextStyle(
-                color: AppColors.tertiaryLight,
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: LocaleKeys.quizBackToHome.tr(),
-            onPressed: () => AppRouter.goHome(context),
-            icon: Icon(
-              Icons.home_outlined,
-              color: AppColors.textPrimary,
-              size: 21.sp,
-            ),
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          _isLoading
-              ? const QuizCardShimmerList(itemCount: 5)
-              : _attempts.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24.w),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.history_toggle_off_rounded,
-                          size: 48.sp,
-                          color: AppColors.textMuted,
-                        ),
-                        SizedBox(height: 12.h),
-                        Text(
-                          LocaleKeys.quizNoCompletedAttempts.tr(),
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 15.5.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        SizedBox(height: 6.h),
-                        Text(
-                          LocaleKeys.quizNoCompletedAttemptsDesc.tr(),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.5.sp,
-                          ),
-                        ),
-                      ],
-                    ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppTopBar(
+              title: LocaleKeys.quizLearningHistory.tr(),
+              showBackButton: true,
+              onBackTap: Navigator.of(context).maybePop,
+              actions: [
+                TextButton.icon(
+                  onPressed: () => AppRouter.goToRevisionList(context),
+                  icon: Icon(
+                    Icons.bookmark_outline_rounded,
+                    color: AppColors.tertiaryLight,
+                    size: 18.sp,
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadHistory,
-                  color: AppColors.primaryLight,
-                  child: ListView.builder(
-                    padding: EdgeInsets.fromLTRB(
-                      AppConstants.horizontalPadding.w,
-                      8.h,
-                      AppConstants.horizontalPadding.w,
-                      24.h,
+                  label: Text(
+                    LocaleKeys.quizRevision.tr(),
+                    style: TextStyle(
+                      color: AppColors.tertiaryLight,
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700,
                     ),
-                    itemCount: _attempts.length,
-                    itemBuilder: (context, index) {
-                      final attempt = _attempts[index];
-                      final seriesAttempts =
-                          grouped[attempt.seriesId] ?? const [];
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 12.h),
-                        child: _HistoryAttemptCard(
-                          attempt: attempt,
-                          seriesAttempts: seriesAttempts,
-                          onReviewTap: () => AppRouter.goToQuizReview(
-                            context,
-                            attempt: attempt,
-                          ),
-                          onRetryTap: () {
-                            RetryQuizBottomSheet.show(
-                              context,
-                              currentDifficulty: attempt.difficulty,
-                              lastScore: attempt.roundedScore,
-                              onConfirm: (mode, diff) =>
-                                  _handleRetry(attempt, mode, diff),
-                            );
-                          },
-                        ),
-                      );
-                    },
                   ),
                 ),
-          if (_isRegenerating)
-            Positioned.fill(
-              child: QuizPhaseShimmerView(
-                title: LocaleKeys.quizGeneratingNewQuestions.tr(),
-                subtitle: LocaleKeys.quizCreatingFreshQuizDesc.tr(),
-                icon: Icons.auto_awesome_rounded,
+                IconButton(
+                  tooltip: LocaleKeys.quizBackToHome.tr(),
+                  onPressed: () => AppRouter.goHome(context),
+                  icon: Icon(
+                    Icons.home_outlined,
+                    color: AppColors.textPrimary,
+                    size: 21.sp,
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  _isLoading
+                      ? const QuizCardShimmerList(itemCount: 5)
+                      : _attempts.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24.w),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.history_toggle_off_rounded,
+                                  size: 48.sp,
+                                  color: AppColors.textMuted,
+                                ),
+                                SizedBox(height: 12.h),
+                                Text(
+                                  LocaleKeys.quizNoCompletedAttempts.tr(),
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 15.5.sp,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(height: 6.h),
+                                Text(
+                                  LocaleKeys.quizNoCompletedAttemptsDesc.tr(),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12.5.sp,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _loadHistory,
+                          color: AppColors.primaryLight,
+                          child: ListView.builder(
+                            padding: EdgeInsets.fromLTRB(
+                              AppConstants.horizontalPadding.w,
+                              8.h,
+                              AppConstants.horizontalPadding.w,
+                              24.h,
+                            ),
+                            itemCount: _attempts.length,
+                            itemBuilder: (context, index) {
+                              final attempt = _attempts[index];
+                              final seriesAttempts =
+                                  grouped[attempt.seriesId] ?? const [];
+                              return Padding(
+                                padding: EdgeInsets.only(bottom: 12.h),
+                                child: _HistoryAttemptCard(
+                                  attempt: attempt,
+                                  seriesAttempts: seriesAttempts,
+                                  onReviewTap: () => AppRouter.goToQuizReview(
+                                    context,
+                                    attempt: attempt,
+                                  ),
+                                  onRetryTap: () {
+                                    RetryQuizBottomSheet.show(
+                                      context,
+                                      currentDifficulty: attempt.difficulty,
+                                      lastScore: attempt.roundedScore,
+                                      onConfirm: (mode, diff) =>
+                                          _handleRetry(attempt, mode, diff),
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                  if (_isRegenerating)
+                    Positioned.fill(
+                      child: QuizPhaseShimmerView(
+                        title: LocaleKeys.quizGeneratingNewQuestions.tr(),
+                        subtitle: LocaleKeys.quizCreatingFreshQuizDesc.tr(),
+                        icon: Icons.auto_awesome_rounded,
+                      ),
+                    ),
+                ],
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

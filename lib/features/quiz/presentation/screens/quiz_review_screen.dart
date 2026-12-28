@@ -137,155 +137,163 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: LocaleKeys.quizAnswerReview.tr(),
-        actions: [
-          TextButton.icon(
-            onPressed: () async {
-              await AppRouter.goToRevisionList(context);
-              _loadRevisionIds();
-            },
-            icon: Icon(
-              Icons.bookmark_added_outlined,
-              color: AppColors.tertiaryLight,
-              size: 18.sp,
-            ),
-            label: Text(
-              LocaleKeys.quizRevision.tr(),
-              style: TextStyle(
-                color: AppColors.tertiaryLight,
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(
-              horizontal: AppConstants.horizontalPadding.w,
-              vertical: 8.h,
-            ),
-            child: Row(
-              children: [
-                _FilterChip(
-                  label: LocaleKeys.quizReviewAllCount.tr(
-                    namedArgs: {'total': attempt.totalQuestions.trNum(context)},
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppTopBar(
+              title: LocaleKeys.quizAnswerReview.tr(),
+              actions: [
+                TextButton.icon(
+                  onPressed: () async {
+                    await AppRouter.goToRevisionList(context);
+                    _loadRevisionIds();
+                  },
+                  icon: Icon(
+                    Icons.bookmark_added_outlined,
+                    color: AppColors.tertiaryLight,
+                    size: 18.sp,
                   ),
-                  isSelected: _activeFilter == QuizReviewFilter.all,
-                  onTap: () =>
-                      setState(() => _activeFilter = QuizReviewFilter.all),
-                ),
-                SizedBox(width: 8.w),
-                _FilterChip(
-                  label: LocaleKeys.quizReviewIncorrectCount.tr(
-                    namedArgs: {'count': attempt.incorrectCount.trNum(context)},
+                  label: Text(
+                    LocaleKeys.quizRevision.tr(),
+                    style: TextStyle(
+                      color: AppColors.tertiaryLight,
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  isSelected: _activeFilter == QuizReviewFilter.incorrect,
-                  activeColor: AppColors.error,
-                  onTap: () => setState(
-                    () => _activeFilter = QuizReviewFilter.incorrect,
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                _FilterChip(
-                  label: LocaleKeys.quizReviewSkippedCount.tr(
-                    namedArgs: {
-                      'count': attempt.unansweredCount.trNum(context),
-                    },
-                  ),
-                  isSelected: _activeFilter == QuizReviewFilter.unanswered,
-                  activeColor: AppColors.tertiaryLight,
-                  onTap: () => setState(
-                    () => _activeFilter = QuizReviewFilter.unanswered,
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                _FilterChip(
-                  label: LocaleKeys.quizReviewCorrectCount.tr(
-                    namedArgs: {'count': attempt.correctCount.trNum(context)},
-                  ),
-                  isSelected: _activeFilter == QuizReviewFilter.correct,
-                  activeColor: AppColors.success,
-                  onTap: () =>
-                      setState(() => _activeFilter = QuizReviewFilter.correct),
                 ),
               ],
             ),
-          ),
+            // Filter chips
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(
+                horizontal: AppConstants.horizontalPadding.w,
+                vertical: 8.h,
+              ),
+              child: Row(
+                children: [
+                  _FilterChip(
+                    label: LocaleKeys.quizReviewAllCount.tr(
+                      namedArgs: {
+                        'total': attempt.totalQuestions.trNum(context),
+                      },
+                    ),
+                    isSelected: _activeFilter == QuizReviewFilter.all,
+                    onTap: () =>
+                        setState(() => _activeFilter = QuizReviewFilter.all),
+                  ),
+                  SizedBox(width: 8.w),
+                  _FilterChip(
+                    label: LocaleKeys.quizReviewIncorrectCount.tr(
+                      namedArgs: {
+                        'count': attempt.incorrectCount.trNum(context),
+                      },
+                    ),
+                    isSelected: _activeFilter == QuizReviewFilter.incorrect,
+                    activeColor: AppColors.error,
+                    onTap: () => setState(
+                      () => _activeFilter = QuizReviewFilter.incorrect,
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  _FilterChip(
+                    label: LocaleKeys.quizReviewSkippedCount.tr(
+                      namedArgs: {
+                        'count': attempt.unansweredCount.trNum(context),
+                      },
+                    ),
+                    isSelected: _activeFilter == QuizReviewFilter.unanswered,
+                    activeColor: AppColors.tertiaryLight,
+                    onTap: () => setState(
+                      () => _activeFilter = QuizReviewFilter.unanswered,
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  _FilterChip(
+                    label: LocaleKeys.quizReviewCorrectCount.tr(
+                      namedArgs: {'count': attempt.correctCount.trNum(context)},
+                    ),
+                    isSelected: _activeFilter == QuizReviewFilter.correct,
+                    activeColor: AppColors.success,
+                    onTap: () => setState(
+                      () => _activeFilter = QuizReviewFilter.correct,
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24.w),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.check_circle_outline_rounded,
-                            color: AppColors.success,
-                            size: 46.sp,
-                          ),
-                          SizedBox(height: 10.h),
-                          Text(
-                            LocaleKeys.quizNoQuestionsInCategory.tr(),
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24.w),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              color: AppColors.success,
+                              size: 46.sp,
                             ),
-                          ),
-                        ],
+                            SizedBox(height: 10.h),
+                            Text(
+                              LocaleKeys.quizNoQuestionsInCategory.tr(),
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.fromLTRB(
-                      AppConstants.horizontalPadding.w,
-                      8.h,
-                      AppConstants.horizontalPadding.w,
-                      24.h,
-                    ),
-                    itemCount:
-                        filtered.length +
-                        (attempt.weakTopics.isNotEmpty ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (attempt.weakTopics.isNotEmpty && index == 0) {
+                    )
+                  : ListView.builder(
+                      padding: EdgeInsets.fromLTRB(
+                        AppConstants.horizontalPadding.w,
+                        8.h,
+                        AppConstants.horizontalPadding.w,
+                        24.h,
+                      ),
+                      itemCount:
+                          filtered.length +
+                          (attempt.weakTopics.isNotEmpty ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (attempt.weakTopics.isNotEmpty && index == 0) {
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: 14.h),
+                            child: _WeakTopicsBanner(
+                              weakTopics: attempt.weakTopics,
+                            ),
+                          );
+                        }
+                        final itemIndex = attempt.weakTopics.isNotEmpty
+                            ? index - 1
+                            : index;
+                        final item = filtered[itemIndex];
+                        final originalNum = attempt.answers.indexOf(item) + 1;
+                        final inRevision = _revisionIds.contains(
+                          item.questionId,
+                        );
+
                         return Padding(
                           padding: EdgeInsets.only(bottom: 14.h),
-                          child: _WeakTopicsBanner(
-                            weakTopics: attempt.weakTopics,
+                          child: _ReviewQuestionCard(
+                            questionNumber: originalNum > 0
+                                ? originalNum
+                                : itemIndex + 1,
+                            result: item,
+                            isInRevisionList: inRevision,
+                            onToggleRevision: () => _toggleRevision(item),
                           ),
                         );
-                      }
-                      final itemIndex = attempt.weakTopics.isNotEmpty
-                          ? index - 1
-                          : index;
-                      final item = filtered[itemIndex];
-                      final originalNum = attempt.answers.indexOf(item) + 1;
-                      final inRevision = _revisionIds.contains(item.questionId);
-
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 14.h),
-                        child: _ReviewQuestionCard(
-                          questionNumber: originalNum > 0
-                              ? originalNum
-                              : itemIndex + 1,
-                          result: item,
-                          isInRevisionList: inRevision,
-                          onToggleRevision: () => _toggleRevision(item),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

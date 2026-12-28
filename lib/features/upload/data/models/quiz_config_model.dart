@@ -56,6 +56,7 @@ class QuizConfigModel extends Equatable {
   final QuizDifficulty difficulty;
   final Set<QuizQuestionType> questionTypes;
   final String? quizLanguage;
+  final bool isPublic;
 
   const QuizConfigModel({
     this.subjectTitle = '',
@@ -68,6 +69,7 @@ class QuizConfigModel extends Equatable {
       QuizQuestionType.trueFalse,
     },
     this.quizLanguage,
+    this.isPublic = false,
   });
 
   /// Estimated completion time in minutes (e.g. 15 questions -> ~6 mins).
@@ -90,6 +92,7 @@ class QuizConfigModel extends Equatable {
     QuizDifficulty? difficulty,
     Set<QuizQuestionType>? questionTypes,
     String? quizLanguage,
+    bool? isPublic,
   }) {
     return QuizConfigModel(
       subjectTitle: subjectTitle ?? this.subjectTitle,
@@ -99,6 +102,7 @@ class QuizConfigModel extends Equatable {
       difficulty: difficulty ?? this.difficulty,
       questionTypes: questionTypes ?? this.questionTypes,
       quizLanguage: quizLanguage ?? this.quizLanguage,
+      isPublic: isPublic ?? this.isPublic,
     );
   }
 
@@ -111,6 +115,7 @@ class QuizConfigModel extends Equatable {
       'difficulty': difficulty.value,
       'questionTypes': questionTypes.map((e) => e.value).toList(),
       'quizLanguage': quizLanguage,
+      'isPublic': isPublic,
     };
   }
 
@@ -135,6 +140,7 @@ class QuizConfigModel extends Equatable {
             }
           : rawTypes,
       quizLanguage: map['quizLanguage'] as String?,
+      isPublic: map['isPublic'] as bool? ?? false,
     );
   }
 
@@ -147,5 +153,6 @@ class QuizConfigModel extends Equatable {
         difficulty,
         questionTypes,
         quizLanguage,
+        isPublic,
       ];
 }

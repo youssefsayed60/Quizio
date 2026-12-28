@@ -1,5 +1,6 @@
 import '../../../upload/data/models/generated_quiz_model.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
+import '../../../upload/data/services/quiz_storage_service.dart';
 import '../../data/models/quiz_attempt_model.dart';
 import '../../data/models/revision_question_model.dart';
 import '../../data/models/topic_performance_model.dart';
@@ -12,11 +13,13 @@ class QuizRepositoryImpl implements QuizRepository {
   final QuizLocalDatabase _localDb;
   final QuizHistoryRemoteService _remoteService;
   final QuizAiService _aiService;
+  final QuizStorageService? _quizStorageService;
 
   QuizRepositoryImpl({
     required this._localDb,
     required this._remoteService,
     required this._aiService,
+    this._quizStorageService,
   });
 
   @override
@@ -106,5 +109,21 @@ class QuizRepositoryImpl implements QuizRepository {
     );
     await _localDb.saveQuiz(generated);
     return generated;
+  }
+
+  @override
+  Future<GeneratedQuizModel> updateQuizVisibility({
+    required GeneratedQuizModel quiz,
+    required bool isPublic,
+  }) async {
+    final storage = _quizStorageService;
+    final updated = storage != null
+        ? await storage.updateQuizPublicStatus(quiz: quiz, isPublic: isPublic)
+        : quiz.copyWith(
+            isPublic: isPublic,
+            config: quiz.config.copyWith(isPublic: isPublic),
+          );
+    await _localDb.saveQuiz(updated);
+    return updated;
   }
 }

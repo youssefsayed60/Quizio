@@ -112,6 +112,7 @@ Provide a subtle, high-yield study hint for this question without giving away th
     final updatedConfig = baseQuiz.config.copyWith(
       difficulty: targetDifficulty,
       questionCount: targetCount,
+      isPublic: false,
     );
 
     final documents = await _resolveSourceDocuments(baseQuiz);

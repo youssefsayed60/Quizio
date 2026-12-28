@@ -128,7 +128,7 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                   showBackButton: widget.showBackButton,
                   title: state.hasDocument
                       ? LocaleKeys.uploadQuizConfigHeader.tr()
-                      : null,
+                      : LocaleKeys.uploadAdd.tr(),
                   onBackTap: () => Navigator.of(context).maybePop(),
                 ),
                 Expanded(
@@ -358,6 +358,8 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                                     bloc.add(DifficultyChanged(diff)),
                                 onQuestionTypeToggled: (type) =>
                                     bloc.add(QuestionTypeToggled(type)),
+                                onPublicToggled: (isPublic) =>
+                                    bloc.add(QuizPublicToggled(isPublic)),
                               ),
                               SizedBox(height: 24.h),
                               GenerateQuizButton(

@@ -131,348 +131,370 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: LocaleKeys.quizQuizzesAndPractice.tr(),
-      ),
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _loadSaved,
-          color: AppColors.primaryLight,
-          backgroundColor: AppColors.surface,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.all(AppConstants.horizontalPadding.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Quick Upload / Library & Generate CTA
-                Container(
-                  padding: EdgeInsets.all(18.w),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.primary, AppColors.secondary],
-                    ),
-                    borderRadius: BorderRadius.circular(22.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(
-                          alpha: AppColors.isDark ? 0.35 : 0.15,
-                        ),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
+        child: Column(
+          children: [
+            AppTopBar(
+              title: LocaleKeys.quizQuizzesAndPractice.tr(),
+              onBackTap: Navigator.of(context).maybePop,
+              showBackButton: true,
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _loadSaved,
+                color: AppColors.primaryLight,
+                backgroundColor: AppColors.surface,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.all(AppConstants.horizontalPadding.w),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Quick Upload / Library & Generate CTA
                       Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                          vertical: 4.h,
-                        ),
+                        padding: EdgeInsets.all(18.w),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.auto_awesome_rounded,
-                              color: Colors.amberAccent,
-                              size: 13.sp,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [AppColors.primary, AppColors.secondary],
+                          ),
+                          borderRadius: BorderRadius.circular(22.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(
+                                alpha: AppColors.isDark ? 0.35 : 0.15,
+                              ),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
                             ),
-                            SizedBox(width: 5.w),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10.w,
+                                vertical: 4.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    color: Colors.amberAccent,
+                                    size: 13.sp,
+                                  ),
+                                  SizedBox(width: 5.w),
+                                  Text(
+                                    LocaleKeys.quizAiQuizEngine.tr(),
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10.sp,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 10.h),
                             Text(
-                              LocaleKeys.quizAiQuizEngine.tr(),
+                              LocaleKeys.quizGenerateNewQuizTitle.tr(),
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 10.sp,
+                                fontSize: 18.sp,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: 0.6,
                               ),
+                            ),
+                            SizedBox(height: 6.h),
+                            Text(
+                              LocaleKeys.quizGenerateNewQuizSubtitle.tr(),
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 12.5.sp,
+                                height: 1.35,
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () async {
+                                      await AppRouter.goToUpload(
+                                        context,
+                                        showBackButton: true,
+                                      );
+                                      _loadSaved();
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: AppColors.primary,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 10.w,
+                                        vertical: 12.h,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                    ),
+                                    icon: Icon(
+                                      Icons.upload_file_rounded,
+                                      size: 18.sp,
+                                    ),
+                                    label: Text(
+                                      LocaleKeys.quizUploadNew.tr(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5.sp,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 10.w),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final selected =
+                                          await AppRouter.goToLibrarySelection(
+                                            context,
+                                          );
+                                      if (selected != null &&
+                                          selected.isNotEmpty &&
+                                          context.mounted) {
+                                        await AppRouter.goToUpload(
+                                          context,
+                                          showBackButton: true,
+                                          initialLibraryMaterials: selected,
+                                        );
+                                        _loadSaved();
+                                      }
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: Colors.white.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      foregroundColor: Colors.white,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 10.w,
+                                        vertical: 12.h,
+                                      ),
+                                      side: BorderSide(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.55,
+                                        ),
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                    ),
+                                    icon: Icon(
+                                      Icons.folder_copy_outlined,
+                                      size: 18.sp,
+                                    ),
+                                    label: Text(
+                                      LocaleKeys.quizFromLibrary.tr(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5.sp,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      SizedBox(height: 10.h),
-                      Text(
-                        LocaleKeys.quizGenerateNewQuizTitle.tr(),
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(height: 6.h),
-                      Text(
-                        LocaleKeys.quizGenerateNewQuizSubtitle.tr(),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.88),
-                          fontSize: 12.5.sp,
-                          height: 1.35,
-                        ),
-                      ),
-                      SizedBox(height: 16.h),
+                      SizedBox(height: 14.h),
+
                       Row(
                         children: [
                           Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () async {
-                                await AppRouter.goToUpload(
-                                  context,
-                                  showBackButton: true,
-                                );
-                                _loadSaved();
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: AppColors.primary,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10.w,
-                                  vertical: 12.h,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                              icon: Icon(
-                                Icons.upload_file_rounded,
-                                size: 18.sp,
-                              ),
-                              label: Text(
-                                LocaleKeys.quizUploadNew.tr(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5.sp,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                            child: _HubQuickTile(
+                              icon: Icons.history_rounded,
+                              color: AppColors.primaryLight,
+                              title: LocaleKeys.quizLearningHistory.tr(),
+                              subtitle: LocaleKeys.quizCompareAttempts.tr(),
+                              onTap: () => AppRouter.goToQuizHistory(context),
                             ),
                           ),
                           SizedBox(width: 10.w),
                           Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () async {
-                                final selected =
-                                    await AppRouter.goToLibrarySelection(
-                                      context,
-                                    );
-                                if (selected != null &&
-                                    selected.isNotEmpty &&
-                                    context.mounted) {
-                                  await AppRouter.goToUpload(
-                                    context,
-                                    showBackButton: true,
-                                    initialLibraryMaterials: selected,
-                                  );
-                                  _loadSaved();
-                                }
-                              },
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: Colors.white.withValues(
-                                  alpha: 0.14,
-                                ),
-                                foregroundColor: Colors.white,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10.w,
-                                  vertical: 12.h,
-                                ),
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.55),
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                              icon: Icon(
-                                Icons.folder_copy_outlined,
-                                size: 18.sp,
-                              ),
-                              label: Text(
-                                LocaleKeys.quizFromLibrary.tr(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5.sp,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                            child: _HubQuickTile(
+                              icon: Icons.bookmark_added_outlined,
+                              color: AppColors.tertiaryLight,
+                              title: LocaleKeys.quizRevisionList.tr(),
+                              subtitle: LocaleKeys.quizDrillMistakes.tr(),
+                              onTap: () => AppRouter.goToRevisionList(context),
                             ),
                           ),
                         ],
                       ),
+                      SizedBox(height: 22.h),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              LocaleKeys.quizYourGeneratedQuizzes.tr(),
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (!_isLoading && hasMoreThanFive)
+                            TextButton.icon(
+                              onPressed: () async {
+                                await AppRouter.goToAllGeneratedQuizzes(
+                                  context,
+                                );
+                                _loadSaved();
+                              },
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w,
+                                  vertical: 4.h,
+                                ),
+                              ),
+                              icon: Text(
+                                LocaleKeys.quizSeeAllCount.tr(
+                                  namedArgs: {
+                                    'count': _savedQuizzes.length.trNum(
+                                      context,
+                                    ),
+                                  },
+                                ),
+                                style: TextStyle(
+                                  color: AppColors.primaryLight,
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              label: Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                color: AppColors.primaryLight,
+                                size: 13.sp,
+                              ),
+                            ),
+                        ],
+                      ),
+                      SizedBox(height: 10.h),
+
+                      if (_isLoading)
+                        const QuizCardShimmerList(
+                          itemCount: 4,
+                          shrinkWrap: true,
+                        )
+                      else if (_savedQuizzes.isEmpty)
+                        Container(
+                          padding: EdgeInsets.all(22.w),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceCard,
+                            borderRadius: BorderRadius.circular(18.r),
+                            border: Border.all(
+                              color: AppColors.border.withValues(alpha: 0.55),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.quiz_outlined,
+                                color: AppColors.textMuted,
+                                size: 36.sp,
+                              ),
+                              SizedBox(height: 10.h),
+                              Text(
+                                LocaleKeys.quizNoQuizzesYet.tr(),
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 14.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                LocaleKeys.quizNoQuizzesSubtitle.tr(),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12.5.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        ...previewQuizzes.map(
+                          (q) => Padding(
+                            padding: EdgeInsets.only(bottom: 10.h),
+                            child: GeneratedQuizListCard(
+                              quiz: q,
+                              onTap: () => AppRouter.goToQuiz(context, quiz: q),
+                            ),
+                          ),
+                        ),
+                        if (hasMoreThanFive) ...[
+                          SizedBox(height: 4.h),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              await AppRouter.goToAllGeneratedQuizzes(context);
+                              _loadSaved();
+                            },
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.surfaceCard,
+                              padding: EdgeInsets.symmetric(vertical: 12.h),
+                              side: BorderSide(
+                                color: AppColors.primaryLight.withValues(
+                                  alpha: 0.45,
+                                ),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14.r),
+                              ),
+                            ),
+                            icon: Icon(
+                              Icons.grid_view_rounded,
+                              color: AppColors.primaryLight,
+                              size: 18.sp,
+                            ),
+                            label: Text(
+                              LocaleKeys.quizSeeAllGenerated.tr(
+                                namedArgs: {
+                                  'count': _savedQuizzes.length.trNum(context),
+                                },
+                              ),
+                              style: TextStyle(
+                                color: AppColors.primaryLight,
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ],
                   ),
                 ),
-                SizedBox(height: 14.h),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: _HubQuickTile(
-                        icon: Icons.history_rounded,
-                        color: AppColors.primaryLight,
-                        title: LocaleKeys.quizLearningHistory.tr(),
-                        subtitle: LocaleKeys.quizCompareAttempts.tr(),
-                        onTap: () => AppRouter.goToQuizHistory(context),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: _HubQuickTile(
-                        icon: Icons.bookmark_added_outlined,
-                        color: AppColors.tertiaryLight,
-                        title: LocaleKeys.quizRevisionList.tr(),
-                        subtitle: LocaleKeys.quizDrillMistakes.tr(),
-                        onTap: () => AppRouter.goToRevisionList(context),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 22.h),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        LocaleKeys.quizYourGeneratedQuizzes.tr(),
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    if (!_isLoading && hasMoreThanFive)
-                      TextButton.icon(
-                        onPressed: () async {
-                          await AppRouter.goToAllGeneratedQuizzes(context);
-                          _loadSaved();
-                        },
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 10.w,
-                            vertical: 4.h,
-                          ),
-                        ),
-                        icon: Text(
-                          LocaleKeys.quizSeeAllCount.tr(
-                            namedArgs: {
-                              'count': _savedQuizzes.length.trNum(context),
-                            },
-                          ),
-                          style: TextStyle(
-                            color: AppColors.primaryLight,
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        label: Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: AppColors.primaryLight,
-                          size: 13.sp,
-                        ),
-                      ),
-                  ],
-                ),
-                SizedBox(height: 10.h),
-
-                if (_isLoading)
-                  const QuizCardShimmerList(itemCount: 4, shrinkWrap: true)
-                else if (_savedQuizzes.isEmpty)
-                  Container(
-                    padding: EdgeInsets.all(22.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceCard,
-                      borderRadius: BorderRadius.circular(18.r),
-                      border: Border.all(
-                        color: AppColors.border.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.quiz_outlined,
-                          color: AppColors.textMuted,
-                          size: 36.sp,
-                        ),
-                        SizedBox(height: 10.h),
-                        Text(
-                          LocaleKeys.quizNoQuizzesYet.tr(),
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 14.5.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          LocaleKeys.quizNoQuizzesSubtitle.tr(),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.5.sp,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  ...previewQuizzes.map(
-                    (q) => Padding(
-                      padding: EdgeInsets.only(bottom: 10.h),
-                      child: GeneratedQuizListCard(
-                        quiz: q,
-                        onTap: () => AppRouter.goToQuiz(context, quiz: q),
-                      ),
-                    ),
-                  ),
-                  if (hasMoreThanFive) ...[
-                    SizedBox(height: 4.h),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        await AppRouter.goToAllGeneratedQuizzes(context);
-                        _loadSaved();
-                      },
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: AppColors.surfaceCard,
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
-                        side: BorderSide(
-                          color: AppColors.primaryLight.withValues(alpha: 0.45),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14.r),
-                        ),
-                      ),
-                      icon: Icon(
-                        Icons.grid_view_rounded,
-                        color: AppColors.primaryLight,
-                        size: 18.sp,
-                      ),
-                      label: Text(
-                        LocaleKeys.quizSeeAllGenerated.tr(
-                          namedArgs: {
-                            'count': _savedQuizzes.length.trNum(context),
-                          },
-                        ),
-                        style: TextStyle(
-                          color: AppColors.primaryLight,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

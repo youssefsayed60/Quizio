@@ -81,6 +81,7 @@ class QuizSessionState extends Equatable {
   final Set<String> revisionQuestionIds;
   final int currentStreakDays;
   final String userName;
+  final bool isOwner;
   final String? errorMessage;
 
   const QuizSessionState({
@@ -100,6 +101,7 @@ class QuizSessionState extends Equatable {
     this.revisionQuestionIds = const {},
     this.currentStreakDays = 1,
     this.userName = 'Student',
+    this.isOwner = true,
     this.errorMessage,
   });
 
@@ -156,6 +158,7 @@ class QuizSessionState extends Equatable {
     Set<String>? revisionQuestionIds,
     int? currentStreakDays,
     String? userName,
+    bool? isOwner,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -179,6 +182,7 @@ class QuizSessionState extends Equatable {
       revisionQuestionIds: revisionQuestionIds ?? this.revisionQuestionIds,
       currentStreakDays: currentStreakDays ?? this.currentStreakDays,
       userName: userName ?? this.userName,
+      isOwner: isOwner ?? this.isOwner,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -201,6 +205,7 @@ class QuizSessionState extends Equatable {
         revisionQuestionIds,
         currentStreakDays,
         userName,
+        isOwner,
         errorMessage,
       ];
 }

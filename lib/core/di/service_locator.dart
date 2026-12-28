@@ -46,6 +46,8 @@ import '../../features/assistant/data/services/assistant_chat_history_service.da
 import '../../features/assistant/data/services/assistant_chat_service.dart';
 import '../../features/assistant/data/services/learning_path_service.dart';
 import '../../features/assistant/data/services/performance_analytics_service.dart';
+import '../../features/community/data/repositories/community_repository.dart';
+import '../../features/community/presentation/bloc/community_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -84,7 +86,11 @@ Future<void> setupServiceLocator() async {
     getIt.registerLazySingleton<UploadAiService>(UploadAiService.new);
   }
   if (!getIt.isRegistered<QuizStorageService>()) {
-    getIt.registerLazySingleton<QuizStorageService>(QuizStorageService.new);
+    getIt.registerLazySingleton<QuizStorageService>(
+      () => QuizStorageService(
+        educationRepository: getIt<EducationRepository>(),
+      ),
+    );
   }
   if (!getIt.isRegistered<MaterialStorageService>()) {
     getIt.registerLazySingleton<MaterialStorageService>(
@@ -234,6 +240,7 @@ Future<void> setupServiceLocator() async {
         localDb: getIt<QuizLocalDatabase>(),
         remoteService: getIt<QuizHistoryRemoteService>(),
         aiService: getIt<QuizAiService>(),
+        quizStorageService: getIt<QuizStorageService>(),
       ),
     );
   }
@@ -344,6 +351,22 @@ Future<void> setupServiceLocator() async {
         localDb: getIt<EducationLocalDatabase>(),
         remoteService: getIt<EducationRemoteService>(),
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // School & University Community Feature
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<CommunityRepository>()) {
+    getIt.registerLazySingleton<CommunityRepository>(
+      () => FirestoreCommunityRepository(
+        educationRepository: getIt<EducationRepository>(),
+      ),
+    );
+  }
+  if (!getIt.isRegistered<CommunityBloc>()) {
+    getIt.registerFactory<CommunityBloc>(
+      () => CommunityBloc(repository: getIt<CommunityRepository>()),
     );
   }
 }
