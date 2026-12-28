@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:uuid/uuid.dart';
 
-import '../../domain/models/education_models.dart';
+import '../models/education_models.dart';
 import '../services/education_local_database.dart';
 import '../services/education_remote_service.dart';
 

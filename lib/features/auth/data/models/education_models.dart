@@ -215,6 +215,7 @@ class EducationSchool extends Equatable {
   final String id;
   final String nameEn;
   final String nameAr;
+  final String? schoolDomain;
   final String category;
   final String systemType;
   final String governorate;
@@ -231,6 +232,7 @@ class EducationSchool extends Equatable {
     required this.id,
     required this.nameEn,
     required this.nameAr,
+    this.schoolDomain,
     required this.category,
     required this.systemType,
     this.governorate = '',
@@ -262,10 +264,12 @@ class EducationSchool extends Equatable {
     Map<String, dynamic> map, {
     String? syncState,
   }) {
+    final rawDomain = (map['schoolDomain'] ?? map['school_domain'])?.toString().trim();
     return EducationSchool(
       id: (map['id'] ?? '').toString(),
       nameEn: (map['nameEn'] ?? map['name_en'] ?? '').toString(),
       nameAr: (map['nameAr'] ?? map['name_ar'] ?? '').toString(),
+      schoolDomain: (rawDomain != null && rawDomain.isNotEmpty) ? rawDomain : null,
       category: (map['category'] ?? 'custom').toString(),
       systemType: (map['systemType'] ?? map['system_type'] ?? 'custom').toString(),
       governorate: (map['governorate'] ?? '').toString(),
@@ -286,6 +290,7 @@ class EducationSchool extends Equatable {
         'id': id,
         'nameEn': nameEn,
         'nameAr': nameAr,
+        'schoolDomain': schoolDomain,
         'category': category,
         'systemType': systemType,
         'governorate': governorate,
@@ -304,6 +309,7 @@ class EducationSchool extends Equatable {
         'id': id,
         'name_en': nameEn,
         'name_ar': nameAr,
+        'school_domain': schoolDomain,
         'category': category,
         'system_type': systemType,
         'governorate': governorate,
@@ -324,6 +330,7 @@ class EducationSchool extends Equatable {
         id,
         nameEn,
         nameAr,
+        schoolDomain,
         category,
         systemType,
         governorate,

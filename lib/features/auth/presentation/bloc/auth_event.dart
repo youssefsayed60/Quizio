@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import '../../../education/domain/models/education_models.dart';
+import '../../data/models/education_models.dart';
 
 abstract class AuthEvent extends Equatable {
   const AuthEvent();

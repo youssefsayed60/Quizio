@@ -8,6 +8,8 @@ import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/security/biometric_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../data/models/education_models.dart';
+import '../widgets/auth/sign_up_education_section.dart';
 import '../../../education/domain/models/education_models.dart';
 import '../../../education/presentation/widgets/sign_up_education_section.dart';
 import '../../data/services/biometric_login_service.dart';

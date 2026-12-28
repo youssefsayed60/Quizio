@@ -3,9 +3,9 @@ import 'dart:ui' as ui show TextDirection;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/localization/locale_keys.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../domain/models/education_models.dart';
+import '../../../../../core/localization/locale_keys.dart';
+import '../../../../../core/theme/app_colors.dart';
+import '../../../data/models/education_models.dart';
 
 enum AddEducationEntityType {
   school,

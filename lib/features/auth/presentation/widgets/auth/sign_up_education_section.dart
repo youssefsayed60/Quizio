@@ -1,11 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/di/service_locator.dart';
-import '../../../../core/localization/locale_keys.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../data/repositories/education_repository.dart';
-import '../../domain/models/education_models.dart';
+import '../../../../../core/di/service_locator.dart';
+import '../../../../../core/localization/locale_keys.dart';
+import '../../../../../core/theme/app_colors.dart';
+import '../../../data/models/education_models.dart';
+import '../../../data/repositories/education_repository.dart';
 import 'add_education_entry_dialog.dart';
 import 'searchable_education_field.dart';
 

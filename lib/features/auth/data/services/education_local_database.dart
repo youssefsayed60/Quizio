@@ -6,11 +6,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
-import '../../domain/models/education_models.dart';
+import '../models/education_models.dart';
 
 class EducationLocalDatabase {
   static const String _dbName = 'quizio_education.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
   static const String _seedAssetPath = 'assets/data/egypt_education_seed.json';
 
   Database? _database;
@@ -74,6 +74,7 @@ class EducationLocalDatabase {
             id TEXT PRIMARY KEY,
             name_en TEXT NOT NULL,
             name_ar TEXT NOT NULL,
+            school_domain TEXT,
             category TEXT NOT NULL,
             system_type TEXT NOT NULL,
             governorate TEXT NOT NULL,
@@ -157,6 +158,21 @@ class EducationLocalDatabase {
         await db.execute(
           'CREATE INDEX idx_years_sys ON education_academic_years(year_system_id, sort_order)',
         );
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          final columns = await db.rawQuery(
+            'PRAGMA table_info(education_schools)',
+          );
+          final hasSchoolDomain = columns.any(
+            (col) => col['name']?.toString() == 'school_domain',
+          );
+          if (!hasSchoolDomain) {
+            await db.execute(
+              'ALTER TABLE education_schools ADD COLUMN school_domain TEXT',
+            );
+          }
+        }
       },
     );
 
@@ -260,7 +276,7 @@ class EducationLocalDatabase {
       batch.insert(
         'education_schools',
         school.toDbRow(),
-        conflictAlgorithm: ConflictAlgorithm.ignore,
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
 

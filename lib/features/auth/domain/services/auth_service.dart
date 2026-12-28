@@ -2,7 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../education/domain/models/education_models.dart';
+import '../../data/models/education_models.dart';
 import '../../data/models/user_model.dart';
 
 class AuthService {
@@ -203,6 +203,7 @@ class AuthService {
         schoolId: educationSelection?.school?.id,
         schoolNameEn: educationSelection?.school?.nameEn,
         schoolNameAr: educationSelection?.school?.nameAr,
+        schoolDomain: educationSelection?.school?.schoolDomain,
         schoolGradeId: educationSelection?.grade?.id,
         schoolGradeNameEn: educationSelection?.grade?.nameEn,
         schoolGradeNameAr: educationSelection?.grade?.nameAr,

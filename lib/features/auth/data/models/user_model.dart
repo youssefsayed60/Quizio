@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../../education/domain/models/education_models.dart';
+import 'education_models.dart';
 
 class UserModel {
   final String uid;
@@ -16,6 +16,7 @@ class UserModel {
   final String? schoolId;
   final String? schoolNameEn;
   final String? schoolNameAr;
+  final String? schoolDomain;
   final String? schoolGradeId;
   final String? schoolGradeNameEn;
   final String? schoolGradeNameAr;
@@ -51,6 +52,7 @@ class UserModel {
     this.schoolId,
     this.schoolNameEn,
     this.schoolNameAr,
+    this.schoolDomain,
     this.schoolGradeId,
     this.schoolGradeNameEn,
     this.schoolGradeNameAr,
@@ -90,6 +92,8 @@ class UserModel {
       if (schoolId != null) 'schoolId': schoolId,
       if (schoolNameEn != null) 'schoolNameEn': schoolNameEn,
       if (schoolNameAr != null) 'schoolNameAr': schoolNameAr,
+      if (schoolDomain != null && schoolDomain!.trim().isNotEmpty)
+        'schoolDomain': schoolDomain!.trim(),
       if (schoolGradeId != null) 'schoolGradeId': schoolGradeId,
       if (schoolGradeNameEn != null) 'schoolGradeNameEn': schoolGradeNameEn,
       if (schoolGradeNameAr != null) 'schoolGradeNameAr': schoolGradeNameAr,
@@ -162,6 +166,7 @@ class UserModel {
       schoolId: map['schoolId'] as String?,
       schoolNameEn: map['schoolNameEn'] as String?,
       schoolNameAr: map['schoolNameAr'] as String?,
+      schoolDomain: map['schoolDomain'] as String?,
       schoolGradeId: map['schoolGradeId'] as String?,
       schoolGradeNameEn: map['schoolGradeNameEn'] as String?,
       schoolGradeNameAr: map['schoolGradeNameAr'] as String?,
