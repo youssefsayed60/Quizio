@@ -2,6 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:quizio/core/widgets/app_top_bar.dart';
+import 'package:quizio/core/widgets/bottom_navigation_bar.dart';
+import 'package:quizio/features/library/presentation/ui/library_presenter.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/bottom_navigation_bar.dart';
@@ -11,6 +14,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../arena/screens/arena_screen.dart';
 import '../../community/presentation/bloc/community_bloc.dart';
 import '../../community/presentation/bloc/community_event.dart';
 import '../../community/presentation/screens/community_screen.dart';
@@ -133,10 +137,7 @@ class _HomeView extends StatelessWidget {
               onToggleLanguage: () => _toggleLocale(context),
             ),
             const LibraryPresenter(),
-            _PlaceholderTabView(
-              tabIndex: 2,
-              onToggleLanguage: () => _toggleLocale(context),
-            ),
+            const ArenaScreen(),
             CommunityScreen(isSchoolHint: data.stats.isSchool),
             const ProfileScreen(),
           ],
@@ -301,6 +302,7 @@ class _HomeDashboardContent extends StatelessWidget {
 
   Future<void> _openQuizScreen(BuildContext context, HomeBloc bloc) async {
     await AppRouter.goToQuiz(context);
+    bloc.add(const HomeRefreshed());
   }
 
   void _showSnackBar(BuildContext context, String message) {

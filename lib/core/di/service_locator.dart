@@ -48,6 +48,8 @@ import '../../features/assistant/data/services/learning_path_service.dart';
 import '../../features/assistant/data/services/performance_analytics_service.dart';
 import '../../features/community/data/repositories/community_repository.dart';
 import '../../features/community/presentation/bloc/community_bloc.dart';
+import '../../features/arena/repository/arena_repository.dart';
+import '../../features/arena/bloc/arena_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -367,6 +369,20 @@ Future<void> setupServiceLocator() async {
   if (!getIt.isRegistered<CommunityBloc>()) {
     getIt.registerFactory<CommunityBloc>(
       () => CommunityBloc(repository: getIt<CommunityRepository>()),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Arena Feature - Repository & BLoC
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<ArenaRepository>()) {
+    getIt.registerLazySingleton<ArenaRepository>(
+      () => FirestoreArenaRepository(),
+    );
+  }
+  if (!getIt.isRegistered<ArenaBloc>()) {
+    getIt.registerFactory<ArenaBloc>(
+      () => ArenaBloc(repository: getIt<ArenaRepository>()),
     );
   }
 }
