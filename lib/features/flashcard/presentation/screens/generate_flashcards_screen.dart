@@ -753,7 +753,7 @@ class _DraftTile extends StatelessWidget {
         backgroundColor: AppColors.surface,
         title: Text(
           'flashcards.edit_card'.tr(),
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: AppColors.textPrimary),
         ),
         content: SingleChildScrollView(
           child: Column(

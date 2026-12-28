@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/di/service_locator.dart';
 import 'core/navigation/app_router.dart';
+import 'core/state/app_settings_cubit.dart';
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
 
@@ -30,6 +33,7 @@ Future<void> main() async {
   );
 
   await setupServiceLocator();
+  await getIt<AppSettingsCubit>().load();
 
   runApp(
     EasyLocalization(
@@ -40,7 +44,10 @@ Future<void> main() async {
       path: 'assets/lang',
       fallbackLocale: const Locale('en'),
       useFallbackTranslations: true,
-      child: const MyApp(),
+      child: BlocProvider<AppSettingsCubit>.value(
+        value: getIt<AppSettingsCubit>(),
+        child: const MyApp(),
+      ),
     ),
   );
 }
@@ -55,15 +62,60 @@ class MyApp extends StatelessWidget {
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (context, child) {
-        return MaterialApp(
-          title: 'Quizio',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.darkTheme,
-          locale: context.locale,
-          supportedLocales: context.supportedLocales,
-          localizationsDelegates: context.localizationDelegates,
-          initialRoute: AppRoutes.splash,
-          onGenerateRoute: AppRouter.onGenerateRoute,
+        return BlocBuilder<AppSettingsCubit, AppSettingsState>(
+          builder: (context, settings) {
+            final languageCode = context.locale.languageCode;
+            final isDark = settings.isDark;
+            final isArabic = languageCode == 'ar';
+
+            return MaterialApp(
+              title: 'Quizio',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.build(
+                brightness: Brightness.light,
+                languageCode: languageCode,
+              ),
+              darkTheme: AppTheme.build(
+                brightness: Brightness.dark,
+                languageCode: languageCode,
+              ),
+              themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+              locale: context.locale,
+              supportedLocales: context.supportedLocales,
+              localizationsDelegates: context.localizationDelegates,
+              initialRoute: AppRoutes.splash,
+              onGenerateRoute: AppRouter.onGenerateRoute,
+              builder: (context, navigatorChild) {
+                // Keep AppColors in sync with the *resolved* brightness so
+                // hardcoded color usages follow the active theme.
+                AppColors.isDark =
+                    Theme.of(context).brightness == Brightness.dark;
+
+                Widget result = navigatorChild ?? const SizedBox.shrink();
+
+                // Force a full subtree rebuild on theme change so widgets
+                // reading AppColors getters directly pick up the new palette.
+                result = KeyedSubtree(
+                  key: ValueKey(
+                    'theme_${Theme.of(context).brightness}',
+                  ),
+                  child: result,
+                );
+
+                // Arabic glyphs read smaller — give them a slight scale boost.
+                if (isArabic) {
+                  result = MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                          textScaler: const TextScaler.linear(1.05),
+                        ),
+                    child: result,
+                  );
+                }
+
+                return result;
+              },
+            );
+          },
         );
       },
     );

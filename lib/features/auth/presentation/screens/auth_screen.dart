@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:easy_localization/easy_localization.dart';
+import '../../../../core/di/service_locator.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
+import '../../../../core/security/biometric_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../data/services/biometric_login_service.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -45,8 +50,48 @@ class _AuthViewState extends State<AuthView> {
 
   bool _obscurePassword = true;
   bool _agreeToTerms = false;
+  bool _biometricReady = false;
+  bool _biometricLoading = false;
 
   String _selectedEducationalLevel = 'University / College';
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometricLogin();
+  }
+
+  Future<void> _checkBiometricLogin() async {
+    try {
+      final hasCreds = await getIt<BiometricLoginService>().hasCredentials();
+      final available = await getIt<BiometricService>().isAvailable();
+      if (mounted) {
+        setState(() => _biometricReady = hasCreds && available);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _biometricLogin() async {
+    if (_biometricLoading) return;
+    setState(() => _biometricLoading = true);
+    try {
+      final ok = await getIt<BiometricService>().authenticate(
+        reason: LocaleKeys.biometricSignInReason.tr(),
+      );
+      if (!ok) return;
+      final creds =
+          await getIt<BiometricLoginService>().readCredentials();
+      if (creds == null || !mounted) return;
+      context.read<AuthBloc>().add(
+            AuthLoginRequested(
+              email: creds.email,
+              password: creds.password,
+            ),
+          );
+    } finally {
+      if (mounted) setState(() => _biometricLoading = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -201,15 +246,15 @@ class _AuthViewState extends State<AuthView> {
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
+                            children: [
                               Text('Username ', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _usernameController,
-                            style: const TextStyle(color: AppColors.textPrimary),
-                            decoration: const InputDecoration(
+                            style: TextStyle(color: AppColors.textPrimary),
+                            decoration: InputDecoration(
                               hintText: 'alex_morgan',
                               prefixIcon: Icon(Icons.alternate_email, color: AppColors.textSecondary),
                             ),
@@ -237,15 +282,15 @@ class _AuthViewState extends State<AuthView> {
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
+                            children: [
                               Text('University / School Name', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _universityController,
-                            style: const TextStyle(color: AppColors.textPrimary),
-                            decoration: const InputDecoration(
+                            style: TextStyle(color: AppColors.textPrimary),
+                            decoration: InputDecoration(
                               hintText: 'e.g. Stanford University',
                               prefixIcon: Icon(Icons.school_outlined, color: AppColors.textSecondary),
                             ),
@@ -264,7 +309,7 @@ class _AuthViewState extends State<AuthView> {
                         children: [
                           Text(
                             'Email Address',
-                            style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                           ),
 
                         ],
@@ -274,10 +319,10 @@ class _AuthViewState extends State<AuthView> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      style: const TextStyle(color: AppColors.textPrimary),
+                      style: TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'alex@university.edu',
-                        prefixIcon: const Icon(Icons.mail_outline, color: AppColors.textSecondary),
+                        prefixIcon: Icon(Icons.mail_outline, color: AppColors.textSecondary),
                       ),
                       validator: (v) {
                         if (v == null || v.isEmpty) {
@@ -296,7 +341,7 @@ class _AuthViewState extends State<AuthView> {
                       alignment: Alignment.centerLeft,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
+                        children: [
                           Text('Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                           Text('8+ chars & 1 symbol', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                         ],
@@ -306,10 +351,10 @@ class _AuthViewState extends State<AuthView> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      style: const TextStyle(color: AppColors.textPrimary),
+                      style: TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: '••••••••••••',
-                        prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textSecondary),
+                        prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
                         suffixIcon: IconButton(
                           icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -344,7 +389,7 @@ class _AuthViewState extends State<AuthView> {
                                 activeColor: AppColors.primary,
                                 onChanged: (v) => setState(() => _agreeToTerms = v ?? true),
                               ),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
                                   'I agree to the Terms of Service & Privacy Policy',
                                   style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
@@ -369,11 +414,64 @@ class _AuthViewState extends State<AuthView> {
                         onTap: () {
                           Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
                         },
-                        child: const Text(
+                        child: Text(
                           'Forgot Password?',
                           style: TextStyle(color: AppColors.textSecondary, fontSize: 13, decoration: TextDecoration.underline),
                         ),
                       ),
+                      if (_biometricReady) ...[
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: AppColors.border)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text(
+                                LocaleKeys.orSignInWith.tr(),
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                              ),
+                            ),
+                            Expanded(child: Divider(color: AppColors.border)),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Center(
+                          child: Material(
+                            color: AppColors.surface,
+                            shape: CircleBorder(
+                              side: BorderSide(color: AppColors.border),
+                            ),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: _biometricLoading ? null : _biometricLogin,
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: _biometricLoading
+                                    ? SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.primaryLight,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.fingerprint_rounded,
+                                        size: 30,
+                                        color: AppColors.primaryLight,
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Center(
+                          child: Text(
+                            LocaleKeys.biometricSignIn.tr(),
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                          ),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 20),
                   ],

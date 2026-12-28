@@ -1,5 +1,10 @@
 import 'package:get_it/get_it.dart';
 
+import '../security/biometric_service.dart';
+import '../state/app_settings_cubit.dart';
+import '../../features/profile/data/services/account_security_service.dart';
+import '../../features/auth/data/services/biometric_login_service.dart';
+
 import '../../features/upload/data/repositories/upload_repository_impl.dart';
 import '../../features/upload/data/services/document_parser_service.dart';
 import '../../features/upload/data/services/file_picker_service.dart';
@@ -34,10 +39,33 @@ import '../../features/flashcard/data/repositories/flashcard_repository_impl.dar
 import '../../features/flashcard/data/services/flashcard_ai_service.dart';
 import '../../features/flashcard/data/services/flashcard_remote_service.dart';
 import '../../features/flashcard/domain/repositories/flashcard_repository.dart';
+import '../../features/assistant/data/services/assistant_chat_history_service.dart';
+import '../../features/assistant/data/services/assistant_chat_service.dart';
+import '../../features/assistant/data/services/learning_path_service.dart';
+import '../../features/assistant/data/services/performance_analytics_service.dart';
 
 final getIt = GetIt.instance;
 
 Future<void> setupServiceLocator() async {
+  // ---------------------------------------------------------------------------
+ // Core - Settings & Security
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<AppSettingsCubit>()) {
+    getIt.registerLazySingleton<AppSettingsCubit>(AppSettingsCubit.new);
+  }
+  if (!getIt.isRegistered<BiometricService>()) {
+    getIt.registerLazySingleton<BiometricService>(BiometricService.new);
+  }
+  if (!getIt.isRegistered<AccountSecurityService>()) {
+    getIt.registerLazySingleton<AccountSecurityService>(
+      AccountSecurityService.new,
+    );
+  }
+  if (!getIt.isRegistered<BiometricLoginService>()) {
+    getIt.registerLazySingleton<BiometricLoginService>(
+      BiometricLoginService.new,
+    );
+  }
   // ---------------------------------------------------------------------------
   // Upload Feature - Services
   // ---------------------------------------------------------------------------
@@ -228,7 +256,10 @@ Future<void> setupServiceLocator() async {
   }
   if (!getIt.isRegistered<ProfileBloc>()) {
     getIt.registerFactory<ProfileBloc>(
-      () => ProfileBloc(repository: getIt<ProfileRepository>()),
+      () => ProfileBloc(
+        repository: getIt<ProfileRepository>(),
+        appSettings: getIt<AppSettingsCubit>(),
+      ),
     );
   }
 
@@ -249,6 +280,44 @@ Future<void> setupServiceLocator() async {
         remote: getIt<FlashcardRemoteService>(),
         materialPersistence: getIt<QuizMaterialPersistenceService>(),
         documentParser: getIt<DocumentParserService>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Assistant Feature - Analytics, Chat & Learning Path
+  // ---------------------------------------------------------------------------
+  if (!getIt.isRegistered<PerformanceAnalyticsService>()) {
+    getIt.registerLazySingleton<PerformanceAnalyticsService>(
+      () => PerformanceAnalyticsService(
+        remoteHistory: getIt<QuizHistoryRemoteService>(),
+        quizStorage: getIt<QuizStorageService>(),
+        flashcardRepo: getIt<FlashcardRepository>(),
+      ),
+    );
+  }
+  if (!getIt.isRegistered<AssistantChatHistoryService>()) {
+    getIt.registerLazySingleton<AssistantChatHistoryService>(
+      AssistantChatHistoryService.new,
+    );
+  }
+  if (!getIt.isRegistered<AssistantChatService>()) {
+    getIt.registerLazySingleton<AssistantChatService>(
+      () => AssistantChatService(
+        materialPersistence: getIt<QuizMaterialPersistenceService>(),
+        documentParser: getIt<DocumentParserService>(),
+        analytics: getIt<PerformanceAnalyticsService>(),
+      ),
+    );
+  }
+  if (!getIt.isRegistered<LearningPathService>()) {
+    getIt.registerLazySingleton<LearningPathService>(
+      () => LearningPathService(
+        analytics: getIt<PerformanceAnalyticsService>(),
+        remoteHistory: getIt<QuizHistoryRemoteService>(),
+        quizStorage: getIt<QuizStorageService>(),
+        materialPersistence: getIt<QuizMaterialPersistenceService>(),
+        flashcardRepo: getIt<FlashcardRepository>(),
       ),
     );
   }

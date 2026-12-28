@@ -51,7 +51,7 @@ void showSuccessDialog(BuildContext context, String message, VoidCallback onDism
                       child: const Icon(Icons.check, color: Colors.white, size: 36),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Success!',
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -63,7 +63,7 @@ void showSuccessDialog(BuildContext context, String message, VoidCallback onDism
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 14,
                         height: 1.4,

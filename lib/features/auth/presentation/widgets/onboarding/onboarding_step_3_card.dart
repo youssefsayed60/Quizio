@@ -29,7 +29,7 @@ class OnboardingStep3Card extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(10)),
                       child: Row(
-                        children: const [
+                        children: [
                           Icon(Icons.picture_as_pdf, color: AppColors.tertiary, size: 12),
                           SizedBox(width: 4),
                           Text('BioChem_Lec4_Synaps...', style: TextStyle(color: AppColors.textPrimary, fontSize: 10, fontWeight: FontWeight.bold)),
@@ -64,7 +64,7 @@ class OnboardingStep3Card extends StatelessWidget {
                             decoration: BoxDecoration(color: AppColors.secondary.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
                             child: const Text('🧠 Neuroscience Core', style: TextStyle(color: AppColors.secondaryLight, fontSize: 10, fontWeight: FontWeight.bold)),
                           ),
-                          const Text('🔄 Tap to flip', style: TextStyle(color: AppColors.textSecondary, fontSize: 10)),
+                          Text('🔄 Tap to flip', style: TextStyle(color: AppColors.textSecondary, fontSize: 10)),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -76,13 +76,13 @@ class OnboardingStep3Card extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text('Neurotransmitters & Synaptic Plasticity', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text('Neurotransmitters & Synaptic Plasticity', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(8)),
                         child: Row(
-                          children: const [
+                          children: [
                             Text('LTP Induction Formula:', style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
                             SizedBox(width: 8),
                             Text('ΔW = η · Pre(t) · Post(t)', style: TextStyle(color: AppColors.primaryLight, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -92,7 +92,7 @@ class OnboardingStep3Card extends StatelessWidget {
                       const SizedBox(height: 8),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
+                        children: [
                           Text('🟠 Due: Today (SM-2 Interval 3d)', style: TextStyle(color: AppColors.tertiary, fontSize: 10)),
                           Text('Card 14 / 86', style: TextStyle(color: AppColors.textSecondary, fontSize: 10)),
                         ],
@@ -139,12 +139,12 @@ class OnboardingStep3Card extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Master Faster with Flashcards\n& Smart Summaries',
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.textPrimary, height: 1.1),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Let Neura AI condense 50-page textbooks into executive key concepts, spaced-repetition memory decks, and audio flashcards on demand.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.3),
           ),
@@ -172,7 +172,7 @@ class OnboardingStep3Card extends StatelessWidget {
           const Icon(Icons.check_circle, color: AppColors.primaryLight, size: 12),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(text, style: const TextStyle(color: AppColors.textSecondary, fontSize: 10)),
+            child: Text(text, style: TextStyle(color: AppColors.textSecondary, fontSize: 10)),
           ),
         ],
       ),
@@ -200,7 +200,7 @@ class _FeaturePill extends StatelessWidget {
         children: [
           Icon(icon, color: AppColors.primaryLight, size: 14),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w500)),
+          Text(label, style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w500)),
         ],
       ),
     );

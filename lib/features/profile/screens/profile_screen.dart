@@ -7,6 +7,7 @@ import 'package:quizio/core/widgets/app_top_bar.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/state/app_settings_cubit.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -20,6 +21,7 @@ import '../widgets/edit_profile_bottom_sheet.dart';
 import '../widgets/mastery_ranking_section.dart';
 import '../widgets/preferences_systems_section.dart';
 import '../widgets/profile_header_card.dart';
+import '../widgets/profile_motion.dart';
 import '../widgets/recent_battles_section.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -84,11 +86,7 @@ class _ProfileView extends StatelessWidget {
           child: switch (state.status) {
             ProfileStatus.initial ||
             ProfileStatus.loading =>
-            const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.primaryLight,
-              ),
-            ),
+            const ProfileShimmer(),
 
             ProfileStatus.error => _ProfileErrorView(
               onRetry: () {
@@ -162,79 +160,87 @@ class _ProfileLoadedBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ProfileHeaderCard(
-                    profile: profile,
-                    onEditTap: () {
-                      _openEditProfile(context, profile, bloc);
-                    },
-                  ),
-
-                  SizedBox(height: AppConstants.sectionSpacing.h),
-
-                  MasteryRankingSection(profile: profile),
-
-                  SizedBox(height: AppConstants.sectionSpacing.h),
-
-                  AchievementsSection(
-                    profile: profile,
-                    onViewAllTap: () {
-                      _showSnackBar(
-                        context,
-                        LocaleKeys.comingSoon.tr(
-                          namedArgs: {
-                            'feature': LocaleKeys.achievements.tr(),
-                          },
-                        ),
-                      );
-                    },
-                  ),
-
-                  SizedBox(height: AppConstants.sectionSpacing.h),
-
-                  RecentBattlesSection(
-                    battles: profile.recentBattles,
-                  ),
-
-                  SizedBox(height: AppConstants.sectionSpacing.h),
-
-                  PreferencesSystemsSection(
-                    profile: profile,
-
-                    onLanguageChanged: (langCode) {
-                      context.setLocale(Locale(langCode));
-                      bloc.add(ProfileLanguageChanged(langCode));
-                    },
-
-                    onThemeToggled: (isDark) {
-                      bloc.add(ProfileThemeModeToggled(isDark));
-                    },
-
-                    onPushAlertsToggled: (enabled) {
-                      bloc.add(ProfilePushAlertsToggled(enabled));
-                    },
-
-                    onSignOutTap: () {
-                      _showSignOutConfirmation(context, bloc);
-                    },
-
-                    // Delete account.
-                    onDeleteAccountTap: () {
-                      _showDeleteAccountConfirmation(context, bloc);
-                    },
-
-                    // Show loading state on the delete account tile.
-                    isDeletingAccount: context.select(
-                          (ProfileBloc bloc) => bloc.state.isDeletingAccount,
+                  FadeSlideIn(
+                    index: 0,
+                    child: ProfileHeaderCard(
+                      profile: profile,
+                      onEditTap: () {
+                        _openEditProfile(context, profile, bloc);
+                      },
                     ),
+                  ),
 
-                    onItemInfoTap: (title) {
-                      _showSnackBar(
-                        context,
-                        LocaleKeys.comingSoon.tr(
-                          namedArgs: {'feature': title},
-                        ),
-                      );
-                    },
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+
+                  FadeSlideIn(
+                    index: 1,
+                    child: MasteryRankingSection(profile: profile),
+                  ),
+
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+
+                  FadeSlideIn(
+                    index: 2,
+                    child: AchievementsSection(
+                      profile: profile,
+                      onViewAllTap: () {
+                        _showSnackBar(
+                          context,
+                          LocaleKeys.comingSoon.tr(
+                            namedArgs: {
+                              'feature': LocaleKeys.achievements.tr(),
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+
+                  FadeSlideIn(
+                    index: 3,
+                    child: RecentBattlesSection(
+                      battles: profile.recentBattles,
+                    ),
+                  ),
+
+                  SizedBox(height: AppConstants.sectionSpacing.h),
+
+                  FadeSlideIn(
+                    index: 4,
+                    child: PreferencesSystemsSection(
+                      profile: profile,
+
+                      onLanguageChanged: (langCode) {
+                        context.setLocale(Locale(langCode));
+                        bloc.add(ProfileLanguageChanged(langCode));
+                      },
+
+                      onThemeToggled: (isDark) {
+                        getIt<AppSettingsCubit>().setDarkTheme(isDark);
+                        bloc.add(ProfileThemeModeToggled(isDark));
+                      },
+
+                      onPushAlertsToggled: (enabled) {
+                        bloc.add(ProfilePushAlertsToggled(enabled));
+                      },
+
+                      onSignOutTap: () {
+                        _showSignOutConfirmation(context, bloc);
+                      },
+
+                      // Delete account.
+                      onDeleteAccountTap: () {
+                        _showDeleteAccountConfirmation(context, bloc);
+                      },
+
+                      // Show loading state on the delete account tile.
+                      isDeletingAccount: context.select(
+                            (ProfileBloc bloc) =>
+                                bloc.state.isDeletingAccount,
+                      ),
+                    ),
                   ),
                 ],
               ),

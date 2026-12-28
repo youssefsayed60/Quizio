@@ -38,7 +38,7 @@ class OnboardingStep2Card extends StatelessWidget {
                         color: AppColors.background,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text('⏱️ R-3 / 00:08', style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+                      child: Text('⏱️ R-3 / 00:08', style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -60,14 +60,14 @@ class OnboardingStep2Card extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        const Text('Alex V.', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text('Alex V.', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                         const Text('🔥 180 XP', style: TextStyle(color: AppColors.tertiary, fontSize: 11, fontWeight: FontWeight.w600)),
                       ],
                     ),
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.background, border: Border.all(color: AppColors.border)),
-                      child: const Text('VS', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text('VS', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                     Column(
                       children: [
@@ -83,7 +83,7 @@ class OnboardingStep2Card extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        const Text('Elena R.', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text('Elena R.', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                         const Text('⚡ 160 XP', style: TextStyle(color: AppColors.primaryLight, fontSize: 11, fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -93,8 +93,8 @@ class OnboardingStep2Card extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Lead +20 pts', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                    const Text('180 vs 160', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                    Text('Lead +20 pts', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                    Text('180 vs 160', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -119,7 +119,7 @@ class OnboardingStep2Card extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Row(
-                        children: const [
+                        children: [
                           Icon(Icons.emoji_events, color: AppColors.tertiary, size: 18),
                           SizedBox(width: 8),
                           Column(
@@ -143,12 +143,12 @@ class OnboardingStep2Card extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
+          Text(
             'Compete Head-to-Head\n& Climb Ranks',
             style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary, height: 1.1),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Turn solitary study grinds into thrilling live multiplayer battles. Challenge classmates in custom rooms, defend your streak, and earn season rewards on the global leaderboard.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
           ),
@@ -188,7 +188,7 @@ class _FeaturePill extends StatelessWidget {
         children: [
           Icon(icon, color: AppColors.primaryLight, size: 14),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w500)),
+          Text(label, style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w500)),
         ],
       ),
     );

@@ -32,7 +32,7 @@ class OnboardingTopBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Quizio',
                 style: TextStyle(
                   color: AppColors.textPrimary,

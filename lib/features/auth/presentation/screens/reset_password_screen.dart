@@ -129,7 +129,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary),
+                  icon: Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary),
                 ),
               ),
               const SizedBox(height: 8),
@@ -160,12 +160,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           child: const Icon(Icons.lock_reset, color: AppColors.primaryLight, size: 56),
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Reset Your Password',
           style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Open the reset link we sent to your email, then paste the full link (or the code) here.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.4),
@@ -174,10 +174,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         TextFormField(
           controller: _codeController,
           enabled: !_isVerifying,
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: AppColors.textPrimary),
           decoration: InputDecoration(
             hintText: 'Paste reset link or code here',
-            prefixIcon: const Icon(Icons.link, color: AppColors.textSecondary),
+            prefixIcon: Icon(Icons.link, color: AppColors.textSecondary),
             suffixIcon: _isVerifying
                 ? const Padding(
                     padding: EdgeInsets.all(12),
@@ -241,7 +241,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             child: const Icon(Icons.password, color: AppColors.primaryLight, size: 56),
           ),
           const SizedBox(height: 24),
-          const Text(
+          Text(
             'Choose a New Password',
             style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
           ),
@@ -249,23 +249,23 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           Text(
             'Set a new password for ${_email.isNotEmpty ? _email : 'your account'}',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
           const SizedBox(height: 28),
 
           // Old Password Field
           Align(
             alignment: Alignment.centerLeft,
-            child: const Text('Old Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+            child: Text('Old Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
           ),
           const SizedBox(height: 6),
           TextFormField(
             controller: _oldPasswordController,
             obscureText: _obscureOld,
-            style: const TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: '••••••••••••',
-              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textSecondary),
+              prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
               suffixIcon: IconButton(
                 icon: Icon(_obscureOld ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
                 onPressed: () => setState(() => _obscureOld = !_obscureOld),
@@ -283,7 +283,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             alignment: Alignment.centerLeft,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: const [
+              children: [
                 Text('New Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                 Text('8+ chars & 1 symbol', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
               ],
@@ -293,10 +293,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           TextFormField(
             controller: _passwordController,
             obscureText: _obscurePassword,
-            style: const TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: '••••••••••••',
-              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textSecondary),
+              prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
               suffixIcon: IconButton(
                 icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
                 onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -307,7 +307,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
-            child: const Text(
+            child: Text(
               'Confirm Password',
               style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
             ),
@@ -316,10 +316,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           TextFormField(
             controller: _confirmController,
             obscureText: _obscureConfirm,
-            style: const TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: '••••••••••••',
-              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textSecondary),
+              prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
               suffixIcon: IconButton(
                 icon: Icon(_obscureConfirm ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
                 onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
@@ -381,12 +381,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           child: const Icon(Icons.check_circle_outline, color: AppColors.success, size: 56),
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Password Updated',
           style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Your password has been changed successfully. You can now log in with your new password.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.5),

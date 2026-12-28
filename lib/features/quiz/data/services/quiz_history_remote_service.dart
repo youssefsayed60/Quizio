@@ -169,6 +169,28 @@ class QuizHistoryRemoteService {
     }
   }
 
+  /// Fetches the user's revision list from Firestore.
+  Future<List<RevisionQuestionModel>> fetchRevisionQuestions({
+    int limit = 100,
+  }) async {
+    final uid = _uid;
+    if (uid == null) return const [];
+    try {
+      final snapshot = await _resolvedFirestore
+          .collection(AppConstants.usersCollection)
+          .doc(uid)
+          .collection('revision_list')
+          .limit(limit)
+          .get();
+      return snapshot.docs
+          .map((doc) => RevisionQuestionModel.fromMap(doc.data()))
+          .toList();
+    } catch (e) {
+      debugPrint('[QuizHistoryRemoteService] fetchRevisionQuestions warning: $e');
+      return const [];
+    }
+  }
+
   Future<List<QuizAttemptModel>> fetchRemoteAttempts({int limit = 50}) async {
     final uid = _uid;
     if (uid == null) return const [];

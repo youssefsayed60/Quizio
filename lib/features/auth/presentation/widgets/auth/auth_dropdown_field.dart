@@ -31,7 +31,7 @@ class AuthDropdownField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 13,
@@ -52,7 +52,7 @@ class AuthDropdownField extends StatelessWidget {
                   child: Text(
                     option,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.textPrimary),
+                    style: TextStyle(color: AppColors.textPrimary),
                   ),
                 ),
               )

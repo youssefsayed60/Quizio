@@ -232,7 +232,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 32),
                           child: Text(
                             'Your Study Materials. Your AI Tutor. Your Competition.',

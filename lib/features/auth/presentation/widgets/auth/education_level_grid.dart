@@ -25,7 +25,7 @@ class EducationLevelGrid extends StatelessWidget {
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: const [
+          children: [
             Row(
               children: [
                 Icon(Icons.school_outlined, color: AppColors.primaryLight, size: 18),
@@ -89,7 +89,7 @@ class EducationLevelGrid extends StatelessWidget {
                     item['title']!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
@@ -111,7 +111,7 @@ class EducationLevelGrid extends StatelessWidget {
               item['subtitle']!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 10,
               ),

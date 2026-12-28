@@ -71,12 +71,12 @@ class _SummariesScreenState extends State<SummariesScreen>
         backgroundColor: AppColors.surface,
         title: Text(
           'flashcards.delete_summary_title'.tr(),
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: AppColors.textPrimary),
         ),
         content: Text(
           'flashcards.delete_summary_message'
               .tr(namedArgs: {'name': summary.title}),
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -305,7 +305,7 @@ class _SummaryViewer extends StatelessWidget {
       maxChildSize: 0.95,
       builder: (context, scrollController) {
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),

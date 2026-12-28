@@ -402,7 +402,7 @@ class _HistoryAttemptCard extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onReviewTap,
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.border),
+                    side: BorderSide(color: AppColors.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),

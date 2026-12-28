@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../features/assistant/presentation/screens/assistant_screen.dart';
+import '../../features/assistant/presentation/screens/learning_path_screen.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
@@ -48,6 +50,8 @@ abstract class AppRoutes {
   static const String flashcardManual = '/flashcards/manual';
   static const String flashcardSummaries = '/flashcards/summaries';
   static const String flashcardSummaryGenerate = '/flashcards/summary/generate';
+  static const String assistant = '/assistant';
+  static const String learningPath = '/learning-path';
 }
 
 class HomeRouteArgs {
@@ -268,6 +272,22 @@ abstract class AppRouter {
           builder: (_) => const GenerateSummaryScreen(),
         );
 
+      case AppRoutes.assistant:
+        final args = settings.arguments as AssistantRouteArgs?;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => AssistantScreen(
+            initialPrompt: args?.initialPrompt,
+            chatId: args?.chatId,
+          ),
+        );
+
+      case AppRoutes.learningPath:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const LearningPathScreen(),
+        );
+
       default:
         debugPrint('[NAV] Unknown route "${settings.name}", falling back to Home.');
         return MaterialPageRoute<void>(
@@ -463,5 +483,25 @@ abstract class AppRouter {
 
   static Future<void> goToGenerateSummary(BuildContext context) {
     return Navigator.of(context).pushNamed(AppRoutes.flashcardSummaryGenerate);
+  }
+
+  static Future<void> goToAssistant(
+    BuildContext context, {
+    String? initialPrompt,
+    String? chatId,
+  }) {
+    debugPrint('[NAV] goToAssistant(chatId=$chatId)');
+    return Navigator.of(context).pushNamed(
+      AppRoutes.assistant,
+      arguments: AssistantRouteArgs(
+        initialPrompt: initialPrompt,
+        chatId: chatId,
+      ),
+    );
+  }
+
+  static Future<void> goToLearningPath(BuildContext context) {
+    debugPrint('[NAV] goToLearningPath');
+    return Navigator.of(context).pushNamed(AppRoutes.learningPath);
   }
 }
