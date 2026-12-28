@@ -89,15 +89,21 @@ class OnboardingStep1Card extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: const [
-                              Icon(Icons.auto_awesome, color: AppColors.primaryLight, size: 14),
-                              SizedBox(width: 6),
-                              Text(
-                                'AI QUIZ GENERATED',
-                                style: TextStyle(color: AppColors.primaryLight, fontSize: 10, fontWeight: FontWeight.bold),
-                              ),
-                            ],
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.auto_awesome, color: AppColors.primaryLight, size: 14),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'AI QUIZ GENERATED',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: AppColors.primaryLight, fontSize: 10, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -147,7 +153,9 @@ class OnboardingStep1Card extends StatelessWidget {
                           children: [
                             CircleAvatar(radius: 10, backgroundColor: AppColors.border, child: Text('B', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))),
                             const SizedBox(width: 8),
-                            Text('Potassium hyperpolarization', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                            Expanded(
+                              child: Text('Potassium hyperpolarization', overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                            ),
                           ],
                         ),
                       ),

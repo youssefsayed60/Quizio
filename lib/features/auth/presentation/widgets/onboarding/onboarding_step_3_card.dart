@@ -25,17 +25,22 @@ class OnboardingStep3Card extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(10)),
-                      child: Row(
-                        children: [
-                          Icon(Icons.picture_as_pdf, color: AppColors.tertiary, size: 12),
-                          SizedBox(width: 4),
-                          Text('BioChem_Lec4_Synaps...', style: TextStyle(color: AppColors.textPrimary, fontSize: 10, fontWeight: FontWeight.bold)),
-                          SizedBox(width: 4),
-                          Text('42 pgs', style: TextStyle(color: AppColors.textSecondary, fontSize: 9)),
-                        ],
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(10)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.picture_as_pdf, color: AppColors.tertiary, size: 12),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text('BioChem_Lec4_Synaps...', overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textPrimary, fontSize: 10, fontWeight: FontWeight.bold)),
+                            ),
+                            const SizedBox(width: 4),
+                            Text('42 pgs', style: TextStyle(color: AppColors.textSecondary, fontSize: 9)),
+                          ],
+                        ),
                       ),
                     ),
                     Container(
@@ -83,9 +88,13 @@ class OnboardingStep3Card extends StatelessWidget {
                         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(8)),
                         child: Row(
                           children: [
-                            Text('LTP Induction Formula:', style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
-                            SizedBox(width: 8),
-                            Text('ΔW = η · Pre(t) · Post(t)', style: TextStyle(color: AppColors.primaryLight, fontSize: 11, fontWeight: FontWeight.bold)),
+                            Flexible(
+                              child: Text('LTP Induction Formula:', overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text('ΔW = η · Pre(t) · Post(t)', overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.primaryLight, fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
                           ],
                         ),
                       ),
@@ -114,12 +123,17 @@ class OnboardingStep3Card extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: const [
-                              Icon(Icons.menu_book, color: AppColors.secondaryLight, size: 14),
-                              SizedBox(width: 6),
-                              Text('AI Executive Summary', style: TextStyle(color: AppColors.secondaryLight, fontSize: 11, fontWeight: FontWeight.bold)),
-                            ],
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.menu_book, color: AppColors.secondaryLight, size: 14),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text('AI Executive Summary', overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.secondaryLight, fontSize: 11, fontWeight: FontWeight.bold)),
+                                ),
+                              ],
+                            ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
