@@ -7,6 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/app_number_formatter.dart';
 import '../../../data/models/quiz_config_model.dart';
 import '../../../data/models/uploaded_document_model.dart';
 import '../../../domain/usecases/pick_and_parse_document_usecase.dart';
@@ -87,8 +88,8 @@ class UploadedDocumentCard extends StatelessWidget {
                 Text(
                   LocaleKeys.uploadFilesSummary.tr(
                     namedArgs: {
-                      'count': '${documents.length}',
-                      'size': totalSizeLabel,
+                      'count': documents.length.trNum(context),
+                      'size': totalSizeLabel.trNum(context),
                     },
                   ),
                   style: TextStyle(
@@ -115,9 +116,9 @@ class UploadedDocumentCard extends StatelessWidget {
             onTap: isAddingFiles
                 ? null
                 : () => UploadSourceBottomSheet.show(
-                      context,
-                      onSourceSelected: onAddMoreFilesTap,
-                    ),
+                    context,
+                    onSourceSelected: onAddMoreFilesTap,
+                  ),
             borderRadius: BorderRadius.circular(12.r),
             child: Container(
               width: double.infinity,
@@ -183,8 +184,10 @@ class UploadedDocumentCard extends StatelessWidget {
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.surface,
-              contentPadding:
-                  EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12.w,
+                vertical: 12.h,
+              ),
               prefixIcon: Icon(
                 Icons.notes_rounded,
                 size: 18.sp,
@@ -302,7 +305,9 @@ class _UploadedFileTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sizeLabel = UploadHelpers.formatFileSize(_resolveDocSize());
-    final unitLabel = document.isSlideBased ? 'Slides' : 'Pages';
+    final unitLabel = document.isSlideBased
+        ? LocaleKeys.uploadSlides.tr()
+        : LocaleKeys.uploadPages.tr();
 
     return Container(
       padding: EdgeInsets.all(12.w),
@@ -335,7 +340,7 @@ class _UploadedFileTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    document.fileName,
+                    document.fileName.trNum(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -348,8 +353,8 @@ class _UploadedFileTile extends StatelessWidget {
                   Text(
                     LocaleKeys.uploadFileInfoParsed.tr(
                       namedArgs: {
-                        'size': sizeLabel,
-                        'count': '${document.unitCount}',
+                        'size': sizeLabel.trNum(context),
+                        'count': document.unitCount.trNum(context),
                         'unit': unitLabel,
                       },
                     ),
@@ -370,10 +375,7 @@ class _UploadedFileTile extends StatelessWidget {
             ),
           ),
           SizedBox(width: 8.w),
-          _DocumentActionButton(
-            icon: Icons.close_rounded,
-            onTap: onRemoveTap,
-          ),
+          _DocumentActionButton(icon: Icons.close_rounded, onTap: onRemoveTap),
           SizedBox(width: 8.w),
           _DocumentActionButton(
             icon: Icons.remove_red_eye_rounded,

@@ -1,10 +1,13 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/quiz_attempt_model.dart';
@@ -26,17 +29,17 @@ class QuizResultsView extends StatelessWidget {
   });
 
   String _performanceBadgeLabel(double score) {
-    if (score == 100) return 'PERFECT MASTERY';
-    if (score >= 80) return 'NEURAL BENCHMARK ACQUIRED';
-    if (score >= 50) return 'KNOWLEDGE CHECKPOINT';
-    return 'REVISION RECOMMENDED';
+    if (score == 100) return LocaleKeys.quizBadgePerfectMastery.tr();
+    if (score >= 80) return LocaleKeys.quizBadgeNeuralBenchmark.tr();
+    if (score >= 50) return LocaleKeys.quizBadgeKnowledgeCheckpoint.tr();
+    return LocaleKeys.quizBadgeRevisionRecommended.tr();
   }
 
   String _rankTierLabel(double score) {
-    if (score >= 90) return 'Top 5%';
-    if (score >= 80) return 'Top 15%';
-    if (score >= 65) return 'Top 35%';
-    return 'Building';
+    if (score >= 90) return LocaleKeys.quizRankTop5.tr();
+    if (score >= 80) return LocaleKeys.quizRankTop15.tr();
+    if (score >= 65) return LocaleKeys.quizRankTop35.tr();
+    return LocaleKeys.quizRankBuilding.tr();
   }
 
   @override
@@ -54,7 +57,7 @@ class QuizResultsView extends StatelessWidget {
           backgroundColor: AppColors.background,
           appBar: buildQuizioAppBar(
             context,
-            title: 'Quiz Results',
+            title: LocaleKeys.quizQuizResults.tr(),
             showBackButton: false,
           ),
           body: const SafeArea(child: _QuizResultsShimmerBody()),
@@ -66,8 +69,9 @@ class QuizResultsView extends StatelessWidget {
     final priorAttempts = state.attemptHistoryForSeries
         .where((a) => a.id != attempt.id)
         .toList();
-    final previousAttempt =
-        priorAttempts.isNotEmpty ? priorAttempts.last : null;
+    final previousAttempt = priorAttempts.isNotEmpty
+        ? priorAttempts.last
+        : null;
 
     return PopScope(
       canPop: false,
@@ -80,11 +84,11 @@ class QuizResultsView extends StatelessWidget {
         backgroundColor: AppColors.background,
         appBar: buildQuizioAppBar(
           context,
-          title: 'Quiz Results',
+          title: LocaleKeys.quizQuizResults.tr(),
           onBackTap: () => AppRouter.goHome(context),
           actions: [
             IconButton(
-              tooltip: 'Back to Home',
+              tooltip: LocaleKeys.quizBackToHome.tr(),
               onPressed: () => AppRouter.goHome(context),
               icon: Icon(
                 Icons.home_outlined,
@@ -95,380 +99,401 @@ class QuizResultsView extends StatelessWidget {
           ],
         ),
         body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            AppConstants.horizontalPadding.w,
-            16.h,
-            AppConstants.horizontalPadding.w,
-            28.h,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 1. Hero Trophy / Achievement Animation Header (Image 1)
-              AchievementCelebrationHeader(
-                scorePercentage: attempt.scorePercentage,
-                userName: state.userName,
-                badgeLabel: _performanceBadgeLabel(attempt.scorePercentage),
-              ),
-              SizedBox(height: 16.h),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              AppConstants.horizontalPadding.w,
+              16.h,
+              AppConstants.horizontalPadding.w,
+              28.h,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1. Hero Trophy / Achievement Animation Header (Image 1)
+                AchievementCelebrationHeader(
+                  scorePercentage: attempt.scorePercentage,
+                  userName: state.userName,
+                  badgeLabel: _performanceBadgeLabel(attempt.scorePercentage),
+                ),
+                SizedBox(height: 16.h),
 
-              // 2. Main Circular Score + 2x2 Bento Stats Card (Image 1)
-              Container(
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceCard,
-                  borderRadius: BorderRadius.circular(22.r),
-                  border: Border.all(
-                    color: AppColors.border.withValues(alpha: 0.7),
+                // 2. Main Circular Score + 2x2 Bento Stats Card (Image 1)
+                Container(
+                  padding: EdgeInsets.all(20.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(22.r),
+                    border: Border.all(
+                      color: AppColors.border.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          begin: 0,
+                          end: (attempt.scorePercentage / 100.0).clamp(
+                            0.0,
+                            1.0,
+                          ),
+                        ),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, _) {
+                          return SizedBox(
+                            width: 152.w,
+                            height: 152.w,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 152.w,
+                                  height: 152.w,
+                                  child: CircularProgressIndicator(
+                                    value: value,
+                                    strokeWidth: 12.w,
+                                    backgroundColor: AppColors.surface,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      attempt.scorePercentage >= 70
+                                          ? AppColors.primaryContainer
+                                          : (attempt.scorePercentage >= 40
+                                                ? AppColors.tertiaryLight
+                                                : AppColors.error),
+                                    ),
+                                    strokeCap: StrokeCap.round,
+                                  ),
+                                ),
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '${((value * 100).round()).trNum(context)}%',
+                                      style: TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontSize: 34.sp,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    Text(
+                                      LocaleKeys.quizCorrectOutOfTotal.tr(
+                                        namedArgs: {
+                                          'correct': attempt.correctCount.trNum(
+                                            context,
+                                          ),
+                                          'total': attempt.totalQuestions.trNum(
+                                            context,
+                                          ),
+                                        },
+                                      ),
+                                      style: TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 12.5.sp,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      SizedBox(height: 18.h),
+
+                      // Breakdown Strip: Total, Correct, Incorrect, Unanswered
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _CountBadge(
+                              label: LocaleKeys.quizTotal.tr(),
+                              value: attempt.totalQuestions.trNum(context),
+                              color: AppColors.primaryLight,
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: _CountBadge(
+                              label: LocaleKeys.quizCorrect.tr(),
+                              value: attempt.correctCount.trNum(context),
+                              color: AppColors.success,
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: _CountBadge(
+                              label: LocaleKeys.quizIncorrect.tr(),
+                              value: attempt.incorrectCount.trNum(context),
+                              color: AppColors.error,
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: _CountBadge(
+                              label: LocaleKeys.quizSkipped.tr(),
+                              value: attempt.unansweredCount.trNum(context),
+                              color: AppColors.tertiaryLight,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 16.h),
+
+                      // 2x2 Bento Stat Grid (matching Image 1)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ResultBentoStatTile(
+                              icon: Icons.bolt_rounded,
+                              iconColor: AppColors.tertiaryLight,
+                              label: LocaleKeys.quizXpEarnedLabel.tr(),
+                              value: '+${attempt.xpEarned.trNum(context)} XP',
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: _ResultBentoStatTile(
+                              icon: Icons.timer_outlined,
+                              iconColor: AppColors.primaryLight,
+                              label: LocaleKeys.quizPace.tr(),
+                              value: attempt.formattedCompletionTime.trNum(
+                                context,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 10.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ResultBentoStatTile(
+                              icon: Icons.local_fire_department_rounded,
+                              iconColor: AppColors.tertiary,
+                              label: LocaleKeys.quizStreak.tr(),
+                              value:
+                                  'Day ${state.currentStreakDays.trNum(context)} 🔥',
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: _ResultBentoStatTile(
+                              icon: Icons.military_tech_outlined,
+                              iconColor: AppColors.secondaryLight,
+                              label: LocaleKeys.quizRank.tr(),
+                              value: _rankTierLabel(attempt.scorePercentage),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween<double>(
-                        begin: 0,
-                        end: (attempt.scorePercentage / 100.0).clamp(0.0, 1.0),
+
+                // 3. Achievement Unlocks (when applicable)
+                if (attempt.unlockedAchievements.isNotEmpty) ...[
+                  SizedBox(height: 14.h),
+                  _UnlockedAchievementsCard(
+                    achievements: attempt.unlockedAchievements,
+                  ),
+                ],
+
+                // 4. Attempt Comparison Card (if prior attempts exist)
+                if (previousAttempt != null) ...[
+                  SizedBox(height: 14.h),
+                  _AttemptComparisonCard(
+                    current: attempt,
+                    previous: previousAttempt,
+                    allAttempts: state.attemptHistoryForSeries,
+                  ),
+                ],
+
+                SizedBox(height: 20.h),
+
+                // 5. Action Buttons
+                if (attempt.incorrectCount > 0) ...[
+                  SizedBox(
+                    height: 50.h,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _openReviewScreen(
+                        context,
+                        bloc,
+                        attempt,
+                        initialFilter: QuizReviewFilter.incorrect,
                       ),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, value, _) {
-                        return SizedBox(
-                          width: 152.w,
-                          height: 152.w,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              SizedBox(
-                                width: 152.w,
-                                height: 152.w,
-                                child: CircularProgressIndicator(
-                                  value: value,
-                                  strokeWidth: 12.w,
-                                  backgroundColor: AppColors.surface,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    attempt.scorePercentage >= 70
-                                        ? AppColors.primaryContainer
-                                        : (attempt.scorePercentage >= 40
-                                            ? AppColors.tertiaryLight
-                                            : AppColors.error),
-                                  ),
-                                  strokeCap: StrokeCap.round,
-                                ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.error.withValues(
+                          alpha: 0.16,
+                        ),
+                        foregroundColor: AppColors.error,
+                        elevation: 0,
+                        side: BorderSide(
+                          color: AppColors.error.withValues(alpha: 0.45),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.pillRadius,
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.error_outline_rounded),
+                      label: Text(
+                        LocaleKeys.quizReviewMistakes.tr(
+                          namedArgs: {
+                            'count': attempt.incorrectCount.trNum(context),
+                          },
+                        ),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                ],
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 48.h,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openReviewScreen(
+                            context,
+                            bloc,
+                            attempt,
+                            initialFilter: QuizReviewFilter.all,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            side: BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppConstants.pillRadius,
                               ),
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '${(value * 100).round()}%',
-                                    style: TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontSize: 34.sp,
-                                      fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          icon: Icon(
+                            Icons.fact_check_outlined,
+                            color: AppColors.textPrimary,
+                            size: 18.sp,
+                          ),
+                          label: Text(
+                            LocaleKeys.quizReviewAnswers.tr(),
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: SizedBox(
+                        height: 48.h,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.pillRadius,
+                            ),
+                            gradient: const LinearGradient(
+                              colors: [AppColors.primary, AppColors.secondary],
+                            ),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(
+                                AppConstants.pillRadius,
+                              ),
+                              onTap: () => RetryQuizBottomSheet.show(
+                                context,
+                                currentDifficulty: state.activeDifficulty,
+                                lastScore: attempt.roundedScore,
+                                onConfirm: (mode, difficulty) {
+                                  bloc.add(
+                                    RetryQuizRequested(
+                                      mode: mode,
+                                      difficulty: difficulty,
                                     ),
+                                  );
+                                },
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.replay_rounded,
+                                    color: Colors.white,
+                                    size: 18.sp,
                                   ),
+                                  SizedBox(width: 6.w),
                                   Text(
-                                    '${attempt.correctCount}/${attempt.totalQuestions} Correct',
+                                    LocaleKeys.quizRetryQuiz.tr(),
                                     style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 12.5.sp,
-                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                      fontSize: 13.5.sp,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                    SizedBox(height: 18.h),
-
-                    // Breakdown Strip: Total, Correct, Incorrect, Unanswered
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _CountBadge(
-                            label: 'Total',
-                            value: '${attempt.totalQuestions}',
-                            color: AppColors.primaryLight,
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: _CountBadge(
-                            label: 'Correct',
-                            value: '${attempt.correctCount}',
-                            color: AppColors.success,
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: _CountBadge(
-                            label: 'Incorrect',
-                            value: '${attempt.incorrectCount}',
-                            color: AppColors.error,
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: _CountBadge(
-                            label: 'Skipped',
-                            value: '${attempt.unansweredCount}',
-                            color: AppColors.tertiaryLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 16.h),
-
-                    // 2x2 Bento Stat Grid (matching Image 1)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _ResultBentoStatTile(
-                            icon: Icons.bolt_rounded,
-                            iconColor: AppColors.tertiaryLight,
-                            label: 'XP EARNED',
-                            value: '+${attempt.xpEarned} XP',
-                          ),
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: _ResultBentoStatTile(
-                            icon: Icons.timer_outlined,
-                            iconColor: AppColors.primaryLight,
-                            label: 'PACE',
-                            value: attempt.formattedCompletionTime,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 10.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _ResultBentoStatTile(
-                            icon: Icons.local_fire_department_rounded,
-                            iconColor: AppColors.tertiary,
-                            label: 'STREAK',
-                            value: 'Day ${state.currentStreakDays} 🔥',
-                          ),
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: _ResultBentoStatTile(
-                            icon: Icons.military_tech_outlined,
-                            iconColor: AppColors.secondaryLight,
-                            label: 'RANK',
-                            value: _rankTierLabel(attempt.scorePercentage),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              // 3. Achievement Unlocks (when applicable)
-              if (attempt.unlockedAchievements.isNotEmpty) ...[
-                SizedBox(height: 14.h),
-                _UnlockedAchievementsCard(
-                  achievements: attempt.unlockedAchievements,
-                ),
-              ],
-
-              // 4. Attempt Comparison Card (if prior attempts exist)
-              if (previousAttempt != null) ...[
-                SizedBox(height: 14.h),
-                _AttemptComparisonCard(
-                  current: attempt,
-                  previous: previousAttempt,
-                  allAttempts: state.attemptHistoryForSeries,
-                ),
-              ],
-
-              SizedBox(height: 20.h),
-
-              // 5. Action Buttons
-              if (attempt.incorrectCount > 0) ...[
-                SizedBox(
-                  height: 50.h,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _openReviewScreen(
-                      context,
-                      bloc,
-                      attempt,
-                      initialFilter: QuizReviewFilter.incorrect,
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.error.withValues(alpha: 0.16),
-                      foregroundColor: AppColors.error,
-                      elevation: 0,
-                      side: BorderSide(
-                        color: AppColors.error.withValues(alpha: 0.45),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          AppConstants.pillRadius,
-                        ),
-                      ),
-                    ),
-                    icon: const Icon(Icons.error_outline_rounded),
-                    label: Text(
-                      'Review Mistakes (${attempt.incorrectCount})',
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 10.h),
-              ],
-
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 48.h,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _openReviewScreen(
-                          context,
-                          bloc,
-                          attempt,
-                          initialFilter: QuizReviewFilter.all,
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: AppColors.surface,
-                          side: BorderSide(color: AppColors.border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppConstants.pillRadius,
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10.h),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: () => AppRouter.goToQuizHistory(context),
                         icon: Icon(
-                          Icons.fact_check_outlined,
-                          color: AppColors.textPrimary,
+                          Icons.history_rounded,
+                          color: AppColors.primaryLight,
                           size: 18.sp,
                         ),
                         label: Text(
-                          'Review Answers',
+                          LocaleKeys.quizLearningHistory.tr(),
                           style: TextStyle(
-                            color: AppColors.textPrimary,
+                            color: AppColors.primaryLight,
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: SizedBox(
-                      height: 48.h,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            AppConstants.pillRadius,
-                          ),
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.secondary],
-                          ),
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(
-                              AppConstants.pillRadius,
-                            ),
-                            onTap: () => RetryQuizBottomSheet.show(
-                              context,
-                              currentDifficulty: state.activeDifficulty,
-                              lastScore: attempt.roundedScore,
-                              onConfirm: (mode, difficulty) {
-                                bloc.add(
-                                  RetryQuizRequested(
-                                    mode: mode,
-                                    difficulty: difficulty,
-                                  ),
-                                );
-                              },
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.replay_rounded,
-                                  color: Colors.white,
-                                  size: 18.sp,
-                                ),
-                                SizedBox(width: 6.w),
-                                Text(
-                                  'Retry Quiz',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.5.sp,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 10.h),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => AppRouter.goToQuizHistory(context),
-                      icon: Icon(
-                        Icons.history_rounded,
-                        color: AppColors.primaryLight,
-                        size: 18.sp,
-                      ),
-                      label: Text(
-                        'Learning History',
-                        style: TextStyle(
-                          color: AppColors.primaryLight,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => AppRouter.goHome(context),
-                      icon: Icon(
-                        Icons.home_rounded,
-                        color: AppColors.textPrimary,
-                        size: 18.sp,
-                      ),
-                      label: Text(
-                        'Back to Home',
-                        style: TextStyle(
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: () => AppRouter.goHome(context),
+                        icon: Icon(
+                          Icons.home_rounded,
                           color: AppColors.textPrimary,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
+                          size: 18.sp,
+                        ),
+                        label: Text(
+                          LocaleKeys.quizBackToHome.tr(),
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 
@@ -628,7 +653,7 @@ class _UnlockedAchievementsCard extends StatelessWidget {
                 ),
                 SizedBox(width: 8.w),
                 Text(
-                  'Achievements Unlocked',
+                  LocaleKeys.quizAchievementsUnlocked.tr(),
                   style: TextStyle(
                     color: AppColors.tertiaryLight,
                     fontSize: 13.sp,
@@ -659,7 +684,7 @@ class _UnlockedAchievementsCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        ach.title,
+                        ach.title.trNum(context),
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 12.sp,
@@ -667,7 +692,7 @@ class _UnlockedAchievementsCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        ach.subtitle,
+                        ach.subtitle.trNum(context),
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 10.5.sp,
@@ -698,14 +723,20 @@ class _AttemptComparisonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scoreDiff =
-        (current.scorePercentage - previous.scorePercentage).round();
+    final scoreDiff = (current.scorePercentage - previous.scorePercentage)
+        .round();
     final timeDiff =
         current.completionTimeSeconds - previous.completionTimeSeconds;
-    final scoreLabel = scoreDiff >= 0 ? '+$scoreDiff%' : '$scoreDiff%';
+    final scoreLabel = scoreDiff >= 0
+        ? '+${scoreDiff.trNum(context)}%'
+        : '${scoreDiff.trNum(context)}%';
     final timeLabel = timeDiff <= 0
-        ? '${timeDiff.abs()}s faster'
-        : '+${timeDiff}s slower';
+        ? LocaleKeys.quizFasterSecs.tr(
+            namedArgs: {'secs': timeDiff.abs().trNum(context)},
+          )
+        : LocaleKeys.quizSlowerSecs.tr(
+            namedArgs: {'secs': timeDiff.trNum(context)},
+          );
 
     return Container(
       padding: EdgeInsets.all(14.w),
@@ -726,7 +757,7 @@ class _AttemptComparisonCard extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
               Text(
-                'Attempt Comparison',
+                LocaleKeys.quizAttemptComparison.tr(),
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 13.5.sp,
@@ -735,11 +766,10 @@ class _AttemptComparisonCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '${allAttempts.length} Attempts',
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 11.5.sp,
+                LocaleKeys.quizAttemptsCount.tr(
+                  namedArgs: {'count': allAttempts.length.trNum(context)},
                 ),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 11.5.sp),
               ),
             ],
           ),
@@ -748,7 +778,11 @@ class _AttemptComparisonCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _DeltaChip(
-                  label: 'Score vs #${previous.attemptNumber}',
+                  label: LocaleKeys.quizScoreVs.tr(
+                    namedArgs: {
+                      'number': previous.attemptNumber.trNum(context),
+                    },
+                  ),
                   value: scoreLabel,
                   isPositive: scoreDiff >= 0,
                 ),
@@ -756,7 +790,11 @@ class _AttemptComparisonCard extends StatelessWidget {
               SizedBox(width: 8.w),
               Expanded(
                 child: _DeltaChip(
-                  label: 'Pace vs #${previous.attemptNumber}',
+                  label: LocaleKeys.quizPaceVs.tr(
+                    namedArgs: {
+                      'number': previous.attemptNumber.trNum(context),
+                    },
+                  ),
                   value: timeLabel,
                   isPositive: timeDiff <= 0,
                 ),
@@ -771,7 +809,7 @@ class _AttemptComparisonCard extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'Attempt #${a.attemptNumber}',
+                    'Attempt #${a.attemptNumber.trNum(context)}',
                     style: TextStyle(
                       color: isCurr
                           ? AppColors.primaryLight
@@ -791,7 +829,7 @@ class _AttemptComparisonCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '${a.roundedScore}% • ${a.formattedCompletionTime}',
+                    '${a.roundedScore.trNum(context)}% • ${a.formattedCompletionTime.trNum(context)}',
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 12.sp,
@@ -834,10 +872,7 @@ class _DeltaChip extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 10.5.sp,
-            ),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 10.5.sp),
           ),
           SizedBox(height: 2.h),
           Text(
@@ -890,7 +925,7 @@ class _QuizResultsShimmerBody extends StatelessWidget {
                 ),
                 SizedBox(width: 8.w),
                 Text(
-                  'Calculating your score, XP & learning analytics...',
+                  LocaleKeys.quizCalculatingResults.tr(),
                   style: TextStyle(
                     color: AppColors.primaryContainer,
                     fontSize: 12.5.sp,
@@ -921,29 +956,13 @@ class _QuizResultsShimmerBody extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      ShimmerBox(
-                        width: 74.w,
-                        height: 74.w,
-                        borderRadius: 999,
-                      ),
+                      ShimmerBox(width: 74.w, height: 74.w, borderRadius: 999),
                       SizedBox(height: 14.h),
-                      ShimmerBox(
-                        width: 170.w,
-                        height: 24.h,
-                        borderRadius: 999,
-                      ),
+                      ShimmerBox(width: 170.w, height: 24.h, borderRadius: 999),
                       SizedBox(height: 12.h),
-                      ShimmerBox(
-                        width: 190.w,
-                        height: 26.h,
-                        borderRadius: 8,
-                      ),
+                      ShimmerBox(width: 190.w, height: 26.h, borderRadius: 8),
                       SizedBox(height: 8.h),
-                      ShimmerBox(
-                        width: 240.w,
-                        height: 14.h,
-                        borderRadius: 6,
-                      ),
+                      ShimmerBox(width: 240.w, height: 14.h, borderRadius: 6),
                     ],
                   ),
                 ),

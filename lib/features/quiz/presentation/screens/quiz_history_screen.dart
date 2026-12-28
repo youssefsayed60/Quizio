@@ -1,10 +1,13 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
@@ -102,7 +105,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
         setState(() => _isRegenerating = false);
         AppSnackBar.showError(
           context,
-          'Could not generate new questions: $e',
+          LocaleKeys.quizCouldNotGenerateNew.tr(namedArgs: {'error': '$e'}),
         );
       }
     }
@@ -154,7 +157,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
       backgroundColor: AppColors.background,
       appBar: buildQuizioAppBar(
         context,
-        title: 'Learning History',
+        title: LocaleKeys.quizLearningHistory.tr(),
         actions: [
           TextButton.icon(
             onPressed: () => AppRouter.goToRevisionList(context),
@@ -164,7 +167,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
               size: 18.sp,
             ),
             label: Text(
-              'Revision',
+              LocaleKeys.quizRevision.tr(),
               style: TextStyle(
                 color: AppColors.tertiaryLight,
                 fontSize: 12.5.sp,
@@ -173,7 +176,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Back to Home',
+            tooltip: LocaleKeys.quizBackToHome.tr(),
             onPressed: () => AppRouter.goHome(context),
             icon: Icon(
               Icons.home_outlined,
@@ -188,83 +191,82 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
           _isLoading
               ? const QuizCardShimmerList(itemCount: 5)
               : _attempts.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24.w),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.history_toggle_off_rounded,
-                              size: 48.sp,
-                              color: AppColors.textMuted,
-                            ),
-                            SizedBox(height: 12.h),
-                            Text(
-                              'No completed quiz attempts yet',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 15.5.sp,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: 6.h),
-                            Text(
-                              'Complete a quiz to track scores, XP, and compare progress across attempts.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12.5.sp,
-                              ),
-                            ),
-                          ],
+              ? Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24.w),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.history_toggle_off_rounded,
+                          size: 48.sp,
+                          color: AppColors.textMuted,
                         ),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadHistory,
-                      color: AppColors.primaryLight,
-                      child: ListView.builder(
-                        padding: EdgeInsets.fromLTRB(
-                          AppConstants.horizontalPadding.w,
-                          8.h,
-                          AppConstants.horizontalPadding.w,
-                          24.h,
+                        SizedBox(height: 12.h),
+                        Text(
+                          LocaleKeys.quizNoCompletedAttempts.tr(),
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 15.5.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                        itemCount: _attempts.length,
-                        itemBuilder: (context, index) {
-                          final attempt = _attempts[index];
-                          final seriesAttempts =
-                              grouped[attempt.seriesId] ?? const [];
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: 12.h),
-                            child: _HistoryAttemptCard(
-                              attempt: attempt,
-                              seriesAttempts: seriesAttempts,
-                              onReviewTap: () => AppRouter.goToQuizReview(
-                                context,
-                                attempt: attempt,
-                              ),
-                              onRetryTap: () {
-                                RetryQuizBottomSheet.show(
-                                  context,
-                                  currentDifficulty: attempt.difficulty,
-                                  lastScore: attempt.roundedScore,
-                                  onConfirm: (mode, diff) =>
-                                      _handleRetry(attempt, mode, diff),
-                                );
-                              },
-                            ),
-                          );
-                        },
-                      ),
+                        SizedBox(height: 6.h),
+                        Text(
+                          LocaleKeys.quizNoCompletedAttemptsDesc.tr(),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12.5.sp,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadHistory,
+                  color: AppColors.primaryLight,
+                  child: ListView.builder(
+                    padding: EdgeInsets.fromLTRB(
+                      AppConstants.horizontalPadding.w,
+                      8.h,
+                      AppConstants.horizontalPadding.w,
+                      24.h,
+                    ),
+                    itemCount: _attempts.length,
+                    itemBuilder: (context, index) {
+                      final attempt = _attempts[index];
+                      final seriesAttempts =
+                          grouped[attempt.seriesId] ?? const [];
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: 12.h),
+                        child: _HistoryAttemptCard(
+                          attempt: attempt,
+                          seriesAttempts: seriesAttempts,
+                          onReviewTap: () => AppRouter.goToQuizReview(
+                            context,
+                            attempt: attempt,
+                          ),
+                          onRetryTap: () {
+                            RetryQuizBottomSheet.show(
+                              context,
+                              currentDifficulty: attempt.difficulty,
+                              lastScore: attempt.roundedScore,
+                              onConfirm: (mode, diff) =>
+                                  _handleRetry(attempt, mode, diff),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
           if (_isRegenerating)
-            const Positioned.fill(
+            Positioned.fill(
               child: QuizPhaseShimmerView(
-                title: 'Generating New Questions',
-                subtitle:
-                    'Creating a fresh quiz from your study source material...',
+                title: LocaleKeys.quizGeneratingNewQuestions.tr(),
+                subtitle: LocaleKeys.quizCreatingFreshQuizDesc.tr(),
                 icon: Icons.auto_awesome_rounded,
               ),
             ),
@@ -292,8 +294,8 @@ class _HistoryAttemptCard extends StatelessWidget {
     final scoreColor = attempt.scorePercentage >= 80
         ? AppColors.success
         : (attempt.scorePercentage >= 50
-            ? AppColors.tertiaryLight
-            : AppColors.error);
+              ? AppColors.tertiaryLight
+              : AppColors.error);
 
     final sortedSeries = List<QuizAttemptModel>.from(seriesAttempts)
       ..sort((a, b) => a.attemptNumber.compareTo(b.attemptNumber));
@@ -317,7 +319,12 @@ class _HistoryAttemptCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'Attempt #${attempt.attemptNumber} • ${attempt.difficulty.value.toUpperCase()}',
+                  LocaleKeys.quizAttemptNumberDiff.tr(
+                    namedArgs: {
+                      'number': attempt.attemptNumber.trNum(context),
+                      'diff': attempt.difficulty.value.toUpperCase(),
+                    },
+                  ),
                   style: TextStyle(
                     color: AppColors.primaryLight,
                     fontSize: 10.sp,
@@ -327,7 +334,7 @@ class _HistoryAttemptCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '${attempt.roundedScore}%',
+                '${attempt.roundedScore.trNum(context)}%',
                 style: TextStyle(
                   color: scoreColor,
                   fontSize: 18.sp,
@@ -338,7 +345,7 @@ class _HistoryAttemptCard extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           Text(
-            attempt.quizTitle,
+            attempt.quizTitle.trNum(context),
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 15.5.sp,
@@ -347,11 +354,15 @@ class _HistoryAttemptCard extends StatelessWidget {
           ),
           SizedBox(height: 4.h),
           Text(
-            '${attempt.correctCount}/${attempt.totalQuestions} correct • ${attempt.formattedCompletionTime} • +${attempt.xpEarned} XP',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12.sp,
+            LocaleKeys.quizHistoryStatLine.tr(
+              namedArgs: {
+                'correct': attempt.correctCount.trNum(context),
+                'total': attempt.totalQuestions.trNum(context),
+                'time': attempt.formattedCompletionTime.trNum(context),
+                'xp': attempt.xpEarned.trNum(context),
+              },
             ),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.sp),
           ),
           if (sortedSeries.length > 1) ...[
             SizedBox(height: 10.h),
@@ -365,7 +376,9 @@ class _HistoryAttemptCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Attempt Comparison (${sortedSeries.length} runs)',
+                    LocaleKeys.quizAttemptComparisonRuns.tr(
+                      namedArgs: {'count': sortedSeries.length.trNum(context)},
+                    ),
                     style: TextStyle(
                       color: AppColors.primaryLight,
                       fontSize: 11.sp,
@@ -379,14 +392,15 @@ class _HistoryAttemptCard extends StatelessWidget {
                     children: sortedSeries.map((s) {
                       final isThis = s.id == attempt.id;
                       return Text(
-                        '#${s.attemptNumber}: ${s.roundedScore}% (${s.difficulty.value})',
+                        '#${s.attemptNumber.trNum(context)}: ${s.roundedScore.trNum(context)}% (${s.difficulty.value})',
                         style: TextStyle(
                           color: isThis
                               ? AppColors.textPrimary
                               : AppColors.textMuted,
                           fontSize: 11.sp,
-                          fontWeight:
-                              isThis ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: isThis
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       );
                     }).toList(),
@@ -408,7 +422,7 @@ class _HistoryAttemptCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Review',
+                    LocaleKeys.quizReview.tr(),
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 12.5.sp,
@@ -428,7 +442,7 @@ class _HistoryAttemptCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Retry Quiz',
+                    LocaleKeys.quizRetryQuiz.tr(),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 12.5.sp,

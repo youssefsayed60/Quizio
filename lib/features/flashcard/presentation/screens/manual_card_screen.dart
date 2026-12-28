@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/flashcard_deck_model.dart';
 import '../../data/models/flashcard_model.dart';
 import '../../domain/repositories/flashcard_repository.dart';
@@ -16,12 +17,7 @@ class ManualCardScreen extends StatefulWidget {
   final String? deckTitle;
   final FlashcardModel? card;
 
-  const ManualCardScreen({
-    super.key,
-    this.deckId,
-    this.deckTitle,
-    this.card,
-  });
+  const ManualCardScreen({super.key, this.deckId, this.deckTitle, this.card});
 
   @override
   State<ManualCardScreen> createState() => _ManualCardScreenState();
@@ -122,9 +118,11 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
         ),
       );
       if (!mounted) return;
-      _snack(_isEditing
-          ? 'flashcards.card_updated'.tr()
-          : 'flashcards.card_created'.tr());
+      _snack(
+        _isEditing
+            ? 'flashcards.card_updated'.tr()
+            : 'flashcards.card_created'.tr(),
+      );
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -176,18 +174,20 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        title: Text(
-          _isEditing ? 'flashcards.edit_card'.tr() : 'flashcards.add_card'.tr(),
-        ),
+      appBar: buildQuizioAppBar(
+        context,
+        title: _isEditing
+            ? 'flashcards.edit_card'.tr()
+            : 'flashcards.add_card'.tr(),
         actions: [
           if (_isEditing)
             IconButton(
               onPressed: _delete,
-              icon: Icon(Icons.delete_outline_rounded,
-                  color: AppColors.error, size: 22.sp),
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.error,
+                size: 22.sp,
+              ),
             ),
         ],
       ),
@@ -245,7 +245,10 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
                 ),
                 child: Text(
                   'flashcards.no_decks_auto'.tr(),
-                  style: TextStyle(fontSize: 12.5.sp, color: AppColors.textMuted),
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               )
             else
@@ -259,8 +262,7 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
                         selected: _selectedDeckId == d.id,
                         onSelected: (_) =>
                             setState(() => _selectedDeckId = d.id),
-                        selectedColor:
-                            AppColors.primary.withValues(alpha: 0.4),
+                        selectedColor: AppColors.primary.withValues(alpha: 0.4),
                         labelStyle: TextStyle(
                           fontSize: 12.sp,
                           color: _selectedDeckId == d.id
@@ -295,7 +297,9 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
                       )
                     : Icon(_isEditing ? Icons.save_rounded : Icons.add_rounded),
                 label: Text(
-                  _isEditing ? 'flashcards.save'.tr() : 'flashcards.add_card'.tr(),
+                  _isEditing
+                      ? 'flashcards.save'.tr()
+                      : 'flashcards.add_card'.tr(),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,

@@ -1,9 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/gradient_progress_bar.dart';
@@ -16,10 +19,7 @@ import '../bloc/quiz_session_state.dart';
 class QuizActiveView extends StatefulWidget {
   final QuizSessionState state;
 
-  const QuizActiveView({
-    super.key,
-    required this.state,
-  });
+  const QuizActiveView({super.key, required this.state});
 
   @override
   State<QuizActiveView> createState() => _QuizActiveViewState();
@@ -35,7 +35,10 @@ class _QuizActiveViewState extends State<QuizActiveView> {
     super.dispose();
   }
 
-  void _syncFillBlankText(QuizQuestionModel? question, QuestionAnswerDraft? draft) {
+  void _syncFillBlankText(
+    QuizQuestionModel? question,
+    QuestionAnswerDraft? draft,
+  ) {
     if (question == null) return;
     if (_lastQuestionId != question.id) {
       _lastQuestionId = question.id;
@@ -60,16 +63,17 @@ class _QuizActiveViewState extends State<QuizActiveView> {
     _syncFillBlankText(question, draft);
 
     if (question == null) {
-      return const QuizPhaseShimmerView(
-        title: 'Loading Question',
-        subtitle: 'Preparing your quiz session...',
+      return QuizPhaseShimmerView(
+        title: LocaleKeys.quizLoadingQuestion.tr(),
+        subtitle: LocaleKeys.quizPreparingSession.tr(),
         icon: Icons.quiz_outlined,
       );
     }
 
     final totalCount = state.quiz.questionCount;
-    final progress =
-        totalCount > 0 ? (state.currentQuestionIndex + 1) / totalCount : 0.0;
+    final progress = totalCount > 0
+        ? (state.currentQuestionIndex + 1) / totalCount
+        : 0.0;
     final isLowTime = state.remainingSeconds <= 10;
     final isCriticalTime = state.remainingSeconds <= 5;
     final showImmediateOutcome =
@@ -78,8 +82,8 @@ class _QuizActiveViewState extends State<QuizActiveView> {
         draft.isSubmitted;
     final topicLabel =
         (question.topicTag != null && question.topicTag!.trim().isNotEmpty)
-            ? question.topicTag!.trim()
-            : state.quiz.knowledgeDomain;
+        ? question.topicTag!.trim()
+        : state.quiz.knowledgeDomain;
 
     return PopScope(
       canPop: false,
@@ -108,7 +112,13 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                       child: Column(
                         children: [
                           Text(
-                            'Question ${state.currentQuestionIndex + 1} of $totalCount',
+                            LocaleKeys.quizQuestionProgress.tr(
+                              namedArgs: {
+                                'current': (state.currentQuestionIndex + 1)
+                                    .trNum(context),
+                                'total': totalCount.trNum(context),
+                              },
+                            ),
                             style: TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 14.5.sp,
@@ -118,8 +128,8 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                           SizedBox(height: 2.h),
                           Text(
                             state.quiz.knowledgeDomain.isNotEmpty
-                                ? state.quiz.knowledgeDomain
-                                : state.quiz.title,
+                                ? state.quiz.knowledgeDomain.trNum(context)
+                                : state.quiz.title.trNum(context),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -140,15 +150,15 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                         color: isCriticalTime
                             ? AppColors.error.withValues(alpha: 0.22)
                             : isLowTime
-                                ? AppColors.tertiary.withValues(alpha: 0.2)
-                                : AppColors.surface,
+                            ? AppColors.tertiary.withValues(alpha: 0.2)
+                            : AppColors.surface,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: isCriticalTime
                               ? AppColors.error
                               : isLowTime
-                                  ? AppColors.tertiaryLight
-                                  : AppColors.border,
+                              ? AppColors.tertiaryLight
+                              : AppColors.border,
                         ),
                       ),
                       child: Row(
@@ -160,18 +170,18 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                             color: isCriticalTime
                                 ? AppColors.error
                                 : isLowTime
-                                    ? AppColors.tertiaryLight
-                                    : AppColors.textSecondary,
+                                ? AppColors.tertiaryLight
+                                : AppColors.textSecondary,
                           ),
                           SizedBox(width: 5.w),
                           Text(
-                            _formatTimer(state.remainingSeconds),
+                            _formatTimer(state.remainingSeconds).trNum(context),
                             style: TextStyle(
                               color: isCriticalTime
                                   ? AppColors.error
                                   : isLowTime
-                                      ? AppColors.tertiaryLight
-                                      : AppColors.textPrimary,
+                                  ? AppColors.tertiaryLight
+                                  : AppColors.textPrimary,
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
                               fontFeatures: const [
@@ -196,18 +206,13 @@ class _QuizActiveViewState extends State<QuizActiveView> {
               // Scrollable Question Body
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    20.w,
-                    20.h,
-                    20.w,
-                    20.h,
-                  ),
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (topicLabel.isNotEmpty) ...[
                         Text(
-                          topicLabel,
+                          topicLabel.trNum(context),
                           style: TextStyle(
                             color: AppColors.primaryLight,
                             fontSize: 12.5.sp,
@@ -218,7 +223,7 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                       ],
 
                       Text(
-                        question.question,
+                        question.question.trNum(context),
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 19.sp,
@@ -242,13 +247,12 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                             padding: EdgeInsets.only(bottom: 12.h),
                             child: _AnswerOptionCard(
                               letter: String.fromCharCode(65 + idx),
-                              text: optionText,
+                              text: optionText.trNum(context),
                               isSelected: isSelected,
                               isCorrectOption: isCorrectOption,
                               showImmediateOutcome: showImmediateOutcome,
                               isLocked: state.isCurrentQuestionLocked,
-                              onTap: () =>
-                                  bloc.add(SelectOptionRequested(idx)),
+                              onTap: () => bloc.add(SelectOptionRequested(idx)),
                             ),
                           );
                         })
@@ -258,7 +262,7 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                           isLocked: state.isCurrentQuestionLocked,
                           showImmediateOutcome: showImmediateOutcome,
                           isCorrect: draft?.isCorrect ?? false,
-                          correctAnswer: question.correctAnswer,
+                          correctAnswer: question.correctAnswer.trNum(context),
                           onSubmit: () => bloc.add(
                             SubmitFillInBlankRequested(
                               _fillBlankController.text,
@@ -270,7 +274,7 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                       if (state.sessionConfig.enableAiHints) ...[
                         SizedBox(height: 8.h),
                         _AiHintSection(
-                          hintText: state.currentHint,
+                          hintText: state.currentHint?.trNum(context),
                           isLoading: state.isLoadingHint,
                           isQuestionAnswered: showImmediateOutcome,
                           onRequestHint: () =>
@@ -284,8 +288,8 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                         _ImmediateFeedbackCard(
                           isCorrect: draft.isCorrect,
                           timedOut: draft.timedOut,
-                          correctAnswer: question.correctAnswer,
-                          explanation: question.explanation,
+                          correctAnswer: question.correctAnswer.trNum(context),
+                          explanation: question.explanation.trNum(context),
                         ),
                       ],
                     ],
@@ -311,12 +315,13 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                         height: 48.h,
                         child: OutlinedButton.icon(
                           onPressed: state.currentQuestionIndex > 0
-                              ? () => bloc.add(const PreviousQuestionRequested())
+                              ? () =>
+                                    bloc.add(const PreviousQuestionRequested())
                               : null,
                           style: OutlinedButton.styleFrom(
                             backgroundColor: AppColors.surface,
-                            disabledBackgroundColor:
-                                AppColors.surface.withValues(alpha: 0.4),
+                            disabledBackgroundColor: AppColors.surface
+                                .withValues(alpha: 0.4),
                             side: BorderSide(
                               color: AppColors.border.withValues(alpha: 0.6),
                             ),
@@ -334,7 +339,7 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                                 : AppColors.textMuted,
                           ),
                           label: Text(
-                            'Previous',
+                            LocaleKeys.quizPrevious.tr(),
                             style: TextStyle(
                               color: state.currentQuestionIndex > 0
                                   ? AppColors.textPrimary
@@ -356,10 +361,14 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                             borderRadius: BorderRadius.circular(
                               AppConstants.pillRadius,
                             ),
-                            gradient: (state.isLastQuestion ||
+                            gradient:
+                                (state.isLastQuestion ||
                                     draft?.hasAnswer == true)
                                 ? const LinearGradient(
-                                    colors: [AppColors.primary, AppColors.secondary],
+                                    colors: [
+                                      AppColors.primary,
+                                      AppColors.secondary,
+                                    ],
                                   )
                                 : LinearGradient(
                                     colors: [
@@ -374,23 +383,25 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                               borderRadius: BorderRadius.circular(
                                 AppConstants.pillRadius,
                               ),
-                              onTap: (state.isLastQuestion ||
+                              onTap:
+                                  (state.isLastQuestion ||
                                       draft?.hasAnswer == true)
                                   ? () => bloc.add(
-                                        state.isLastQuestion
-                                            ? const FinishQuizRequested()
-                                            : const NextQuestionRequested(),
-                                      )
+                                      state.isLastQuestion
+                                          ? const FinishQuizRequested()
+                                          : const NextQuestionRequested(),
+                                    )
                                   : null,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
                                     state.isLastQuestion
-                                        ? 'Finish Quiz'
-                                        : 'Next Question',
+                                        ? LocaleKeys.quizFinishQuiz.tr()
+                                        : LocaleKeys.quizNextQuestion.tr(),
                                     style: TextStyle(
-                                      color: (state.isLastQuestion ||
+                                      color:
+                                          (state.isLastQuestion ||
                                               draft?.hasAnswer == true)
                                           ? Colors.white
                                           : AppColors.textMuted,
@@ -403,7 +414,8 @@ class _QuizActiveViewState extends State<QuizActiveView> {
                                     state.isLastQuestion
                                         ? Icons.check_circle_outline_rounded
                                         : Icons.arrow_forward_rounded,
-                                    color: (state.isLastQuestion ||
+                                    color:
+                                        (state.isLastQuestion ||
                                             draft?.hasAnswer == true)
                                         ? Colors.white
                                         : AppColors.textMuted,
@@ -429,11 +441,10 @@ class _QuizActiveViewState extends State<QuizActiveView> {
   Future<void> _confirmExit(BuildContext context) async {
     final shouldLeave = await AppDialogs.showConfirm(
       context,
-      title: 'Exit Quiz Session?',
-      message:
-          'Your current quiz progress and timer will be lost if you exit before finishing.',
-      confirmLabel: 'Exit Quiz',
-      cancelLabel: 'Stay',
+      title: LocaleKeys.quizExitQuizTitle.tr(),
+      message: LocaleKeys.quizExitQuizDesc.tr(),
+      confirmLabel: LocaleKeys.quizExitQuiz.tr(),
+      cancelLabel: LocaleKeys.quizStay.tr(),
       icon: Icons.exit_to_app_rounded,
       isDestructive: true,
     );
@@ -553,10 +564,7 @@ class _AnswerOptionCard extends StatelessWidget {
                 ),
               ),
             ),
-            if (trailingIcon != null) ...[
-              SizedBox(width: 10.w),
-              trailingIcon,
-            ],
+            if (trailingIcon != null) ...[SizedBox(width: 10.w), trailingIcon],
           ],
         ),
       ),
@@ -599,7 +607,7 @@ class _FillInBlankAnswerBox extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
           decoration: InputDecoration(
-            hintText: 'Type your answer...',
+            hintText: LocaleKeys.quizTypeAnswerHint.tr(),
             hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14.sp),
             filled: true,
             fillColor: AppColors.surfaceCard,
@@ -609,8 +617,10 @@ class _FillInBlankAnswerBox extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14.r),
-              borderSide:
-                  const BorderSide(color: AppColors.primaryLight, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.primaryLight,
+                width: 1.5,
+              ),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14.r),
@@ -632,7 +642,7 @@ class _FillInBlankAnswerBox extends StatelessWidget {
             ),
             icon: const Icon(Icons.check_rounded, color: Colors.white),
             label: Text(
-              'Submit Answer',
+              LocaleKeys.quizSubmitAnswer.tr(),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 14.sp,
@@ -686,7 +696,7 @@ class _AiHintSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'AI Hint',
+                    LocaleKeys.quizAiHint.tr(),
                     style: TextStyle(
                       color: AppColors.tertiaryLight,
                       fontSize: 12.sp,
@@ -741,7 +751,9 @@ class _AiHintSection extends StatelessWidget {
                 size: 16.sp,
               ),
         label: Text(
-          isLoading ? 'Generating Hint...' : 'Request AI Hint',
+          isLoading
+              ? LocaleKeys.quizGeneratingHint.tr()
+              : LocaleKeys.quizRequestAiHint.tr(),
           style: TextStyle(
             color: AppColors.tertiaryLight,
             fontSize: 12.5.sp,
@@ -772,8 +784,10 @@ class _ImmediateFeedbackCard extends StatelessWidget {
         ? AppColors.tertiaryLight
         : (isCorrect ? AppColors.success : AppColors.error);
     final statusLabel = timedOut
-        ? "Time's Up — Unanswered"
-        : (isCorrect ? 'Correct Answer!' : 'Incorrect Answer');
+        ? LocaleKeys.quizTimesUp.tr()
+        : (isCorrect
+              ? LocaleKeys.quizCorrectAnswerExclamation.tr()
+              : LocaleKeys.quizIncorrectAnswer.tr());
     final statusIcon = timedOut
         ? Icons.timer_off_outlined
         : (isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded);
@@ -817,7 +831,9 @@ class _ImmediateFeedbackCard extends StatelessWidget {
                 ),
               ),
               child: Text(
-                'Correct Answer: $correctAnswer',
+                LocaleKeys.quizCorrectAnswerLabel.tr(
+                  namedArgs: {'answer': correctAnswer.trNum(context)},
+                ),
                 style: TextStyle(
                   color: AppColors.success,
                   fontSize: 12.5.sp,
@@ -829,7 +845,7 @@ class _ImmediateFeedbackCard extends StatelessWidget {
           if (explanation.isNotEmpty) ...[
             SizedBox(height: 10.h),
             Text(
-              'Explanation',
+              LocaleKeys.quizExplanation.tr(),
               style: TextStyle(
                 color: AppColors.primaryLight,
                 fontSize: 12.sp,
@@ -838,7 +854,7 @@ class _ImmediateFeedbackCard extends StatelessWidget {
             ),
             SizedBox(height: 4.h),
             Text(
-              explanation,
+              explanation.trNum(context),
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13.sp,

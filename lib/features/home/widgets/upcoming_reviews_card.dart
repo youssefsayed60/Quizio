@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_number_formatter.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../../quiz/data/models/revision_question_model.dart';
 
@@ -33,9 +35,7 @@ class UpcomingReviewsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,18 +60,17 @@ class UpcomingReviewsCard extends StatelessWidget {
               ),
               AppBadge(
                 label: LocaleKeys.reviewsDueCount.tr(
-                  namedArgs: {'count': '${reviews.length}'},
+                  namedArgs: {'count': reviews.length.trNum(context)},
                 ),
-                backgroundColor: (reviews.isEmpty
-                        ? AppColors.success
-                        : AppColors.tertiary)
-                    .withValues(alpha: 0.16),
-                textColor:
-                    reviews.isEmpty ? AppColors.success : AppColors.tertiaryLight,
-                borderColor: (reviews.isEmpty
-                        ? AppColors.success
-                        : AppColors.tertiary)
-                    .withValues(alpha: 0.35),
+                backgroundColor:
+                    (reviews.isEmpty ? AppColors.success : AppColors.tertiary)
+                        .withValues(alpha: 0.16),
+                textColor: reviews.isEmpty
+                    ? AppColors.success
+                    : AppColors.tertiaryLight,
+                borderColor:
+                    (reviews.isEmpty ? AppColors.success : AppColors.tertiary)
+                        .withValues(alpha: 0.35),
                 padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
                 fontSize: 10.5.sp,
                 fontWeight: FontWeight.w700,
@@ -97,8 +96,9 @@ class UpcomingReviewsCard extends StatelessWidget {
                     .map(
                       (topic) => AppBadge(
                         label: topic,
-                        backgroundColor:
-                            AppColors.background.withValues(alpha: 0.65),
+                        backgroundColor: AppColors.background.withValues(
+                          alpha: 0.65,
+                        ),
                         textColor: AppColors.textSecondary,
                         borderColor: AppColors.border.withValues(alpha: 0.6),
                         padding: EdgeInsets.symmetric(

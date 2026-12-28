@@ -66,6 +66,7 @@ abstract class LocaleKeys {
 
   // Placeholder tabs & feedback
   static const String comingSoon = 'common.coming_soon';
+  static const String appName = 'common.app_name';
   static const String retry = 'common.retry';
   static const String loadError = 'common.load_error';
   // Notifications & language
@@ -209,16 +210,11 @@ abstract class LocaleKeys {
       'profile.biometric_signin_off_subtitle';
   static const String biometricSignInEmailOnly =
       'profile.biometric_signin_email_only';
-  static const String biometricNotAvailable =
-      'profile.biometric_not_available';
-  static const String biometricEnableReason =
-      'profile.biometric_enable_reason';
-  static const String biometricEnableFailed =
-      'profile.biometric_enable_failed';
-  static const String biometricSignInReason =
-      'profile.biometric_signin_reason';
-  static const String enableBiometricSignIn =
-      'profile.enable_biometric_signin';
+  static const String biometricNotAvailable = 'profile.biometric_not_available';
+  static const String biometricEnableReason = 'profile.biometric_enable_reason';
+  static const String biometricEnableFailed = 'profile.biometric_enable_failed';
+  static const String biometricSignInReason = 'profile.biometric_signin_reason';
+  static const String enableBiometricSignIn = 'profile.enable_biometric_signin';
   static const String enableBiometricSignInSubtitle =
       'profile.enable_biometric_signin_subtitle';
   static const String orSignInWith = 'profile.or_sign_in_with';
@@ -293,6 +289,35 @@ abstract class LocaleKeys {
   static const String uploadSourceCameraDesc = 'upload.source_camera_desc';
   static const String uploadSourceFilesDesc = 'upload.source_files_desc';
   static const String uploadSourceGalleryDesc = 'upload.source_gallery_desc';
+  static const String uploadQuizGeneratedSuccess =
+      'upload.quiz_generated_success';
+  static const String uploadTransformNotesTitle =
+      'upload.transform_notes_title';
+  static const String uploadTransformNotesSubtitle =
+      'upload.transform_notes_subtitle';
+  static const String uploadHeroDescription = 'upload.hero_description';
+  static const String uploadFeatureTimedQuizzes =
+      'upload.feature_timed_quizzes';
+  static const String uploadFeatureSmartQuestions =
+      'upload.feature_smart_questions';
+  static const String uploadFeatureAdaptiveDifficulty =
+      'upload.feature_adaptive_difficulty';
+  static const String uploadStagePreparing = 'upload.stage_preparing';
+  static const String uploadStageSelecting = 'upload.stage_selecting';
+  static const String uploadStageValidating = 'upload.stage_validating';
+  static const String uploadStageAnalyzing = 'upload.stage_analyzing';
+  static const String uploadStageOcr = 'upload.stage_ocr';
+  static const String uploadStageSavingLocal = 'upload.stage_saving_local';
+  static const String uploadStageUploading = 'upload.stage_uploading';
+  static const String uploadStageSuggesting = 'upload.stage_suggesting';
+  static const String uploadStageGenerating = 'upload.stage_generating';
+  static const String uploadStageSavingQuiz = 'upload.stage_saving_quiz';
+  static const String uploadDocNotAvailable = 'upload.doc_not_available';
+  static const String uploadCouldNotOpen = 'upload.could_not_open';
+  static const String uploadCustomDomainSubtitle =
+      'upload.custom_domain_subtitle';
+  static const String uploadSlides = 'upload.slides';
+  static const String uploadPages = 'upload.pages';
 
   // Library feature
   static const String libraryTitle = 'library.title';
@@ -309,6 +334,259 @@ abstract class LocaleKeys {
   static const String libraryDaysAgo = 'library.days_ago';
   static const String librarySearchHint = 'library.search_hint';
   static const String libraryNoResults = 'library.no_results';
+  static const String librarySelectMaterials = 'library.select_materials';
+  static const String librarySelectedForQuiz = 'library.selected_for_quiz';
+  static const String libraryContinueToQuiz = 'library.continue_to_quiz';
+  static const String librarySelectAtLeast1 = 'library.select_at_least_1';
+  static const String libraryUploadFab = 'library.upload_fab';
+  static const String libraryUploadMaterial = 'library.upload_material';
+  static const String libraryNoResultsHint = 'library.no_results_hint';
+  static const String libraryResetFilters = 'library.reset_filters';
+  static const String libraryCountShown = 'library.count_shown';
+  static const String libraryFilterAll = 'library.filter_all';
+  static const String libraryFilterImages = 'library.filter_images';
+  static const String libraryAddStudyMaterial = 'library.add_study_material';
+  static const String libraryMaterialUploadedSuccess =
+      'library.material_uploaded_success';
+  static const String librarySynced = 'library.synced';
+  static const String libraryLocal = 'library.local';
+  static const String libraryPreview = 'library.preview';
+  static const String libraryRename = 'library.rename';
+  static const String libraryDocNotAvailable = 'library.doc_not_available';
+  static const String libraryCouldNotOpen = 'library.could_not_open';
+  static const String libraryRenameSubtitle = 'library.rename_subtitle';
+
+  // Quiz feature
+  static const String quizGeneratingRetry = 'quiz.generating_retry';
+  static const String quizCraftingFreshQuestions =
+      'quiz.crafting_fresh_questions';
+  static const String quizGeneratingNewQuestionsDesc =
+      'quiz.generating_new_questions_desc';
+  static const String quizQuizzesAndPractice = 'quiz.quizzes_and_practice';
+  static const String quizAiQuizEngine = 'quiz.ai_quiz_engine';
+  static const String quizGenerateNewQuizTitle = 'quiz.generate_new_quiz_title';
+  static const String quizGenerateNewQuizSubtitle =
+      'quiz.generate_new_quiz_subtitle';
+  static const String quizUploadNew = 'quiz.upload_new';
+  static const String quizFromLibrary = 'quiz.from_library';
+  static const String quizLearningHistory = 'quiz.learning_history';
+  static const String quizCompareAttempts = 'quiz.compare_attempts';
+  static const String quizRevisionList = 'quiz.revision_list';
+  static const String quizDrillMistakes = 'quiz.drill_mistakes';
+  static const String quizYourGeneratedQuizzes = 'quiz.your_generated_quizzes';
+  static const String quizSeeAllCount = 'quiz.see_all_count';
+  static const String quizNoQuizzesYet = 'quiz.no_quizzes_yet';
+  static const String quizNoQuizzesSubtitle = 'quiz.no_quizzes_subtitle';
+  static const String quizSeeAllGenerated = 'quiz.see_all_generated';
+  static const String quizAllGeneratedQuizzes = 'quiz.all_generated_quizzes';
+  static const String quizSearchQuizzesHint = 'quiz.search_quizzes_hint';
+  static const String quizFilterAllCount = 'quiz.filter_all_count';
+  static const String quizDiffEasy = 'quiz.diff_easy';
+  static const String quizDiffMedium = 'quiz.diff_medium';
+  static const String quizDiffHard = 'quiz.diff_hard';
+  static const String quizNoQuizzesMatchFilter = 'quiz.no_quizzes_match_filter';
+  static const String quizQuestionsMinsSubtitle =
+      'quiz.questions_mins_subtitle';
+  static const String quizRevision = 'quiz.revision';
+  static const String quizBackToHome = 'quiz.back_to_home';
+  static const String quizNoCompletedAttempts = 'quiz.no_completed_attempts';
+  static const String quizNoCompletedAttemptsDesc =
+      'quiz.no_completed_attempts_desc';
+  static const String quizGeneratingNewQuestions =
+      'quiz.generating_new_questions';
+  static const String quizCreatingFreshQuizDesc =
+      'quiz.creating_fresh_quiz_desc';
+  static const String quizAttemptNumberDiff = 'quiz.attempt_number_diff';
+  static const String quizHistoryStatLine = 'quiz.history_stat_line';
+  static const String quizAttemptComparisonRuns =
+      'quiz.attempt_comparison_runs';
+  static const String quizReview = 'quiz.review';
+  static const String quizRetryQuiz = 'quiz.retry_quiz';
+  static const String quizCouldNotGenerateNew = 'quiz.could_not_generate_new';
+  static const String quizAnswerReview = 'quiz.answer_review';
+  static const String quizReviewAllCount = 'quiz.review_all_count';
+  static const String quizReviewIncorrectCount = 'quiz.review_incorrect_count';
+  static const String quizReviewSkippedCount = 'quiz.review_skipped_count';
+  static const String quizReviewCorrectCount = 'quiz.review_correct_count';
+  static const String quizNoQuestionsInCategory =
+      'quiz.no_questions_in_category';
+  static const String quizTopicsToFocusOn = 'quiz.topics_to_focus_on';
+  static const String quizWeakTopicsDesc = 'quiz.weak_topics_desc';
+  static const String quizWeakTopicMissed = 'quiz.weak_topic_missed';
+  static const String quizStatusSkipped = 'quiz.status_skipped';
+  static const String quizStatusCorrect = 'quiz.status_correct';
+  static const String quizStatusIncorrect = 'quiz.status_incorrect';
+  static const String quizYourAnswer = 'quiz.your_answer';
+  static const String quizCorrectAnswer = 'quiz.correct_answer';
+  static const String quizSavedInRevision = 'quiz.saved_in_revision';
+  static const String quizAddToRevision = 'quiz.add_to_revision';
+  static const String quizAddedToRevision = 'quiz.added_to_revision';
+  static const String quizRemovedFromRevision = 'quiz.removed_from_revision';
+  static const String quizPractice = 'quiz.practice';
+  static const String quizNoRevisionQuestions = 'quiz.no_revision_questions';
+  static const String quizNoRevisionQuestionsDesc =
+      'quiz.no_revision_questions_desc';
+  static const String quizCorrectAnswerLabel = 'quiz.correct_answer_label';
+  static const String quizRevisionDrill = 'quiz.revision_drill';
+  static const String quizRevisionTopic = 'quiz.revision_topic';
+  static const String quizQuizSetup = 'quiz.quiz_setup';
+  static const String quizTimerMode = 'quiz.timer_mode';
+  static const String quizMandatory = 'quiz.mandatory';
+  static const String quizConfigured = 'quiz.configured';
+  static const String quizTimerModeDesc = 'quiz.timer_mode_desc';
+  static const String quizTotalQuizTime = 'quiz.total_quiz_time';
+  static const String quizTotalTimeSubtitle = 'quiz.total_time_subtitle';
+  static const String quizPerQuestion = 'quiz.per_question';
+  static const String quizPerQuestionSubtitle = 'quiz.per_question_subtitle';
+  static const String quizSelectTotalMinutes = 'quiz.select_total_minutes';
+  static const String quizSelectSecondsPerQuestion =
+      'quiz.select_seconds_per_question';
+  static const String quizEnableAiHints = 'quiz.enable_ai_hints';
+  static const String quizEnableAiHintsDesc = 'quiz.enable_ai_hints_desc';
+  static const String quizImmediateFeedback = 'quiz.immediate_feedback';
+  static const String quizImmediateFeedbackDesc =
+      'quiz.immediate_feedback_desc';
+  static const String quizExamModeDesc = 'quiz.exam_mode_desc';
+  static const String quizStartQuizSession = 'quiz.start_quiz_session';
+  static const String quizQuestions = 'quiz.questions';
+  static const String quizDifficulty = 'quiz.difficulty';
+  static const String quizQuestionProgress = 'quiz.question_progress';
+  static const String quizPrevious = 'quiz.previous';
+  static const String quizNextQuestion = 'quiz.next_question';
+  static const String quizFinishQuiz = 'quiz.finish_quiz';
+  static const String quizExitQuizTitle = 'quiz.exit_quiz_title';
+  static const String quizExitQuizDesc = 'quiz.exit_quiz_desc';
+  static const String quizExitQuiz = 'quiz.exit_quiz';
+  static const String quizStay = 'quiz.stay';
+  static const String quizTypeAnswerHint = 'quiz.type_answer_hint';
+  static const String quizSubmitAnswer = 'quiz.submit_answer';
+  static const String quizAiHint = 'quiz.ai_hint';
+  static const String quizGeneratingHint = 'quiz.generating_hint';
+  static const String quizRequestAiHint = 'quiz.request_ai_hint';
+  static const String quizTimesUp = 'quiz.times_up';
+  static const String quizCorrectAnswerExclamation =
+      'quiz.correct_answer_exclamation';
+  static const String quizIncorrectAnswer = 'quiz.incorrect_answer';
+  static const String quizExplanation = 'quiz.explanation';
+  static const String quizLoadingQuestion = 'quiz.loading_question';
+  static const String quizPreparingSession = 'quiz.preparing_session';
+  static const String quizQuizResults = 'quiz.quiz_results';
+  static const String quizBadgePerfectMastery = 'quiz.badge_perfect_mastery';
+  static const String quizBadgeNeuralBenchmark = 'quiz.badge_neural_benchmark';
+  static const String quizBadgeKnowledgeCheckpoint =
+      'quiz.badge_knowledge_checkpoint';
+  static const String quizBadgeRevisionRecommended =
+      'quiz.badge_revision_recommended';
+  static const String quizRankTop5 = 'quiz.rank_top_5';
+  static const String quizRankTop15 = 'quiz.rank_top_15';
+  static const String quizRankTop35 = 'quiz.rank_top_35';
+  static const String quizRankBuilding = 'quiz.rank_building';
+  static const String quizCorrectOutOfTotal = 'quiz.correct_out_of_total';
+  static const String quizTotal = 'quiz.total';
+  static const String quizCorrect = 'quiz.correct';
+  static const String quizIncorrect = 'quiz.incorrect';
+  static const String quizSkipped = 'quiz.skipped';
+  static const String quizXpEarnedLabel = 'quiz.xp_earned_label';
+  static const String quizPace = 'quiz.pace';
+  static const String quizStreak = 'quiz.streak';
+  static const String quizRank = 'quiz.rank';
+  static const String quizAchievementsUnlocked = 'quiz.achievements_unlocked';
+  static const String quizAttemptComparison = 'quiz.attempt_comparison';
+  static const String quizAttemptsCount = 'quiz.attempts_count';
+  static const String quizScoreVs = 'quiz.score_vs';
+  static const String quizPaceVs = 'quiz.pace_vs';
+  static const String quizFasterSecs = 'quiz.faster_secs';
+  static const String quizSlowerSecs = 'quiz.slower_secs';
+  static const String quizReviewMistakes = 'quiz.review_mistakes';
+  static const String quizReviewAnswers = 'quiz.review_answers';
+  static const String quizCalculatingResults = 'quiz.calculating_results';
+  static const String quizLastScore = 'quiz.last_score';
+  static const String quizRetryQuizDesc = 'quiz.retry_quiz_desc';
+  static const String quizQuestionSet = 'quiz.question_set';
+  static const String quizRetrySameQuestions = 'quiz.retry_same_questions';
+  static const String quizRetrySameQuestionsDesc =
+      'quiz.retry_same_questions_desc';
+  static const String quizGenerateNewQuestions = 'quiz.generate_new_questions';
+  static const String quizGenerateNewQuestionsDesc =
+      'quiz.generate_new_questions_desc';
+  static const String quizDifficultyLevel = 'quiz.difficulty_level';
+  static const String quizGenerateAndConfigureRetry =
+      'quiz.generate_and_configure_retry';
+  static const String quizContinueToSetup = 'quiz.continue_to_setup';
+  static const String quizPerfectScoreTitle = 'quiz.perfect_score_title';
+  static const String quizQuizCompletedTitle = 'quiz.quiz_completed_title';
+  static const String quizSessionCompleteTitle = 'quiz.session_complete_title';
+  static const String quizCelebrationSub100 = 'quiz.celebration_sub_100';
+  static const String quizCelebrationSub60 = 'quiz.celebration_sub_60';
+  static const String quizCelebrationSubLow = 'quiz.celebration_sub_low';
+  static const String quizScholarFallback = 'quiz.scholar_fallback';
+
+  // Education & Auth Sign-Up
+  static const String eduSectionTitle = 'education.section_title';
+  static const String eduStatusLabel = 'education.status_label';
+  static const String eduStatusSchoolStudent =
+      'education.status_school_student';
+  static const String eduStatusUniversityStudent =
+      'education.status_university_student';
+  static const String eduStatusGraduated = 'education.status_graduated';
+  static const String eduSchoolLabel = 'education.school_label';
+  static const String eduSchoolHint = 'education.school_hint';
+  static const String eduGradeLabel = 'education.grade_label';
+  static const String eduGradeHint = 'education.grade_hint';
+  static const String eduUniversityLabel = 'education.university_label';
+  static const String eduUniversityHint = 'education.university_hint';
+  static const String eduFacultyLabel = 'education.faculty_label';
+  static const String eduFacultyHint = 'education.faculty_hint';
+  static const String eduDepartmentLabel = 'education.department_label';
+  static const String eduDepartmentHint = 'education.department_hint';
+  static const String eduAcademicYearLabel = 'education.academic_year_label';
+  static const String eduAcademicYearHint = 'education.academic_year_hint';
+  static const String eduGraduationYearLabel =
+      'education.graduation_year_label';
+  static const String eduGraduationYearHint = 'education.graduation_year_hint';
+  static const String eduSearchHint = 'education.search_hint';
+  static const String eduNoResults = 'education.no_results';
+  static const String eduAddNew = 'education.add_new';
+  static const String eduAddNewSchool = 'education.add_new_school';
+  static const String eduAddNewUniversity = 'education.add_new_university';
+  static const String eduAddNewFaculty = 'education.add_new_faculty';
+  static const String eduAddNewDepartment = 'education.add_new_department';
+  static const String eduNameEnLabel = 'education.name_en_label';
+  static const String eduNameArLabel = 'education.name_ar_label';
+  static const String eduNameRequired = 'education.name_required';
+  static const String eduSchoolSystemLabel = 'education.school_system_label';
+  static const String eduUniversityTypeLabel =
+      'education.university_type_label';
+  static const String eduFacultyDurationLabel =
+      'education.faculty_duration_label';
+  static const String eduPendingBadge = 'education.pending_badge';
+  static const String eduPendingNote = 'education.pending_note';
+  static const String eduDuplicateEntry = 'education.duplicate_entry';
+  static const String eduSaveAndSelect = 'education.save_and_select';
+  static const String eduLoading = 'education.loading';
+  static const String eduSaving = 'education.saving';
+  static const String eduSelectSchoolRequired =
+      'education.select_school_required';
+  static const String eduSelectGradeRequired =
+      'education.select_grade_required';
+  static const String eduSelectUniversityRequired =
+      'education.select_university_required';
+  static const String eduSelectFacultyRequired =
+      'education.select_faculty_required';
+  static const String eduSelectDepartmentRequired =
+      'education.select_department_required';
+  static const String eduSelectYearRequired = 'education.select_year_required';
+  static const String eduSelectGradYearRequired =
+      'education.select_grad_year_required';
+  static const String eduTypePublic = 'education.type_public';
+  static const String eduTypeNational = 'education.type_national';
+  static const String eduTypePrivate = 'education.type_private';
+  static const String eduTypeTech = 'education.type_tech';
+  static const String eduTypeOther = 'education.type_other';
+  static const String eduDuration4 = 'education.duration_4';
+  static const String eduDuration5Eng = 'education.duration_5_eng';
+  static const String eduDuration5 = 'education.duration_5';
+  static const String eduDuration6 = 'education.duration_6';
 
   // AI study assistant
   static const String assistantTitle = 'assistant.title';
@@ -320,8 +598,7 @@ abstract class LocaleKeys {
   static const String assistantPreparing = 'assistant.preparing';
   static const String assistantErrorGeneric = 'assistant.error_generic';
   static const String assistantErrorConnection = 'assistant.error_connection';
-  static const String assistantMaterialsContext =
-      'assistant.materials_context';
+  static const String assistantMaterialsContext = 'assistant.materials_context';
   static const String assistantSuggestion1 = 'assistant.suggestion_1';
   static const String assistantSuggestion2 = 'assistant.suggestion_2';
   static const String assistantSuggestion3 = 'assistant.suggestion_3';
@@ -329,8 +606,7 @@ abstract class LocaleKeys {
   static const String assistantEntryAsk = 'assistant.entry_ask';
   static const String assistantEntryPath = 'assistant.entry_path';
   static const String assistantEntrySubtitle = 'assistant.entry_subtitle';
-  static const String assistantEntryWeakTopics =
-      'assistant.entry_weak_topics';
+  static const String assistantEntryWeakTopics = 'assistant.entry_weak_topics';
   static const String assistantEntryLoading = 'assistant.entry_loading';
   static const String assistantRecentChats = 'assistant.recent_chats';
   static const String assistantNewChat = 'assistant.new_chat';

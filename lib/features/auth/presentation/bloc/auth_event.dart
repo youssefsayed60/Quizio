@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../data/models/education_models.dart';
 
 abstract class AuthEvent extends Equatable {
   const AuthEvent();
@@ -16,6 +17,8 @@ class AuthSignUpRequested extends AuthEvent {
   final String educationalLevel;
   final String academicField;
   final String academicYear;
+  final EducationSelection? educationSelection;
+  final bool isArabic;
 
   const AuthSignUpRequested({
     required this.email,
@@ -26,6 +29,8 @@ class AuthSignUpRequested extends AuthEvent {
     required this.educationalLevel,
     this.academicField = '',
     this.academicYear = '',
+    this.educationSelection,
+    this.isArabic = false,
   });
 
   @override
@@ -38,6 +43,8 @@ class AuthSignUpRequested extends AuthEvent {
     educationalLevel,
     academicField,
     academicYear,
+    educationSelection,
+    isArabic,
   ];
 }
 

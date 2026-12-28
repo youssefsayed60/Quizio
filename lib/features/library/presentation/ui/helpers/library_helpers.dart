@@ -68,7 +68,7 @@ class LibraryHelpers {
     if (material.localFilePath.trim().isEmpty) {
       AppSnackBar.showError(
         context,
-        'The document file is not available locally.',
+        LocaleKeys.libraryDocNotAvailable.tr(),
       );
       return;
     }
@@ -76,7 +76,12 @@ class LibraryHelpers {
     final result = await OpenFilex.open(material.localFilePath);
 
     if (result.type != ResultType.done && context.mounted) {
-      AppSnackBar.showError(context, 'Could not open ${material.fileName}.');
+      AppSnackBar.showError(
+        context,
+        LocaleKeys.libraryCouldNotOpen.tr(
+          namedArgs: {'file': material.fileName},
+        ),
+      );
     }
   }
 
@@ -88,7 +93,7 @@ class LibraryHelpers {
     final result = await AppDialogs.showInput(
       context,
       title: LocaleKeys.libraryRenameTitle.tr(),
-      subtitle: 'Update the display name for this study material.',
+      subtitle: LocaleKeys.libraryRenameSubtitle.tr(),
       hintText: LocaleKeys.libraryRenameHint.tr(),
       initialValue: displayNameWithoutExtension(material.fileName),
       confirmLabel: LocaleKeys.libraryRenameConfirm.tr(),

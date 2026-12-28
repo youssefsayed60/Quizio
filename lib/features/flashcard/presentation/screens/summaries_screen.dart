@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/document_summary_model.dart';
 import '../../domain/repositories/flashcard_repository.dart';
 
@@ -31,7 +32,10 @@ class _SummariesScreenState extends State<SummariesScreen>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(_fadeController);
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(_fadeController);
     _load();
   }
 
@@ -74,8 +78,9 @@ class _SummariesScreenState extends State<SummariesScreen>
           style: TextStyle(color: AppColors.textPrimary),
         ),
         content: Text(
-          'flashcards.delete_summary_message'
-              .tr(namedArgs: {'name': summary.title}),
+          'flashcards.delete_summary_message'.tr(
+            namedArgs: {'name': summary.title},
+          ),
           style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
@@ -113,15 +118,15 @@ class _SummariesScreenState extends State<SummariesScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        title: Text('flashcards.summaries'.tr()),
+      appBar: buildQuizioAppBar(
+        context,
+        title: 'flashcards.summaries'.tr(),
         actions: [
           IconButton(
             tooltip: 'flashcards.generate_summary'.tr(),
-            onPressed: () => AppRouter.goToGenerateSummary(context)
-                .then((_) => _load(silent: true)),
+            onPressed: () =>
+                AppRouter.goToGenerateSummary(context)
+                    .then((_) => _load(silent: true)),
             icon: Icon(Icons.add_rounded, color: AppColors.primaryLight),
           ),
         ],
@@ -132,27 +137,29 @@ class _SummariesScreenState extends State<SummariesScreen>
                 child: CircularProgressIndicator(color: AppColors.primaryLight),
               )
             : _summaries.isEmpty
-                ? _EmptyState(onGenerate: () =>
+            ? _EmptyState(
+                onGenerate: () =>
                     AppRouter.goToGenerateSummary(context)
-                        .then((_) => _load(silent: true)))
-                : FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: RefreshIndicator(
-                      color: AppColors.primaryLight,
-                      backgroundColor: AppColors.surface,
-                      onRefresh: _load,
-                      child: ListView.separated(
-                        padding: EdgeInsets.all(20.w),
-                        itemCount: _summaries.length,
-                        separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                        itemBuilder: (context, i) => _SummaryTile(
-                          summary: _summaries[i],
-                          onTap: () => _open(_summaries[i]),
-                          onDelete: () => _delete(_summaries[i]),
-                        ),
-                      ),
+                        .then((_) => _load(silent: true)),
+              )
+            : FadeTransition(
+                opacity: _fadeAnimation,
+                child: RefreshIndicator(
+                  color: AppColors.primaryLight,
+                  backgroundColor: AppColors.surface,
+                  onRefresh: _load,
+                  child: ListView.separated(
+                    padding: EdgeInsets.all(20.w),
+                    itemCount: _summaries.length,
+                    separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                    itemBuilder: (context, i) => _SummaryTile(
+                      summary: _summaries[i],
+                      onTap: () => _open(_summaries[i]),
+                      onDelete: () => _delete(_summaries[i]),
                     ),
                   ),
+                ),
+              ),
       ),
     );
   }
@@ -170,23 +177,25 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.summarize_outlined,
-                size: 56.sp, color: AppColors.secondaryLight),
+            Icon(
+              Icons.summarize_outlined,
+              size: 56.sp,
+              color: AppColors.secondaryLight,
+            ),
             SizedBox(height: 16.h),
             Text(
               'flashcards.empty_summaries_title'.tr(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 6.h),
             Text(
               'flashcards.empty_summaries_subtitle'.tr(),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
             SizedBox(height: 18.h),
             ElevatedButton.icon(
@@ -196,8 +205,7 @@ class _EmptyState extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.secondary,
                 foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(
-                    horizontal: 18.w, vertical: 12.h),
+                padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
                 ),
@@ -244,8 +252,11 @@ class _SummaryTile extends StatelessWidget {
                   color: AppColors.secondary.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Icon(Icons.summarize_rounded,
-                    color: AppColors.secondaryLight, size: 22.sp),
+                child: Icon(
+                  Icons.summarize_rounded,
+                  color: AppColors.secondaryLight,
+                  size: 22.sp,
+                ),
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -270,21 +281,28 @@ class _SummaryTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 11.5.sp, color: AppColors.textMuted),
+                        fontSize: 11.5.sp,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                     SizedBox(height: 3.h),
                     Text(
                       '${summary.sections.length} ${'flashcards.sections'.tr()} • ${DateFormat.yMMMd().format(summary.createdAt)}',
                       style: TextStyle(
-                          fontSize: 10.5.sp, color: AppColors.textMuted),
+                        fontSize: 10.5.sp,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
               ),
               IconButton(
                 onPressed: onDelete,
-                icon: Icon(Icons.delete_outline_rounded,
-                    color: AppColors.error, size: 20.sp),
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.error,
+                  size: 20.sp,
+                ),
               ),
             ],
           ),
@@ -327,9 +345,9 @@ class _SummaryViewer extends StatelessWidget {
               Text(
                 summary.title,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
               ),
               if (summary.sourceFileName.isNotEmpty)
                 Padding(
@@ -337,7 +355,9 @@ class _SummaryViewer extends StatelessWidget {
                   child: Text(
                     summary.sourceFileName,
                     style: TextStyle(
-                        fontSize: 12.sp, color: AppColors.textMuted),
+                      fontSize: 12.sp,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
               SizedBox(height: 16.h),

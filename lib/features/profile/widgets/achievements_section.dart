@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -28,26 +29,32 @@ class AchievementsSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(
-              LocaleKeys.achievements.tr(),
-              style: textTheme.titleMedium?.copyWith(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            Expanded(
+              child: Text(
+                LocaleKeys.achievements.tr(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleMedium?.copyWith(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
             SizedBox(width: 8.w),
-            AppBadge(
-              label: LocaleKeys.unlockedCount.tr(
-                namedArgs: {
-                  'unlocked': '${profile.unlockedAchievementsCount}',
-                  'total': '${profile.totalAchievementsCount}',
-                },
+            Flexible(
+              child: AppBadge(
+                label: LocaleKeys.unlockedCount.tr(
+                  namedArgs: {
+                    'unlocked': '${profile.unlockedAchievementsCount}',
+                    'total': '${profile.totalAchievementsCount}',
+                  },
+                ),
+                backgroundColor: AppColors.surfaceCard,
+                textColor: AppColors.textSecondary,
+                borderColor: AppColors.border.withValues(alpha: 0.7),
+                fontSize: 10.sp,
               ),
-              backgroundColor: AppColors.surfaceCard,
-              textColor: AppColors.textSecondary,
-              borderColor: AppColors.border.withValues(alpha: 0.7),
-              fontSize: 10.sp,
             ),
             const Spacer(),
             InkWell(
@@ -201,19 +208,19 @@ class _AchievementCard extends StatelessWidget {
     final color = isUnlocked ? Colors.white : AppColors.textMuted;
     return switch (achievement.iconType) {
       AchievementIconType.ai => Icon(
-          Icons.smart_toy_outlined,
-          size: 21.sp,
-          color: isUnlocked ? AppColors.primaryContainer : AppColors.textMuted,
-        ),
+        Icons.smart_toy_outlined,
+        size: 21.sp,
+        color: isUnlocked ? AppColors.primaryContainer : AppColors.textMuted,
+      ),
       AchievementIconType.duel => CrossedSwordsIcon(
-          size: 19.sp,
-          color: isUnlocked ? AppColors.tertiaryLight : AppColors.textMuted,
-        ),
+        size: 19.sp,
+        color: isUnlocked ? AppColors.tertiaryLight : AppColors.textMuted,
+      ),
       AchievementIconType.vault => Icon(
-          Icons.menu_book_outlined,
-          size: 20.sp,
-          color: color,
-        ),
+        Icons.menu_book_outlined,
+        size: 20.sp,
+        color: color,
+      ),
     };
   }
 }

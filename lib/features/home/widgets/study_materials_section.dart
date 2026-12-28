@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_number_formatter.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../../../core/widgets/gradient_progress_bar.dart';
 import '../models/home_data_model.dart';
@@ -54,7 +56,9 @@ class StudyMaterialsSection extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
                 child: Text(
                   LocaleKeys.viewAllCount.tr(
-                    namedArgs: {'count': '${data.totalMaterialsCount}'},
+                    namedArgs: {
+                      'count': data.totalMaterialsCount.trNum(context),
+                    },
                   ),
                   style: textTheme.labelMedium?.copyWith(
                     fontSize: 12.5.sp,
@@ -125,10 +129,7 @@ class _StudyMaterialCard extends StatelessWidget {
   final StudyMaterialModel material;
   final VoidCallback onTap;
 
-  const _StudyMaterialCard({
-    required this.material,
-    required this.onTap,
-  });
+  const _StudyMaterialCard({required this.material, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -145,13 +146,13 @@ class _StudyMaterialCard extends StatelessWidget {
         ? LocaleKeys.materialPagesTag.tr(
             namedArgs: {
               'type': 'PDF',
-              'count': '${material.pageOrSlideCount}',
+              'count': material.pageOrSlideCount.trNum(context),
             },
           )
         : LocaleKeys.materialSlidesTag.tr(
             namedArgs: {
               'type': 'PPTX',
-              'count': '${material.pageOrSlideCount}',
+              'count': material.pageOrSlideCount.trNum(context),
             },
           );
 
@@ -166,9 +167,7 @@ class _StudyMaterialCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.7),
-            ),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,17 +177,17 @@ class _StudyMaterialCard extends StatelessWidget {
                   Flexible(
                     child: AppBadge(
                       label: tagLabel,
-                      backgroundColor: (isPdf
-                              ? AppColors.primary
-                              : AppColors.secondary)
-                          .withValues(alpha: 0.22),
+                      backgroundColor:
+                          (isPdf ? AppColors.primary : AppColors.secondary)
+                              .withValues(alpha: 0.22),
                       textColor: isPdf
                           ? AppColors.primaryContainer
                           : AppColors.secondaryContainer,
-                      borderColor: (isPdf
-                              ? AppColors.primaryLight
-                              : AppColors.secondaryLight)
-                          .withValues(alpha: 0.3),
+                      borderColor:
+                          (isPdf
+                                  ? AppColors.primaryLight
+                                  : AppColors.secondaryLight)
+                              .withValues(alpha: 0.3),
                       padding: EdgeInsets.symmetric(
                         horizontal: 9.w,
                         vertical: 4.h,
@@ -205,7 +204,7 @@ class _StudyMaterialCard extends StatelessWidget {
                   ),
                   SizedBox(width: 4.w),
                   Text(
-                    '${material.masteryPercent}%',
+                    '${material.masteryPercent.trNum(context)}%',
                     style: textTheme.labelMedium?.copyWith(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w700,
@@ -254,7 +253,9 @@ class _StudyMaterialCard extends StatelessWidget {
                   Flexible(
                     child: Text(
                       LocaleKeys.quizzesReadyCount.tr(
-                        namedArgs: {'count': '${material.quizzesReady}'},
+                        namedArgs: {
+                          'count': material.quizzesReady.trNum(context),
+                        },
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
