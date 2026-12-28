@@ -25,9 +25,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onStarted(
-    HomeStarted event,
-    Emitter<HomeState> emit,
-  ) async {
+      HomeStarted event,
+      Emitter<HomeState> emit,
+      ) async {
     final currentUid = _currentUid;
     if (state.status == HomeStatus.loading) {
       return;
@@ -40,16 +40,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onRefreshed(
-    HomeRefreshed event,
-    Emitter<HomeState> emit,
-  ) async {
+      HomeRefreshed event,
+      Emitter<HomeState> emit,
+      ) async {
     await _loadData(emit);
   }
 
   void _onTabChanged(
-    HomeTabChanged event,
-    Emitter<HomeState> emit,
-  ) {
+      HomeTabChanged event,
+      Emitter<HomeState> emit,
+      ) {
     if (event.index == state.selectedTabIndex) return;
     emit(state.copyWith(selectedTabIndex: event.index));
   }
@@ -76,9 +76,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onMissionActionPressed(
-    HomeMissionActionPressed event,
-    Emitter<HomeState> emit,
-  ) async {
+      HomeMissionActionPressed event,
+      Emitter<HomeState> emit,
+      ) async {
     final currentData = state.data;
     if (currentData == null) return;
 
@@ -90,9 +90,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onNotificationsCleared(
-    HomeNotificationsCleared event,
-    Emitter<HomeState> emit,
-  ) {
+      HomeNotificationsCleared event,
+      Emitter<HomeState> emit,
+      ) {
     final currentData = state.data;
     if (currentData == null || !currentData.stats.hasUnreadNotifications) {
       return;

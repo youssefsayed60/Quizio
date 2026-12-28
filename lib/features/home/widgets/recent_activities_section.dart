@@ -24,6 +24,7 @@ class RecentActivitiesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final displayActivities = activities.take(3).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,7 +65,7 @@ class RecentActivitiesSection extends StatelessWidget {
           ],
         ),
         SizedBox(height: 12.h),
-        if (activities.isEmpty)
+        if (displayActivities.isEmpty)
           Container(
             width: double.infinity,
             padding: EdgeInsets.all(18.w),
@@ -99,10 +100,10 @@ class RecentActivitiesSection extends StatelessWidget {
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: activities.length,
+            itemCount: displayActivities.length,
             separatorBuilder: (_, _) => SizedBox(height: 10.h),
             itemBuilder: (context, index) {
-              final attempt = activities[index];
+              final attempt = displayActivities[index];
               return _RecentActivityTile(
                 attempt: attempt,
                 onTap: () => onActivityTap(attempt),
