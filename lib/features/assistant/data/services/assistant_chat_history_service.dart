@@ -20,9 +20,11 @@ class AssistantChatHistoryService {
   final FirebaseAuth? _auth;
   final FirebaseFirestore? _firestore;
 
-  AssistantChatHistoryService({FirebaseAuth? auth, FirebaseFirestore? firestore})
-      : _auth = auth,
-        _firestore = firestore;
+  AssistantChatHistoryService({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  }) : _auth = auth,
+       _firestore = firestore;
 
   FirebaseAuth get _resolvedAuth => _auth ?? FirebaseAuth.instance;
   FirebaseFirestore get _resolvedFirestore =>
@@ -77,10 +79,7 @@ class AssistantChatHistoryService {
       await ref.doc(chatId).update({
         'updatedAt': Timestamp.fromDate(DateTime.now()),
         'messages': FieldValue.arrayUnion([
-          {
-            ...message.toMap(),
-            'id': message.id,
-          },
+          {...message.toMap(), 'id': message.id},
         ]),
       });
     } catch (e) {
@@ -153,10 +152,7 @@ class AssistantChatHistoryService {
     );
   }
 
-  AssistantChatDocument _documentFromMap(
-    String id,
-    Map<String, dynamic> data,
-  ) {
+  AssistantChatDocument _documentFromMap(String id, Map<String, dynamic> data) {
     final rawMessages = (data['messages'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((m) => ChatMessage.fromMap(m.cast<String, dynamic>()))

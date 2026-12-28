@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -12,7 +13,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
   late final AnimationController _mainController;
   late final AnimationController _pulseController;
 
@@ -57,10 +59,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     );
 
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
-      CurvedAnimation(
-        parent: _pulseController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
     _mainController.forward();
@@ -70,10 +69,13 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       if (!mounted) return;
 
       final prefs = await SharedPreferences.getInstance();
-      final hasCompletedOnboarding = prefs.getBool('hasCompletedOnboarding') ?? false;
+      final hasCompletedOnboarding =
+          prefs.getBool('hasCompletedOnboarding') ?? false;
       final currentUser = FirebaseAuth.instance.currentUser;
 
-      debugPrint('[SPLASH] hasCompletedOnboarding=$hasCompletedOnboarding, currentUser=${currentUser?.uid}, emailVerified=${currentUser?.emailVerified}');
+      debugPrint(
+        '[SPLASH] hasCompletedOnboarding=$hasCompletedOnboarding, currentUser=${currentUser?.uid}, emailVerified=${currentUser?.emailVerified}',
+      );
 
       final String targetRoute;
       if (!hasCompletedOnboarding) {
@@ -150,17 +152,26 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                   decoration: BoxDecoration(
                                     color: AppColors.surface,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: AppColors.primaryLight, width: 3),
+                                    border: Border.all(
+                                      color: AppColors.primaryLight,
+                                      width: 3,
+                                    ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppColors.primary.withValues(alpha: 0.7),
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.7,
+                                        ),
                                         blurRadius: 40 * _pulseAnimation.value,
-                                        spreadRadius: 10 * _pulseAnimation.value,
+                                        spreadRadius:
+                                            10 * _pulseAnimation.value,
                                       ),
                                       BoxShadow(
-                                        color: AppColors.secondary.withValues(alpha: 0.5),
+                                        color: AppColors.secondary.withValues(
+                                          alpha: 0.5,
+                                        ),
                                         blurRadius: 60 * _pulseAnimation.value,
-                                        spreadRadius: 20 * _pulseAnimation.value,
+                                        spreadRadius:
+                                            20 * _pulseAnimation.value,
                                       ),
                                     ],
                                   ),
@@ -186,7 +197,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         ),
                         const SizedBox(height: 36),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
@@ -195,12 +209,20 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                               ],
                             ),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.5)),
+                            border: Border.all(
+                              color: AppColors.primaryLight.withValues(
+                                alpha: 0.5,
+                              ),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(Icons.bolt, color: AppColors.tertiary, size: 16),
+                              Icon(
+                                Icons.bolt,
+                                color: AppColors.tertiary,
+                                size: 16,
+                              ),
                               SizedBox(width: 6),
                               Text(
                                 'NEXT-GEN AI LEARNING',
@@ -217,7 +239,11 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         const SizedBox(height: 16),
                         ShaderMask(
                           shaderCallback: (bounds) => const LinearGradient(
-                            colors: [Colors.white, AppColors.primaryLight, AppColors.secondaryLight],
+                            colors: [
+                              Colors.white,
+                              AppColors.primaryLight,
+                              AppColors.secondaryLight,
+                            ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ).createShader(bounds),

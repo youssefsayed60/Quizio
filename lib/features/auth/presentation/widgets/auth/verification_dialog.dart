@@ -1,6 +1,11 @@
 import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../domain/services/auth_service.dart';
 
 /// Attractive email-verification popup shown after sign-up.
@@ -22,7 +27,10 @@ void showVerificationDialog(
       return _VerificationDialog(email: email, onVerified: onVerified);
     },
     transitionBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutBack);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutBack,
+      );
       return ScaleTransition(
         scale: Tween<double>(begin: 0.7, end: 1.0).animate(curved),
         child: FadeTransition(opacity: animation, child: child),
@@ -85,15 +93,14 @@ class _VerificationDialogState extends State<_VerificationDialog> {
       await _authService.resendVerificationEmail();
       debugPrint('[VERIFY] resend done');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Verification email resent!')),
-        );
+        AppSnackBar.showSuccess(context, LocaleKeys.authVerifyResent.tr());
         _startCooldown();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not resend: $e')),
+        AppSnackBar.showError(
+          context,
+          LocaleKeys.authVerifyResendFailed.tr(namedArgs: {'error': '$e'}),
         );
       }
     } finally {
@@ -113,16 +120,13 @@ class _VerificationDialogState extends State<_VerificationDialog> {
         Navigator.pop(context);
         widget.onVerified();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Email not verified yet — please check your inbox and click the link.'),
-          ),
-        );
+        AppSnackBar.showInfo(context, LocaleKeys.authVerifyNotYet.tr());
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not check status: $e')),
+        AppSnackBar.showError(
+          context,
+          LocaleKeys.authVerifyCheckFailed.tr(namedArgs: {'error': '$e'}),
         );
       }
     } finally {
@@ -141,7 +145,10 @@ class _VerificationDialogState extends State<_VerificationDialog> {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.6), width: 1.5),
+            border: Border.all(
+              color: AppColors.primaryLight.withValues(alpha: 0.6),
+              width: 1.5,
+            ),
             boxShadow: [
               BoxShadow(
                 color: AppColors.primary.withValues(alpha: 0.45),
@@ -176,11 +183,15 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                     ),
                   ],
                 ),
-                child: const Icon(Icons.mark_email_read_outlined, color: Colors.white, size: 40),
+                child: const Icon(
+                  Icons.mark_email_read_outlined,
+                  color: Colors.white,
+                  size: 40,
+                ),
               ),
               const SizedBox(height: 20),
               Text(
-                'Verify Your Email',
+                LocaleKeys.authVerifyTitle.tr(),
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 22,
@@ -189,7 +200,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
               ),
               const SizedBox(height: 10),
               Text(
-                'We sent a verification link to',
+                LocaleKeys.authVerifySentTo.tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
@@ -205,9 +216,13 @@ class _VerificationDialogState extends State<_VerificationDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Open the email and tap the verification link to activate your account.',
+                LocaleKeys.authVerifyInstructions.tr(),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -240,14 +255,18 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Row(
+                          : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.verified, color: Colors.white, size: 20),
-                                SizedBox(width: 8),
+                                const Icon(
+                                  Icons.verified,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
                                 Text(
-                                  "I've Verified — Continue",
-                                  style: TextStyle(
+                                  LocaleKeys.authVerifyButton.tr(),
+                                  style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
@@ -267,7 +286,9 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                 height: 46,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: AppColors.primaryLight.withValues(alpha: 0.5)),
+                    side: BorderSide(
+                      color: AppColors.primaryLight.withValues(alpha: 0.5),
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(23),
                     ),
@@ -277,22 +298,35 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryLight),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primaryLight,
+                          ),
                         )
-                      : const Icon(Icons.refresh, color: AppColors.primaryLight, size: 18),
+                      : const Icon(
+                          Icons.refresh,
+                          color: AppColors.primaryLight,
+                          size: 18,
+                        ),
                   label: Text(
-                    _cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend Verification Email',
+                    _cooldown > 0
+                        ? LocaleKeys.authResendIn.tr(
+                            namedArgs: {'seconds': '$_cooldown'},
+                          )
+                        : LocaleKeys.authResendEmail.tr(),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: _cooldown > 0 ? AppColors.textSecondary : AppColors.primaryLight,
+                      color: _cooldown > 0
+                          ? AppColors.textSecondary
+                          : AppColors.primaryLight,
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'Spam folder not seeing it? Tap Resend above.',
+                LocaleKeys.authVerifySpamHint.tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
               ),

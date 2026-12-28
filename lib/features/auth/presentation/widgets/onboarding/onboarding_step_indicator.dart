@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 
 class OnboardingStepIndicator extends StatelessWidget {
@@ -17,8 +18,8 @@ class OnboardingStepIndicator extends StatelessWidget {
             currentPage == 0
                 ? 'STEP 1 of 3'
                 : currentPage == 1
-                    ? 'STEP 02 OF 3'
-                    : 'STEP 03 OF 3',
+                ? 'STEP 02 OF 3'
+                : 'STEP 03 OF 3',
             style: const TextStyle(
               color: AppColors.primaryLight,
               fontWeight: FontWeight.bold,
@@ -40,7 +41,11 @@ class OnboardingStepIndicator extends StatelessWidget {
                   SizedBox(width: 4),
                   Text(
                     'Final Step',
-                    style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -54,7 +59,9 @@ class OnboardingStepIndicator extends StatelessWidget {
                   width: index == currentPage ? 20 : 8,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: index == currentPage ? AppColors.primaryLight : AppColors.border,
+                    color: index == currentPage
+                        ? AppColors.primaryLight
+                        : AppColors.border,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),

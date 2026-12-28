@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../community/data/models/community_models.dart';
@@ -39,8 +40,8 @@ class FirestoreHomeRepository implements HomeRepository {
     HomeRepository? baseRepository,
     this._quizLocalDatabase,
     this._libraryRepository,
-  })  : _injectedFirestore = firestore,
-        _injectedAuth = auth;
+  }) : _injectedFirestore = firestore,
+       _injectedAuth = auth;
 
   FirebaseFirestore get _firestore =>
       _injectedFirestore ?? FirebaseFirestore.instance;
@@ -67,28 +68,33 @@ class FirestoreHomeRepository implements HomeRepository {
     final libraryMaterials = await _fetchLibraryMaterials();
 
     // Compute stats from Firestore user document with real fallbacks from attempts.
-    final totalXp = (userData?['totalXp'] as num?)?.toInt() ??
+    final totalXp =
+        (userData?['totalXp'] as num?)?.toInt() ??
         (userData?['xp'] as num?)?.toInt() ??
         0;
-    final level = (userData?['level'] as num?)?.toInt() ??
-        ((totalXp ~/ 250) + 1);
-    final levelProgress = (userData?['levelProgress'] as num?)?.toDouble() ??
+    final level =
+        (userData?['level'] as num?)?.toInt() ?? ((totalXp ~/ 250) + 1);
+    final levelProgress =
+        (userData?['levelProgress'] as num?)?.toDouble() ??
         ((totalXp % 250) / 250.0).clamp(0.0, 1.0);
-    final streakDays = (userData?['streakDays'] as num?)?.toInt() ??
+    final streakDays =
+        (userData?['streakDays'] as num?)?.toInt() ??
         (userData?['streak'] as num?)?.toInt() ??
         0;
-    final testsCount = (userData?['testsCount'] as num?)?.toInt() ??
-        attempts.length;
-    final avgAccuracy = (userData?['avgAccuracy'] as num?)?.toDouble() ??
+    final testsCount =
+        (userData?['testsCount'] as num?)?.toInt() ?? attempts.length;
+    final avgAccuracy =
+        (userData?['avgAccuracy'] as num?)?.toDouble() ??
         _computeAverageAccuracy(attempts);
-    final academicTrack =
-        (userData?['academicTrack'] as String?)?.trim() ?? '';
+    final academicTrack = (userData?['academicTrack'] as String?)?.trim() ?? '';
     final photoUrl = (userData?['photoUrl'] as String?)?.trim();
 
     final nextMilestoneDays = ((streakDays ~/ 5) + 1) * 5;
     final nextMilestoneXp = nextMilestoneDays * 20;
-    final streakShieldDays =
-        streakDays.clamp(0, AppConstants.streakShieldMaxDays);
+    final streakShieldDays = streakDays.clamp(
+      0,
+      AppConstants.streakShieldMaxDays,
+    );
 
     final stats = UserStatsModel(
       userName: userName,
@@ -147,9 +153,9 @@ class FirestoreHomeRepository implements HomeRepository {
     try {
       return _auth.currentUser ??
           await _auth.authStateChanges().first.timeout(
-                const Duration(seconds: 2),
-                onTimeout: () => _auth.currentUser,
-              );
+            const Duration(seconds: 2),
+            onTimeout: () => _auth.currentUser,
+          );
     } catch (_) {
       return null;
     }
@@ -157,13 +163,16 @@ class FirestoreHomeRepository implements HomeRepository {
 
   Future<Map<String, dynamic>?> _fetchUserDoc(String uid) async {
     try {
-      final usersCollection =
-          _firestore.collection(AppConstants.usersCollection);
+      final usersCollection = _firestore.collection(
+        AppConstants.usersCollection,
+      );
       final doc = await usersCollection.doc(uid).get();
       if (doc.exists) return doc.data();
 
-      final query =
-          await usersCollection.where('uid', isEqualTo: uid).limit(1).get();
+      final query = await usersCollection
+          .where('uid', isEqualTo: uid)
+          .limit(1)
+          .get();
       if (query.docs.isNotEmpty) return query.docs.first.data();
     } catch (e) {
       debugPrint('[HOME] Firestore user doc read failed: $e');
@@ -308,8 +317,8 @@ class FirestoreHomeRepository implements HomeRepository {
                 : DateTime.now();
             byTopic[key] = TopicPerformanceModel(
               topic: topic,
-              knowledgeDomain:
-                  (data['knowledgeDomain'] as String? ?? '').trim(),
+              knowledgeDomain: (data['knowledgeDomain'] as String? ?? '')
+                  .trim(),
               totalAnswered: incorrectCount + 1,
               correctCount: 1,
               incorrectCount: incorrectCount,
@@ -338,10 +347,7 @@ class FirestoreHomeRepository implements HomeRepository {
             .get();
       } catch (_) {
         // Fallback if collectionGroup index on createdAt is not configured yet.
-        snapshot = await _firestore
-            .collectionGroup('quizzes')
-            .limit(20)
-            .get();
+        snapshot = await _firestore.collectionGroup('quizzes').limit(20).get();
       }
 
       final byId = <String, GeneratedQuizModel>{};
@@ -472,18 +478,19 @@ class FirestoreHomeRepository implements HomeRepository {
       final avgMastery = relatedAttempts.isEmpty
           ? 0
           : (relatedAttempts
-                      .map((a) => a.scorePercentage)
-                      .reduce((a, b) => a + b) /
-                  relatedAttempts.length)
-              .round()
-              .clamp(0, 100);
+                        .map((a) => a.scorePercentage)
+                        .reduce((a, b) => a + b) /
+                    relatedAttempts.length)
+                .round()
+                .clamp(0, 100);
 
       return StudyMaterialModel(
         id: mat.id,
         fileType: isPptx ? StudyMaterialType.pptx : StudyMaterialType.pdf,
         pageOrSlideCount: (mat.sizeInMb * 10).round().clamp(1, 120),
         title: title,
-        subtitle: '${mat.fileType.toUpperCase()} • ${mat.sizeInMb.toStringAsFixed(1)} MB',
+        subtitle:
+            '${mat.fileType.toUpperCase()} • ${mat.sizeInMb.toStringAsFixed(1)} MB',
         masteryPercent: avgMastery,
         quizzesReady: relatedAttempts.length,
       );
@@ -498,9 +505,7 @@ class FirestoreHomeRepository implements HomeRepository {
       final topic = entry.value;
       final diff = topic.accuracy < 50
           ? QuizDifficulty.easy
-          : (topic.accuracy < 75
-              ? QuizDifficulty.medium
-              : QuizDifficulty.hard);
+          : (topic.accuracy < 75 ? QuizDifficulty.medium : QuizDifficulty.hard);
 
       return RecommendedQuizModel(
         id: 'weak_${topic.topic}',
@@ -565,8 +570,7 @@ class FirestoreHomeRepository implements HomeRepository {
       userData?['handle'],
     ]);
     if (firestoreUsername != null) {
-      final cleaned =
-          firestoreUsername.replaceFirst(RegExp(r'^@+'), '').trim();
+      final cleaned = firestoreUsername.replaceFirst(RegExp(r'^@+'), '').trim();
       if (cleaned.isNotEmpty) return cleaned;
     }
 

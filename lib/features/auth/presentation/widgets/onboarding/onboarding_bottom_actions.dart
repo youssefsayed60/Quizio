@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 
 class OnboardingBottomActions extends StatelessWidget {
@@ -28,7 +29,9 @@ class OnboardingBottomActions extends StatelessWidget {
                 width: index == currentPage ? 24 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: index == currentPage ? AppColors.primaryLight : AppColors.border,
+                  color: index == currentPage
+                      ? AppColors.primaryLight
+                      : AppColors.border,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -67,7 +70,11 @@ class OnboardingBottomActions extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.arrow_forward, size: 18, color: Colors.white),
+                      const Icon(
+                        Icons.arrow_forward,
+                        size: 18,
+                        color: Colors.white,
+                      ),
                     ],
                   ),
                 ),

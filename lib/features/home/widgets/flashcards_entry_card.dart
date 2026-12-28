@@ -73,8 +73,11 @@ class _FlashcardsEntryCardState extends State<FlashcardsEntryCard> {
                   ),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: Icon(Icons.style_rounded,
-                    color: Colors.white, size: 24.sp),
+                child: Icon(
+                  Icons.style_rounded,
+                  color: Colors.white,
+                  size: 24.sp,
+                ),
               ),
               SizedBox(width: 14.w),
               Expanded(
@@ -84,28 +87,32 @@ class _FlashcardsEntryCardState extends State<FlashcardsEntryCard> {
                     Text(
                       'flashcards.title'.tr(),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
                       _hasDecks
                           ? (_dueCount > 0
-                              ? 'flashcards.home_due_hint'
-                                  .tr(namedArgs: {'count': '$_dueCount'})
-                              : 'flashcards.home_all_caught'.tr())
+                                ? 'flashcards.home_due_hint'.tr(
+                                    namedArgs: {'count': '$_dueCount'},
+                                  )
+                                : 'flashcards.home_all_caught'.tr())
                           : 'flashcards.home_empty_hint'.tr(),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                            fontSize: 11.5.sp,
-                          ),
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5.sp,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward_ios_rounded,
-                  size: 16.sp, color: AppColors.primaryLight),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16.sp,
+                color: AppColors.primaryLight,
+              ),
             ],
           ),
         ),

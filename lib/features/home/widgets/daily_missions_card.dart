@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -30,9 +31,7 @@ class DailyMissionsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         children: [
@@ -87,7 +86,9 @@ class DailyMissionsCard extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
                 color: AppColors.success.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(AppConstants.innerCardRadius.r),
+                borderRadius: BorderRadius.circular(
+                  AppConstants.innerCardRadius.r,
+                ),
                 border: Border.all(
                   color: AppColors.success.withValues(alpha: 0.35),
                 ),
@@ -138,10 +139,7 @@ class _MissionItemTile extends StatelessWidget {
   final DailyMissionModel mission;
   final VoidCallback onActionTap;
 
-  const _MissionItemTile({
-    required this.mission,
-    required this.onActionTap,
-  });
+  const _MissionItemTile({required this.mission, required this.onActionTap});
 
   @override
   Widget build(BuildContext context) {
@@ -155,9 +153,7 @@ class _MissionItemTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.background.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(AppConstants.innerCardRadius.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.45),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.45)),
       ),
       child: Column(
         children: [
@@ -221,11 +217,7 @@ class _MissionItemTile extends StatelessWidget {
           color: AppColors.primary,
           shape: BoxShape.circle,
         ),
-        child: Icon(
-          Icons.check_rounded,
-          color: Colors.white,
-          size: 18.sp,
-        ),
+        child: Icon(Icons.check_rounded, color: Colors.white, size: 18.sp),
       );
     }
 
@@ -235,31 +227,29 @@ class _MissionItemTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
       ),
       child: Center(
         child: switch (mission.type) {
           MissionType.battle => CrossedSwordsIcon(
-              size: 16.sp,
-              color: AppColors.textSecondary,
-            ),
+            size: 16.sp,
+            color: AppColors.textSecondary,
+          ),
           MissionType.quiz => Icon(
-              Icons.quiz_outlined,
-              size: 17.sp,
-              color: AppColors.primaryLight,
-            ),
+            Icons.quiz_outlined,
+            size: 17.sp,
+            color: AppColors.primaryLight,
+          ),
           MissionType.revision => Icon(
-              Icons.style_outlined,
-              size: 17.sp,
-              color: AppColors.tertiaryLight,
-            ),
+            Icons.style_outlined,
+            size: 17.sp,
+            color: AppColors.tertiaryLight,
+          ),
           MissionType.study => Icon(
-              Icons.bolt_rounded,
-              size: 17.sp,
-              color: AppColors.secondaryLight,
-            ),
+            Icons.bolt_rounded,
+            size: 17.sp,
+            color: AppColors.secondaryLight,
+          ),
         },
       ),
     );

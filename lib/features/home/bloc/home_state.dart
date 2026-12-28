@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import '../models/home_data_model.dart';
 
 enum HomeStatus { initial, loading, loaded, error }
@@ -31,10 +32,5 @@ class HomeState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [
-        status,
-        data,
-        selectedTabIndex,
-        errorMessage,
-      ];
+  List<Object?> get props => [status, data, selectedTabIndex, errorMessage];
 }

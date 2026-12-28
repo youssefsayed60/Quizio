@@ -37,24 +37,21 @@ class LearningPathService {
     required QuizStorageService quizStorage,
     required QuizMaterialPersistenceService materialPersistence,
     required FlashcardRepository flashcardRepo,
-  })  : _analytics = analytics,
-        _remoteHistory = remoteHistory,
-        _quizStorage = quizStorage,
-        _materialPersistence = materialPersistence,
-        _flashcardRepo = flashcardRepo;
+  }) : _analytics = analytics,
+       _remoteHistory = remoteHistory,
+       _quizStorage = quizStorage,
+       _materialPersistence = materialPersistence,
+       _flashcardRepo = flashcardRepo;
 
   /// Builds the full learning path. Safe to call on every screen open.
   Future<LearningPath> build() async {
     final report = await _analytics.analyze();
     final quizzes = await _safeQuizzes();
     final attempts = await _remoteHistory.fetchRemoteAttempts(limit: 200);
-    final revisionItems =
-        await _remoteHistory.fetchRevisionQuestions();
+    final revisionItems = await _remoteHistory.fetchRevisionQuestions();
     final materials = await _safeMaterials();
     final decks = await _safeDecks();
-    final deckStats = {
-      for (final d in report.deckStats) d.deckId: d,
-    };
+    final deckStats = {for (final d in report.deckStats) d.deckId: d};
     final doneSteps = await _loadDoneSteps();
 
     final path = _assemble(
@@ -173,12 +170,9 @@ class LearningPathService {
     // Weakest domains first.
     sections.sort((a, b) => a.priority.compareTo(b.priority));
 
-    final totalSteps =
-        sections.fold<int>(0, (s, sec) => s + sec.totalCount);
-    final doneStepsCount =
-        sections.fold<int>(0, (s, sec) => s + sec.doneCount);
-    final progress =
-        totalSteps == 0 ? 0.0 : doneStepsCount / totalSteps;
+    final totalSteps = sections.fold<int>(0, (s, sec) => s + sec.totalCount);
+    final doneStepsCount = sections.fold<int>(0, (s, sec) => s + sec.doneCount);
+    final progress = totalSteps == 0 ? 0.0 : doneStepsCount / totalSteps;
 
     return LearningPath(
       sections: sections,
@@ -205,12 +199,12 @@ class LearningPathService {
     final weakestTopic = domainTopics.isEmpty
         ? null
         : (domainTopics.toList()
-          ..sort((a, b) => a.mastery.compareTo(b.mastery)))
-            .first;
+                ..sort((a, b) => a.mastery.compareTo(b.mastery)))
+              .first;
     final domainMastery = domainTopics.isEmpty
         ? null
         : domainTopics.map((t) => t.mastery).reduce((a, b) => a + b) /
-            domainTopics.length;
+              domainTopics.length;
 
     // 1. Learn / explain step — always present for populated domains.
     final learnPrompt = weakestTopic != null
@@ -218,8 +212,8 @@ class LearningPathService {
         : 'Explain the key concepts of "$domain" with examples.';
     final learnDone =
         doneSteps.contains('learn_$domainKey') ||
-            _domainHasPassingAttempt(attempts, domain) ||
-            (domainMastery != null && domainMastery >= _masteredThreshold);
+        _domainHasPassingAttempt(attempts, domain) ||
+        (domainMastery != null && domainMastery >= _masteredThreshold);
     steps.add(
       LearningPathStep(
         id: 'learn_$domainKey',
@@ -274,7 +268,7 @@ class LearningPathService {
       final stepId = 'deck_${deck.deckId}';
       final done =
           doneSteps.contains(stepId) ||
-              (deck.dueCount == 0 && deck.reviewedCards > 0);
+          (deck.dueCount == 0 && deck.reviewedCards > 0);
       final cardMastery = deck.totalReviews > 0
           ? (deck.successfulReviews / deck.totalReviews) * 100
           : 0.0;
@@ -311,8 +305,8 @@ class LearningPathService {
       final bestScore = quizAttempts.isEmpty
           ? 0.0
           : quizAttempts
-                  .map((a) => a.scorePercentage)
-                  .reduce((a, b) => a > b ? a : b);
+                .map((a) => a.scorePercentage)
+                .reduce((a, b) => a > b ? a : b);
       final stepId = 'quiz_${quiz.id}';
       final done =
           doneSteps.contains(stepId) || bestScore >= _masteredThreshold;
@@ -343,8 +337,8 @@ class LearningPathService {
 
     // 5. Revision step when the domain has weak topics or saved questions.
     final hasWeakInDomain = domainTopics.any((t) => t.requiresRevision);
-    final domainRevision = bucket.isRevisionOnly ||
-        (revisionCount > 0 && hasWeakInDomain);
+    final domainRevision =
+        bucket.isRevisionOnly || (revisionCount > 0 && hasWeakInDomain);
     if (domainRevision || (weakestTopic != null && hasWeakInDomain)) {
       final stepId = 'revision_$domainKey';
       final done = doneSteps.contains(stepId) || !hasWeakInDomain;
@@ -370,8 +364,10 @@ class LearningPathService {
     }
 
     // 6. Fallback: no materials/quizzes yet -> offer to generate one.
-    if (bucket.quizzes.isEmpty && bucket.deckStats.isEmpty &&
-        bucket.materials.isEmpty && domainTopics.isEmpty) {
+    if (bucket.quizzes.isEmpty &&
+        bucket.deckStats.isEmpty &&
+        bucket.materials.isEmpty &&
+        domainTopics.isEmpty) {
       return null;
     }
     if (bucket.quizzes.isEmpty && bucket.deckStats.isEmpty) {
@@ -469,9 +465,7 @@ class LearningPathService {
     try {
       final prefs = await _getPrefs();
       final uid = await _userId();
-      return {
-        ...?prefs.getStringList('$_doneKeyPrefix:$uid'),
-      };
+      return {...?prefs.getStringList('$_doneKeyPrefix:$uid')};
     } catch (e) {
       debugPrint('[LEARNING_PATH] Failed to load done steps: $e');
       return const {};

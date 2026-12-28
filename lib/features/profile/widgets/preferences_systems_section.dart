@@ -7,6 +7,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/security/biometric_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/services/biometric_login_service.dart';
 import '../data/services/account_security_service.dart';
 import '../models/user_profile_model.dart';
@@ -17,7 +18,6 @@ class PreferencesSystemsSection extends StatefulWidget {
   final UserProfileModel profile;
   final ValueChanged<String> onLanguageChanged;
   final ValueChanged<bool> onThemeToggled;
-  final ValueChanged<bool> onPushAlertsToggled;
   final VoidCallback onSignOutTap;
   final VoidCallback onDeleteAccountTap;
   final bool isDeletingAccount;
@@ -27,7 +27,6 @@ class PreferencesSystemsSection extends StatefulWidget {
     required this.profile,
     required this.onLanguageChanged,
     required this.onThemeToggled,
-    required this.onPushAlertsToggled,
     required this.onSignOutTap,
     required this.onDeleteAccountTap,
     required this.isDeletingAccount,
@@ -38,11 +37,9 @@ class PreferencesSystemsSection extends StatefulWidget {
       _PreferencesSystemsSectionState();
 }
 
-class _PreferencesSystemsSectionState
-    extends State<PreferencesSystemsSection> {
+class _PreferencesSystemsSectionState extends State<PreferencesSystemsSection> {
   final BiometricService _biometrics = getIt<BiometricService>();
-  final BiometricLoginService _biometricLogin =
-      getIt<BiometricLoginService>();
+  final BiometricLoginService _biometricLogin = getIt<BiometricLoginService>();
 
   bool _biometricEnabled = false;
   bool _biometricAvailable = false;
@@ -58,8 +55,7 @@ class _PreferencesSystemsSectionState
   Future<void> _loadBiometricState() async {
     final enabled = await _biometricLogin.hasCredentials();
     final available = await _biometrics.isAvailable();
-    final emailAccount =
-        getIt<AccountSecurityService>().canChangePassword;
+    final emailAccount = getIt<AccountSecurityService>().canChangePassword;
     if (!mounted) return;
     setState(() {
       _biometricEnabled = enabled;
@@ -99,9 +95,7 @@ class _PreferencesSystemsSectionState
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppSnackBar.showInfo(context, message);
   }
 
   @override
@@ -130,13 +124,13 @@ class _PreferencesSystemsSectionState
               title: LocaleKeys.displayLanguage.tr(),
               subtitle: LocaleKeys.displayLanguageSubtitle.tr(),
               trailing: Container(
-                padding:
-                    EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                 decoration: BoxDecoration(
                   color: AppColors.background.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(10.r),
-                  border:
-                      Border.all(color: AppColors.border.withValues(alpha: 0.8)),
+                  border: Border.all(
+                    color: AppColors.border.withValues(alpha: 0.8),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -159,8 +153,7 @@ class _PreferencesSystemsSectionState
                 ),
               ),
               onTap: () {
-                final next =
-                    context.locale.languageCode == 'en' ? 'ar' : 'en';
+                final next = context.locale.languageCode == 'en' ? 'ar' : 'en';
                 widget.onLanguageChanged(next);
               },
             ),
@@ -179,37 +172,6 @@ class _PreferencesSystemsSectionState
               ),
               onTap: () => widget.onThemeToggled(!profile.isDarkTheme),
             ),
-            _SettingsTile(
-              icon: Icons.notifications_none_rounded,
-              iconColor: AppColors.primaryLight,
-              title: LocaleKeys.pushAlerts.tr(),
-              subtitle: LocaleKeys.pushAlertsSubtitle.tr(),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    profile.pushAlertsEnabled
-                        ? LocaleKeys.alertsAllActive.tr()
-                        : LocaleKeys.alertsPaused.tr(),
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      color: profile.pushAlertsEnabled
-                          ? AppColors.primaryLight
-                          : AppColors.textMuted,
-                    ),
-                  ),
-                  SizedBox(width: 4.w),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18.sp,
-                    color: AppColors.textMuted,
-                  ),
-                ],
-              ),
-              onTap: () =>
-                  widget.onPushAlertsToggled(!profile.pushAlertsEnabled),
-            ),
           ],
         ),
         SizedBox(height: 14.h),
@@ -222,8 +184,8 @@ class _PreferencesSystemsSectionState
               subtitle: _biometricEnabled
                   ? LocaleKeys.biometricSignInOnSubtitle.tr()
                   : _emailAccount
-                      ? LocaleKeys.biometricSignInOffSubtitle.tr()
-                      : LocaleKeys.biometricSignInEmailOnly.tr(),
+                  ? LocaleKeys.biometricSignInOffSubtitle.tr()
+                  : LocaleKeys.biometricSignInEmailOnly.tr(),
               trailing: _biometricLoading
                   ? SizedBox(
                       width: 18.sp,
@@ -281,8 +243,9 @@ class _PreferencesSystemsSectionState
                       size: 18.sp,
                       color: AppColors.error,
                     ),
-              onTap:
-                  widget.isDeletingAccount ? () {} : widget.onDeleteAccountTap,
+              onTap: widget.isDeletingAccount
+                  ? () {}
+                  : widget.onDeleteAccountTap,
             ),
             _SettingsTile(
               icon: Icons.logout_rounded,
@@ -375,8 +338,9 @@ class _SettingsTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: iconBgColor ?? AppColors.surface,
                 borderRadius: BorderRadius.circular(10.r),
-                border:
-                    Border.all(color: AppColors.border.withValues(alpha: 0.45)),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.45),
+                ),
               ),
               child: Icon(icon, size: 18.sp, color: iconColor),
             ),

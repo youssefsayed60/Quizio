@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../models/user_profile_model.dart';
+
 sealed class ProfileEvent extends Equatable {
   const ProfileEvent();
 
@@ -60,6 +62,7 @@ final class ProfileUpdated extends ProfileEvent {
   final String displayName;
   final String username;
   final String academicTrack;
+  final ProfileEducation? education;
   final String bio;
   final String? photoDataUrl;
   final bool clearPhotoUrl;
@@ -68,6 +71,7 @@ final class ProfileUpdated extends ProfileEvent {
     required this.displayName,
     required this.username,
     required this.academicTrack,
+    this.education,
     required this.bio,
     this.photoDataUrl,
     this.clearPhotoUrl = false,
@@ -78,6 +82,7 @@ final class ProfileUpdated extends ProfileEvent {
     displayName,
     username,
     academicTrack,
+    education,
     bio,
     photoDataUrl,
     clearPhotoUrl,

@@ -55,15 +55,15 @@ class AssistantChatState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        messages,
-        isSending,
-        errorMessage,
-        hasStudyMaterials,
-        materialCount,
-        chatId,
-        chatTitle,
-      ];
+    status,
+    messages,
+    isSending,
+    errorMessage,
+    hasStudyMaterials,
+    materialCount,
+    chatId,
+    chatTitle,
+  ];
 }
 
 /// Drives the AI study assistant conversation: builds the student context,
@@ -87,13 +87,13 @@ class AssistantChatCubit extends Cubit<AssistantChatState> {
     String? initialPrompt,
     String? resumeChatId,
     Uuid? uuid,
-  })  : _chatService = chatService,
-        _historyService = historyService,
-        _welcomeText = welcomeText,
-        _initialPrompt = initialPrompt,
-        _resumeChatId = resumeChatId,
-        _uuid = uuid ?? const Uuid(),
-        super(const AssistantChatState());
+  }) : _chatService = chatService,
+       _historyService = historyService,
+       _welcomeText = welcomeText,
+       _initialPrompt = initialPrompt,
+       _resumeChatId = resumeChatId,
+       _uuid = uuid ?? const Uuid(),
+       super(const AssistantChatState());
 
   /// Loads materials + performance context, then opens the chat session —
   /// either a fresh one or a resumed conversation when [resumeChatId] is set.
@@ -106,10 +106,7 @@ class AssistantChatCubit extends Cubit<AssistantChatState> {
       if (_resumeChatId != null && _resumeChatId.isNotEmpty) {
         final doc = await _historyService.getChat(_resumeChatId);
         if (doc != null) {
-          _session = _chatService.startSession(
-            context,
-            history: doc.messages,
-          );
+          _session = _chatService.startSession(context, history: doc.messages);
           emit(
             state.copyWith(
               status: AssistantChatStatus.ready,
@@ -122,7 +119,9 @@ class AssistantChatCubit extends Cubit<AssistantChatState> {
           );
           return;
         }
-        debugPrint('[CHAT] Resume target $_resumeChatId not found, starting fresh.');
+        debugPrint(
+          '[CHAT] Resume target $_resumeChatId not found, starting fresh.',
+        );
       }
 
       _session = _chatService.startSession(context);
@@ -171,10 +170,7 @@ class AssistantChatCubit extends Cubit<AssistantChatState> {
     await _deliver(text, appendUserMessage: false);
   }
 
-  Future<void> _deliver(
-    String text, {
-    required bool appendUserMessage,
-  }) async {
+  Future<void> _deliver(String text, {required bool appendUserMessage}) async {
     final session = _session;
     if (session == null) {
       emit(state.copyWith(errorMessage: 'generic'));
@@ -236,10 +232,7 @@ class AssistantChatCubit extends Cubit<AssistantChatState> {
 
   /// Ensures a Firestore chat document exists, then appends [message].
   /// Failures are swallowed inside the history service.
-  Future<void> _persistMessage(
-    ChatMessage message, {
-    String? seedTitle,
-  }) async {
+  Future<void> _persistMessage(ChatMessage message, {String? seedTitle}) async {
     try {
       var chatId = state.chatId;
       if (chatId == null || chatId.isEmpty) {

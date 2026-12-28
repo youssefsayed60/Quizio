@@ -4,6 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_dialogs.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/flashcard_deck_model.dart';
 import '../../data/models/flashcard_model.dart';
@@ -134,40 +136,27 @@ class _ManualCardScreenState extends State<ManualCardScreen> {
   Future<void> _delete() async {
     final card = widget.card;
     if (card == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          'flashcards.delete_card_title'.tr(),
-          style: TextStyle(color: AppColors.textPrimary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('common.cancel'.tr()),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text('flashcards.delete'.tr()),
-          ),
-        ],
-      ),
+    final confirmed = await AppDialogs.showConfirm(
+      context,
+      title: 'flashcards.delete_card_title'.tr(),
+      message: 'flashcards.delete_card_message'.tr(),
+      confirmLabel: 'flashcards.delete'.tr(),
+      cancelLabel: 'common.cancel'.tr(),
+      icon: Icons.delete_outline_rounded,
+      isDestructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await _repo.deleteCard(card.id);
       if (mounted) Navigator.of(context).pop();
     }
   }
 
   void _snack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.error : AppColors.surface,
-      ),
-    );
+    if (isError) {
+      AppSnackBar.showError(context, message);
+    } else {
+      AppSnackBar.showSuccess(context, message);
+    }
   }
 
   @override

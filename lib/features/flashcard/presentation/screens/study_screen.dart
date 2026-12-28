@@ -101,9 +101,7 @@ class _StudyScreenState extends State<StudyScreen>
       _index = clamped;
       _flipped = false;
     });
-    await _repo.saveSessionProgress(
-      session.copyWith(currentIndex: clamped),
-    );
+    await _repo.saveSessionProgress(session.copyWith(currentIndex: clamped));
   }
 
   Future<void> _submit(ReviewQuality quality) async {
@@ -153,12 +151,12 @@ class _StudyScreenState extends State<StudyScreen>
           child: _loading
               ? _LoadingView()
               : _error != null
-                  ? _ErrorView(error: _error!)
-                  : _cards.isEmpty
-                      ? _EmptyView(isDaily: _isDaily)
-                      : _finished
-                          ? _CompletionView(session: _session!)
-                          : _buildStudy(context),
+              ? _ErrorView(error: _error!)
+              : _cards.isEmpty
+              ? _EmptyView(isDaily: _isDaily)
+              : _finished
+              ? _CompletionView(session: _session!)
+              : _buildStudy(context),
         ),
       ),
     );
@@ -188,8 +186,11 @@ class _StudyScreenState extends State<StudyScreen>
                       if (!mounted) return;
                       navigator.pop();
                     },
-                    icon: Icon(Icons.close_rounded,
-                        color: AppColors.textSecondary, size: 24.sp),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textSecondary,
+                      size: 24.sp,
+                    ),
                   ),
                   Expanded(
                     child: Column(
@@ -198,7 +199,8 @@ class _StudyScreenState extends State<StudyScreen>
                           _isDaily
                               ? 'flashcards.daily_revision'.tr()
                               : (widget.deckTitle ?? 'flashcards.study'.tr()),
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
                               ),
@@ -206,12 +208,14 @@ class _StudyScreenState extends State<StudyScreen>
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          'flashcards.card_counter'
-                              .tr(namedArgs: {
-                                'current': '${_index + 1}',
-                                'total': '$total',
-                              }),
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          'flashcards.card_counter'.tr(
+                            namedArgs: {
+                              'current': '${_index + 1}',
+                              'total': '$total',
+                            },
+                          ),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
                                 color: AppColors.textMuted,
                                 fontSize: 11.sp,
                               ),
@@ -247,7 +251,9 @@ class _StudyScreenState extends State<StudyScreen>
                     value: value,
                     minHeight: 8.h,
                     backgroundColor: AppColors.border.withValues(alpha: 0.4),
-                    valueColor: const AlwaysStoppedAnimation(AppColors.primaryLight),
+                    valueColor: const AlwaysStoppedAnimation(
+                      AppColors.primaryLight,
+                    ),
                   ),
                 ),
               ),
@@ -284,13 +290,16 @@ class _StudyScreenState extends State<StudyScreen>
                             transitionBuilder: (child, anim) => FadeTransition(
                               opacity: anim,
                               child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0.08, 0),
-                                  end: Offset.zero,
-                                ).animate(CurvedAnimation(
-                                  parent: anim,
-                                  curve: Curves.easeOutCubic,
-                                )),
+                                position:
+                                    Tween<Offset>(
+                                      begin: const Offset(0.08, 0),
+                                      end: Offset.zero,
+                                    ).animate(
+                                      CurvedAnimation(
+                                        parent: anim,
+                                        curve: Curves.easeOutCubic,
+                                      ),
+                                    ),
                                 child: child,
                               ),
                             ),
@@ -299,10 +308,13 @@ class _StudyScreenState extends State<StudyScreen>
                               front: card.front,
                               back: card.back,
                               hint: card.hint.isEmpty ? null : card.hint,
-                              topicTag: card.topicTag.isEmpty ? null : card.topicTag,
+                              topicTag: card.topicTag.isEmpty
+                                  ? null
+                                  : card.topicTag,
                               index: _index,
                               flipped: _flipped,
-                              onFlipChanged: (v) => setState(() => _flipped = v),
+                              onFlipChanged: (v) =>
+                                  setState(() => _flipped = v),
                             ),
                           ),
                         ),
@@ -314,7 +326,9 @@ class _StudyScreenState extends State<StudyScreen>
                     _AnimatedRatingBar(
                       flipped: _flipped,
                       onPrev: _index > 0 ? () => _goTo(_index - 1) : null,
-                      onNext: _index < total - 1 ? () => _goTo(_index + 1) : null,
+                      onNext: _index < total - 1
+                          ? () => _goTo(_index + 1)
+                          : null,
                       onRating: (q) => _submit(q),
                     ),
                     SizedBox(height: 12.h),
@@ -346,9 +360,10 @@ class _BackgroundShimmerState extends State<_BackgroundShimmer>
       vsync: this,
       duration: const Duration(milliseconds: 3000),
     );
-    _opacity = Tween<double>(begin: 0.3, end: 0.5).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _opacity = Tween<double>(
+      begin: 0.3,
+      end: 0.5,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
     _controller.repeat(reverse: true);
   }
 
@@ -362,10 +377,7 @@ class _BackgroundShimmerState extends State<_BackgroundShimmer>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _opacity,
-      builder: (_, child) => Opacity(
-        opacity: _opacity.value,
-        child: child,
-      ),
+      builder: (_, child) => Opacity(opacity: _opacity.value, child: child),
       child: Container(
         decoration: BoxDecoration(
           gradient: RadialGradient(
@@ -412,9 +424,10 @@ class _AnimatedRatingBarState extends State<_AnimatedRatingBar>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
-    _bounce = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
-    );
+    _bounce = Tween<double>(
+      begin: 1.0,
+      end: 1.05,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
   }
 
   @override
@@ -435,16 +448,11 @@ class _AnimatedRatingBarState extends State<_AnimatedRatingBar>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _bounce,
-      builder: (_, child) => Transform.scale(
-        scale: _bounce.value,
-        child: child,
-      ),
+      builder: (_, child) =>
+          Transform.scale(scale: _bounce.value, child: child),
       child: Row(
         children: [
-          _NavButton(
-            icon: Icons.chevron_left_rounded,
-            onTap: widget.onPrev,
-          ),
+          _NavButton(icon: Icons.chevron_left_rounded, onTap: widget.onPrev),
           SizedBox(width: 8.w),
           Expanded(
             flex: 4,
@@ -465,10 +473,7 @@ class _AnimatedRatingBarState extends State<_AnimatedRatingBar>
             ),
           ),
           SizedBox(width: 8.w),
-          _NavButton(
-            icon: Icons.chevron_right_rounded,
-            onTap: widget.onNext,
-          ),
+          _NavButton(icon: Icons.chevron_right_rounded, onTap: widget.onNext),
         ],
       ),
     );
@@ -565,9 +570,10 @@ class _RatingButtonState extends State<_RatingButton>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    _glow = Tween<double>(begin: 0.6, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _glow = Tween<double>(
+      begin: 0.6,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
     if (widget.enabled) _controller.repeat(reverse: true);
   }
 
@@ -589,11 +595,11 @@ class _RatingButtonState extends State<_RatingButton>
   }
 
   Color get _color => switch (widget.quality) {
-        ReviewQuality.again => AppColors.error,
-        ReviewQuality.hard => AppColors.tertiaryLight,
-        ReviewQuality.good => AppColors.primaryLight,
-        ReviewQuality.easy => AppColors.success,
-      };
+    ReviewQuality.again => AppColors.error,
+    ReviewQuality.hard => AppColors.tertiaryLight,
+    ReviewQuality.good => AppColors.primaryLight,
+    ReviewQuality.easy => AppColors.success,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -667,10 +673,7 @@ class _LoadingView extends StatelessWidget {
           SizedBox(height: 16.h),
           Text(
             'flashcards.loading_session'.tr(),
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 14.sp, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -696,10 +699,8 @@ class _CompletionView extends StatelessWidget {
               tween: Tween(begin: 0, end: 1),
               duration: const Duration(milliseconds: 700),
               curve: Curves.elasticOut,
-              builder: (_, value, child) => Transform.scale(
-                scale: value,
-                child: child,
-              ),
+              builder: (_, value, child) =>
+                  Transform.scale(scale: value, child: child),
               child: Container(
                 width: 96.w,
                 height: 96.w,
@@ -728,9 +729,9 @@ class _CompletionView extends StatelessWidget {
                   ? 'flashcards.daily_done_title'.tr()
                   : 'flashcards.session_done_title'.tr(),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 8.h),
             Text(
@@ -738,9 +739,8 @@ class _CompletionView extends StatelessWidget {
                   ? 'flashcards.daily_done_subtitle'.tr()
                   : 'flashcards.session_done_subtitle'.tr(),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
             SizedBox(height: 24.h),
             Row(
@@ -852,18 +852,17 @@ class _EmptyView extends StatelessWidget {
                   ? 'flashcards.no_due_title'.tr()
                   : 'flashcards.deck_empty_title'.tr(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 6.h),
             Text(
               isDaily
                   ? 'flashcards.no_due_subtitle'.tr()
                   : 'flashcards.deck_empty_subtitle'.tr(),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -893,17 +892,16 @@ class _ErrorView extends StatelessWidget {
             Text(
               'flashcards.session_error_title'.tr(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 6.h),
             Text(
               error,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
             SizedBox(height: 16.h),
             ElevatedButton.icon(

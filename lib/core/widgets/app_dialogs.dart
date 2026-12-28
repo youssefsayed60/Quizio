@@ -4,6 +4,21 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
+/// A single selectable row inside [AppDialogs.showOptions].
+class AppDialogOption<T> {
+  final T value;
+  final String label;
+  final IconData icon;
+  final Color? iconColor;
+
+  const AppDialogOption({
+    required this.value,
+    required this.label,
+    required this.icon,
+    this.iconColor,
+  });
+}
+
 /// Standardized modern dialogs used across Quizio.
 abstract class AppDialogs {
   static Future<bool> showConfirm(
@@ -24,9 +39,7 @@ abstract class AppDialogs {
             insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24.r),
-              side: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.7),
-              ),
+              side: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
             ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(22.w, 24.h, 22.w, 20.h),
@@ -159,6 +172,95 @@ abstract class AppDialogs {
         false;
   }
 
+  /// Shows a titled list of options; resolves with the tapped option's value.
+  static Future<T?> showOptions<T>(
+    BuildContext context, {
+    required String title,
+    required List<AppDialogOption<T>> options,
+    IconData icon = Icons.list_rounded,
+  }) async {
+    return showDialog<T>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: AppColors.surfaceCard,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24.r),
+          side: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(22.w, 24.h, 22.w, 16.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 54.w,
+                height: 54.w,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primaryLight.withValues(alpha: 0.4),
+                    width: 1.5,
+                  ),
+                ),
+                child: Icon(icon, color: AppColors.primaryLight, size: 25.sp),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              for (final option in options)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 46.h,
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          Navigator.of(dialogContext).pop(option.value),
+                      icon: Icon(
+                        option.icon,
+                        size: 18.sp,
+                        color: option.iconColor ?? AppColors.primaryLight,
+                      ),
+                      label: Text(
+                        option.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColors.surface,
+                        padding: EdgeInsets.symmetric(horizontal: 14.w),
+                        side: BorderSide(
+                          color: AppColors.border.withValues(alpha: 0.7),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   static Future<String?> showInput(
     BuildContext context, {
     required String title,
@@ -179,9 +281,7 @@ abstract class AppDialogs {
         insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24.r),
-          side: BorderSide(
-            color: AppColors.border.withValues(alpha: 0.7),
-          ),
+          side: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(22.w, 24.h, 22.w, 20.h),
@@ -201,11 +301,7 @@ abstract class AppDialogs {
                       width: 1.5,
                     ),
                   ),
-                  child: Icon(
-                    icon,
-                    color: AppColors.primaryLight,
-                    size: 25.sp,
-                  ),
+                  child: Icon(icon, color: AppColors.primaryLight, size: 25.sp),
                 ),
               ),
               SizedBox(height: 14.h),

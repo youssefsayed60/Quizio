@@ -59,12 +59,13 @@ class FlashcardRepositoryImpl implements FlashcardRepository {
   @override
   Future<List<String>> getSubjects() async {
     final decks = await remote.getDecks();
-    final subjects = decks
-        .map((d) => d.subject.trim())
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final subjects =
+        decks
+            .map((d) => d.subject.trim())
+            .where((s) => s.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
     return subjects;
   }
 
@@ -98,11 +99,13 @@ class FlashcardRepositoryImpl implements FlashcardRepository {
   Future<void> renameDeck(String id, String title, {String? subject}) async {
     final deck = await remote.getDeckById(id);
     if (deck == null) return;
-    await remote.saveDeck(deck.copyWith(
-      title: title.trim().isEmpty ? deck.title : title.trim(),
-      subject: subject?.trim() ?? deck.subject,
-      updatedAt: DateTime.now(),
-    ));
+    await remote.saveDeck(
+      deck.copyWith(
+        title: title.trim().isEmpty ? deck.title : title.trim(),
+        subject: subject?.trim() ?? deck.subject,
+        updatedAt: DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -243,12 +246,13 @@ class FlashcardRepositoryImpl implements FlashcardRepository {
 
   /// Consecutive days (ending today or yesterday) with >= 1 completed session.
   int _computeStreakDays(List<FlashcardSessionModel> completed) {
-    final days = completed
-        .map((s) => s.completedAt ?? s.lastActiveAt)
-        .map((d) => DateTime(d.year, d.month, d.day))
-        .toSet()
-        .toList()
-      ..sort((a, b) => b.compareTo(a));
+    final days =
+        completed
+            .map((s) => s.completedAt ?? s.lastActiveAt)
+            .map((d) => DateTime(d.year, d.month, d.day))
+            .toSet()
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
     if (days.isEmpty) return 0;
 
     final today = DateTime.now();
@@ -310,7 +314,8 @@ class FlashcardRepositoryImpl implements FlashcardRepository {
   }) async {
     final cards = isDailyRevision
         ? _orderForStudy(
-            (await remote.getAllCards()).where(_isDueToday).toList())
+            (await remote.getAllCards()).where(_isDueToday).toList(),
+          )
         : _orderForStudy(await remote.getCardsForDeck(deckId));
 
     final cardIds = cards.map((c) => c.id).toList();
@@ -358,9 +363,7 @@ class FlashcardRepositoryImpl implements FlashcardRepository {
 
   @override
   Future<void> saveSessionProgress(FlashcardSessionModel session) =>
-      remote.saveSession(session.copyWith(
-        lastActiveAt: DateTime.now(),
-      ));
+      remote.saveSession(session.copyWith(lastActiveAt: DateTime.now()));
 
   @override
   Future<void> submitReview({
@@ -450,7 +453,8 @@ class FlashcardRepositoryImpl implements FlashcardRepository {
   Future<UploadedDocumentModel> loadMaterialAsDocument(
     LibraryMaterialModel material,
   ) async {
-    final fileType = SupportedDocumentType.tryFromExtension(material.fileType) ??
+    final fileType =
+        SupportedDocumentType.tryFromExtension(material.fileType) ??
         SupportedDocumentType.pdf;
     final payload = PickedFilePayload(
       fileName: material.fileName,

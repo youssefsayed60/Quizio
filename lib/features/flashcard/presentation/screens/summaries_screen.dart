@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/document_summary_model.dart';
 import '../../domain/repositories/flashcard_repository.dart';
@@ -69,34 +70,18 @@ class _SummariesScreenState extends State<SummariesScreen>
   }
 
   Future<void> _delete(DocumentSummaryModel summary) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          'flashcards.delete_summary_title'.tr(),
-          style: TextStyle(color: AppColors.textPrimary),
-        ),
-        content: Text(
-          'flashcards.delete_summary_message'.tr(
-            namedArgs: {'name': summary.title},
-          ),
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('common.cancel'.tr()),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text('flashcards.delete'.tr()),
-          ),
-        ],
+    final confirmed = await AppDialogs.showConfirm(
+      context,
+      title: 'flashcards.delete_summary_title'.tr(),
+      message: 'flashcards.delete_summary_message'.tr(
+        namedArgs: {'name': summary.title},
       ),
+      confirmLabel: 'flashcards.delete'.tr(),
+      cancelLabel: 'common.cancel'.tr(),
+      icon: Icons.delete_outline_rounded,
+      isDestructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await _repo.deleteSummary(summary.id);
       _load(silent: true);
     }

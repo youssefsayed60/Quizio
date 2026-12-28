@@ -1,4 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
 
 class AuthSubmitButton extends StatelessWidget {
@@ -21,12 +24,16 @@ class AuthSubmitButton extends StatelessWidget {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
         ),
         onPressed: isLoading ? null : onPressed,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [AppColors.primary, AppColors.secondary]),
+            gradient: const LinearGradient(
+              colors: [AppColors.primary, AppColors.secondary],
+            ),
             borderRadius: BorderRadius.circular(28),
           ),
           child: Container(
@@ -44,12 +51,22 @@ class AuthSubmitButton extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        isSignUp ? 'Get Started ' : 'Log In',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                        isSignUp
+                            ? LocaleKeys.authGetStarted.tr()
+                            : LocaleKeys.authLogIn.tr(),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                       if (isSignUp) ...[
                         const SizedBox(width: 8),
-                        const Icon(Icons.arrow_forward, size: 18, color: Colors.white),
+                        const Icon(
+                          Icons.arrow_forward,
+                          size: 18,
+                          color: Colors.white,
+                        ),
                       ],
                     ],
                   ),

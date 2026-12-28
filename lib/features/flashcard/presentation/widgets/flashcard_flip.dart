@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../../core/theme/app_colors.dart';
 
 /// A high-end, breathtaking 3D flip flashcard widget with "flying" card entrance & floating neon aesthetics.
@@ -57,9 +58,10 @@ class _FlashcardFlipState extends State<FlashcardFlip>
       vsync: this,
       duration: const Duration(milliseconds: 650),
     );
-    _flyOffset = Tween<Offset>(begin: const Offset(1.2, 0.0), end: Offset.zero).animate(
-      CurvedAnimation(parent: _flyController, curve: Curves.easeOutBack),
-    );
+    _flyOffset = Tween<Offset>(begin: const Offset(1.2, 0.0), end: Offset.zero)
+        .animate(
+          CurvedAnimation(parent: _flyController, curve: Curves.easeOutBack),
+        );
     _flyRotation = Tween<double>(begin: 0.08, end: 0.0).animate(
       CurvedAnimation(parent: _flyController, curve: Curves.easeOutCubic),
     );
@@ -109,7 +111,12 @@ class _FlashcardFlipState extends State<FlashcardFlip>
     final textTheme = Theme.of(context).textTheme;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([_flyOffset, _flyRotation, _flyScale, _floatAnimation]),
+      animation: Listenable.merge([
+        _flyOffset,
+        _flyRotation,
+        _flyScale,
+        _floatAnimation,
+      ]),
       builder: (context, child) {
         return FractionalTranslation(
           translation: _flyOffset.value,
@@ -131,10 +138,10 @@ class _FlashcardFlipState extends State<FlashcardFlip>
                       final shineOpacity = _flipAnimation.value < 0.3
                           ? 0.0
                           : _flipAnimation.value < 0.5
-                              ? (_flipAnimation.value - 0.3) / 0.2
-                              : _flipAnimation.value < 0.7
-                                  ? (0.7 - _flipAnimation.value) / 0.2
-                                  : 0.0;
+                          ? (_flipAnimation.value - 0.3) / 0.2
+                          : _flipAnimation.value < 0.7
+                          ? (0.7 - _flipAnimation.value) / 0.2
+                          : 0.0;
 
                       return Transform(
                         alignment: Alignment.center,
@@ -146,7 +153,8 @@ class _FlashcardFlipState extends State<FlashcardFlip>
                             showBack
                                 ? Transform(
                                     alignment: Alignment.center,
-                                    transform: Matrix4.identity()..rotateY(3.14159),
+                                    transform: Matrix4.identity()
+                                      ..rotateY(3.14159),
                                     child: _CardFace(
                                       isFlipped: true,
                                       child: _BackContent(
@@ -177,7 +185,9 @@ class _FlashcardFlipState extends State<FlashcardFlip>
                                         end: Alignment.bottomRight,
                                         colors: [
                                           Colors.transparent,
-                                          Colors.white.withValues(alpha: shineOpacity * 0.6),
+                                          Colors.white.withValues(
+                                            alpha: shineOpacity * 0.6,
+                                          ),
                                           Colors.transparent,
                                         ],
                                         stops: const [0.0, 0.5, 1.0],
@@ -230,7 +240,8 @@ class _CardFace extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: (isFlipped ? AppColors.secondary : AppColors.primary).withValues(alpha: 0.3),
+            color: (isFlipped ? AppColors.secondary : AppColors.primary)
+                .withValues(alpha: 0.3),
             blurRadius: 35,
             spreadRadius: 2,
             offset: const Offset(0, 16),
@@ -291,7 +302,11 @@ class _FrontContent extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.lightbulb_outline, size: 14.sp, color: AppColors.tertiaryLight),
+                  Icon(
+                    Icons.lightbulb_outline,
+                    size: 14.sp,
+                    color: AppColors.tertiaryLight,
+                  ),
                   SizedBox(width: 6.w),
                   Flexible(
                     child: Text(
@@ -312,7 +327,9 @@ class _FrontContent extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(999.r),
-              border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.primaryLight.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -413,10 +430,13 @@ class _TopicChip extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 14.h),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: (isBack ? AppColors.secondary : AppColors.primary).withValues(alpha: 0.25),
+        color: (isBack ? AppColors.secondary : AppColors.primary).withValues(
+          alpha: 0.25,
+        ),
         borderRadius: BorderRadius.circular(999.r),
         border: Border.all(
-          color: (isBack ? AppColors.secondaryLight : AppColors.primaryLight).withValues(alpha: 0.4),
+          color: (isBack ? AppColors.secondaryLight : AppColors.primaryLight)
+              .withValues(alpha: 0.4),
         ),
       ),
       child: Text(

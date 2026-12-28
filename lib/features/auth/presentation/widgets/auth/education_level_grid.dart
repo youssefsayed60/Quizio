@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 
 class EducationLevelGrid extends StatelessWidget {
@@ -28,12 +29,26 @@ class EducationLevelGrid extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.school_outlined, color: AppColors.primaryLight, size: 18),
+                Icon(
+                  Icons.school_outlined,
+                  color: AppColors.primaryLight,
+                  size: 18,
+                ),
                 SizedBox(width: 8),
-                Text('Educational Level', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+                Text(
+                  'Educational Level',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
               ],
             ),
-            Text('Tutors match your level', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+            Text(
+              'Tutors match your level',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            ),
           ],
         ),
         const SizedBox(height: 10),
@@ -111,10 +126,7 @@ class EducationLevelGrid extends StatelessWidget {
               item['subtitle']!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 10,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 10),
             ),
           ],
         ),

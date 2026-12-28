@@ -1,4 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
 
 void showValidationDialog(BuildContext context, String message) {
@@ -12,7 +15,10 @@ void showValidationDialog(BuildContext context, String message) {
         child: Material(
           color: Colors.transparent,
           child: ScaleTransition(
-            scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+            scale: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutBack,
+            ),
             child: FadeTransition(
               opacity: animation,
               child: Container(
@@ -48,11 +54,15 @@ void showValidationDialog(BuildContext context, String message) {
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 36),
+                      child: const Icon(
+                        Icons.warning_amber_rounded,
+                        color: Colors.white,
+                        size: 36,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Almost There!',
+                      LocaleKeys.authValidationTitle.tr(),
                       style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 22,
@@ -90,9 +100,9 @@ void showValidationDialog(BuildContext context, String message) {
                           ),
                           child: Container(
                             alignment: Alignment.center,
-                            child: const Text(
-                              'Got It',
-                              style: TextStyle(
+                            child: Text(
+                              LocaleKeys.authGotIt.tr(),
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,

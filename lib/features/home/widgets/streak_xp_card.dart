@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -11,10 +12,7 @@ import '../models/user_stats_model.dart';
 class StreakXpCard extends StatelessWidget {
   final UserStatsModel stats;
 
-  const StreakXpCard({
-    super.key,
-    required this.stats,
-  });
+  const StreakXpCard({super.key, required this.stats});
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +25,7 @@ class StreakXpCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         children: [
@@ -79,11 +75,13 @@ class StreakXpCard extends StatelessWidget {
                         SizedBox(width: 8.w),
                         AppBadge(
                           label: LocaleKeys.hotBadge.tr(),
-                          backgroundColor:
-                              AppColors.tertiary.withValues(alpha: 0.16),
+                          backgroundColor: AppColors.tertiary.withValues(
+                            alpha: 0.16,
+                          ),
                           textColor: AppColors.tertiaryLight,
-                          borderColor:
-                              AppColors.tertiary.withValues(alpha: 0.35),
+                          borderColor: AppColors.tertiary.withValues(
+                            alpha: 0.35,
+                          ),
                           padding: EdgeInsets.symmetric(
                             horizontal: 8.w,
                             vertical: 3.h,
@@ -132,24 +130,6 @@ class StreakXpCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    LocaleKeys.levelLabel.tr(
-                      namedArgs: {'level': '${stats.level}'},
-                    ),
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 11.sp,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    stats.rankTitleKey.tr(),
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
                 ],
               ),
             ],
@@ -184,45 +164,7 @@ class StreakXpCard extends StatelessWidget {
           GradientProgressBar(
             progress: stats.streakShieldProgress,
             height: 6.h,
-            colors: const [
-              AppColors.tertiaryLight,
-              AppColors.secondaryLight,
-            ],
-          ),
-          SizedBox(height: 14.h),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    LocaleKeys.levelProgressLabel.tr(),
-                    style: textTheme.bodySmall?.copyWith(
-                      fontSize: 11.5.sp,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    '${(stats.levelProgress * 100).round()}%',
-                    style: textTheme.labelMedium?.copyWith(
-                      fontSize: 11.5.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryLight,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 6.h),
-              GradientProgressBar(
-                progress: stats.levelProgress,
-                height: 6.h,
-                colors: const [
-                  AppColors.primaryLight,
-                  AppColors.secondaryLight,
-                ],
-              ),
-            ],
+            colors: const [AppColors.tertiaryLight, AppColors.secondaryLight],
           ),
           SizedBox(height: 14.h),
           Container(

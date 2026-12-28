@@ -77,10 +77,10 @@ class AssistantChatService {
     required DocumentParserService documentParser,
     required PerformanceAnalyticsService analytics,
     GeminiService? gemini,
-  })  : _materialPersistence = materialPersistence,
-        _documentParser = documentParser,
-        _analytics = analytics,
-        _gemini = gemini ?? GeminiService();
+  }) : _materialPersistence = materialPersistence,
+       _documentParser = documentParser,
+       _analytics = analytics,
+       _gemini = gemini ?? GeminiService();
 
   /// Gathers uploaded materials (as text excerpts) and the latest
   /// performance report to personalize the assistant.
@@ -120,12 +120,7 @@ class AssistantChatService {
     );
     final contents = history
         .where((m) => m.text.trim().isNotEmpty && !m.isError)
-        .map(
-          (m) => Content(
-            m.isUser ? 'user' : 'model',
-            [TextPart(m.text)],
-          ),
-        )
+        .map((m) => Content(m.isUser ? 'user' : 'model', [TextPart(m.text)]))
         .toList();
     return AssistantChatSession._(model.startChat(history: contents));
   }
@@ -160,9 +155,7 @@ class AssistantChatService {
         );
         budget -= allowed;
       } catch (e) {
-        debugPrint(
-          '[ASSISTANT] Skipping material ${material.fileName}: $e',
-        );
+        debugPrint('[ASSISTANT] Skipping material ${material.fileName}: $e');
       }
     }
     return excerpts;
@@ -174,7 +167,8 @@ class AssistantChatService {
     final cached = _extractedTextCache[cacheKey];
     if (cached != null) return cached;
 
-    final fileType = SupportedDocumentType.tryFromExtension(
+    final fileType =
+        SupportedDocumentType.tryFromExtension(
           material.fileType.toString().replaceAll('.', ''),
         ) ??
         SupportedDocumentType.pdf;
@@ -245,6 +239,13 @@ class AssistantChatService {
       ..writeln(
         '- Keep answers focused and readable. Short paragraphs and simple '
         'lists are fine; avoid walls of text.',
+      )
+      ..writeln(
+        '- RESPONSE FORMAT: Start EVERY reply with a short, descriptive '
+        'title on the very first line wrapped in double asterisks, e.g. '
+        '"**Photosynthesis Explained**". Write the body on the following '
+        'lines. Use **double asterisks** to bold key terms and start list '
+        'items with "- ".',
       );
 
     if (context.totalAttempts > 0 || context.weakTopics.isNotEmpty) {

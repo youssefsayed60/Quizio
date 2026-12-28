@@ -23,10 +23,7 @@ class FlashcardRemoteService {
   final FirebaseAuth? _auth;
   final FirebaseFirestore? _firestore;
 
-  FlashcardRemoteService({
-    this._auth,
-    this._firestore,
-  });
+  FlashcardRemoteService({this._auth, this._firestore});
 
   FirebaseAuth get _resolvedAuth => _auth ?? FirebaseAuth.instance;
   FirebaseFirestore get _resolvedFirestore =>
@@ -49,9 +46,7 @@ class FlashcardRemoteService {
     if (uid == null) {
       throw StateError('FlashcardRemoteService requires a signed-in user.');
     }
-    return _resolvedFirestore
-        .collection(AppConstants.usersCollection)
-        .doc(uid);
+    return _resolvedFirestore.collection(AppConstants.usersCollection).doc(uid);
   }
 
   CollectionReference<Map<String, dynamic>> get _decksRef =>
@@ -89,9 +84,7 @@ class FlashcardRemoteService {
 
   /// Deletes a deck and every card that belongs to it.
   Future<void> deleteDeck(String deckId) async {
-    final cards = await _cardsRef
-        .where('deckId', isEqualTo: deckId)
-        .get();
+    final cards = await _cardsRef.where('deckId', isEqualTo: deckId).get();
     var batch = _resolvedFirestore.batch();
     var ops = 0;
     for (final doc in cards.docs) {
@@ -104,8 +97,10 @@ class FlashcardRemoteService {
     }
     batch.delete(_decksRef.doc(deckId));
     await batch.commit();
-    debugPrint('[FLASHCARD_REMOTE] DELETED deck: id=$deckId '
-        '(${cards.docs.length} cards)');
+    debugPrint(
+      '[FLASHCARD_REMOTE] DELETED deck: id=$deckId '
+      '(${cards.docs.length} cards)',
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -123,9 +118,7 @@ class FlashcardRemoteService {
   }
 
   Future<List<FlashcardModel>> getCardsForDeck(String deckId) async {
-    final snap = await _cardsRef
-        .where('deckId', isEqualTo: deckId)
-        .get();
+    final snap = await _cardsRef.where('deckId', isEqualTo: deckId).get();
     final cards = snap.docs
         .map((d) => FlashcardModel.fromMap(d.data()))
         .toList();
@@ -182,10 +175,7 @@ class FlashcardRemoteService {
     required String cardId,
     required int quality,
   }) async {
-    await _sessionsRef
-        .doc(sessionId)
-        .collection('reviews')
-        .add({
+    await _sessionsRef.doc(sessionId).collection('reviews').add({
       'cardId': cardId,
       'quality': quality,
       'reviewedAt': DateTime.now().toIso8601String(),

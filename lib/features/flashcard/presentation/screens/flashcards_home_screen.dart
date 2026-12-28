@@ -38,13 +38,9 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     );
-    _pulseAnimation = Tween<double>(
-      begin: 1.0,
-      end: 1.08,
-    ).animate(CurvedAnimation(
-      parent: _pulseController,
-      curve: Curves.easeInOut,
-    ));
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.08).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
     _pulseController.repeat(reverse: true);
     _load();
   }
@@ -113,15 +109,18 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
                         sliver: SliverGrid(
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 12.h,
-                            crossAxisSpacing: 12.w,
-                            childAspectRatio: 1.05,
-                          ),
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 12.h,
+                                crossAxisSpacing: 12.w,
+                                childAspectRatio: 1.05,
+                              ),
                           delegate: SliverChildBuilderDelegate(
                             (context, i) => _AnimatedDeckCard(
                               index: i,
-                              child: _DeckCard(deck: _decks[i], onTap: () => _openDeck(_decks[i])),
+                              child: _DeckCard(
+                                deck: _decks[i],
+                                onTap: () => _openDeck(_decks[i]),
+                              ),
                             ),
                             childCount: _decks.length,
                           ),
@@ -149,8 +148,7 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
               ),
               borderRadius: BorderRadius.circular(13.r),
             ),
-            child: Icon(Icons.style_rounded,
-                color: Colors.white, size: 22.sp),
+            child: Icon(Icons.style_rounded, color: Colors.white, size: 22.sp),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -160,26 +158,30 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
                 Text(
                   'flashcards.title'.tr(),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 Text(
                   'flashcards.subtitle'.tr(),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 12.sp,
-                      ),
+                    color: AppColors.textSecondary,
+                    fontSize: 12.sp,
+                  ),
                 ),
               ],
             ),
           ),
           IconButton(
             tooltip: 'flashcards.summaries'.tr(),
-            onPressed: () => AppRouter.goToSummaries(context)
-                .then((_) => _load(silent: true)),
-            icon: Icon(Icons.summarize_outlined,
-                color: AppColors.textSecondary, size: 24.sp),
+            onPressed: () =>
+                AppRouter.goToSummaries(context)
+                    .then((_) => _load(silent: true)),
+            icon: Icon(
+              Icons.summarize_outlined,
+              color: AppColors.textSecondary,
+              size: 24.sp,
+            ),
           ),
         ],
       ),
@@ -214,7 +216,9 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
               icon: Icons.bolt_rounded,
               label: 'flashcards.stat_due'.tr(),
               value: '${_stats.dueToday}',
-              color: _stats.dueToday > 0 ? AppColors.tertiaryLight : AppColors.success,
+              color: _stats.dueToday > 0
+                  ? AppColors.tertiaryLight
+                  : AppColors.success,
             ),
           ),
           SizedBox(width: 10.w),
@@ -268,12 +272,8 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  due > 0
-                      ? Icons.bolt_rounded
-                      : Icons.check_circle_rounded,
-                  color: due > 0
-                      ? AppColors.tertiaryLight
-                      : AppColors.success,
+                  due > 0 ? Icons.bolt_rounded : Icons.check_circle_rounded,
+                  color: due > 0 ? AppColors.tertiaryLight : AppColors.success,
                   size: 26.sp,
                 ),
               ),
@@ -284,25 +284,26 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
                   children: [
                     Text(
                       due > 0
-                          ? 'flashcards.daily_due_title'
-                              .tr(namedArgs: {'count': '$due'})
+                          ? 'flashcards.daily_due_title'.tr(
+                              namedArgs: {'count': '$due'},
+                            )
                           : 'flashcards.daily_caught_up'.tr(),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
                       _hasDailySession
                           ? 'flashcards.resume_session'.tr()
                           : (due > 0
-                              ? 'flashcards.daily_due_subtitle'.tr()
-                              : 'flashcards.daily_caught_up_subtitle'.tr()),
+                                ? 'flashcards.daily_due_subtitle'.tr()
+                                : 'flashcards.daily_caught_up_subtitle'.tr()),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                            fontSize: 11.5.sp,
-                          ),
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5.sp,
+                      ),
                     ),
                   ],
                 ),
@@ -321,10 +322,7 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
       child: due > 0
-          ? _AnimatedDailyCard(
-              animation: _pulseAnimation,
-              child: cardContent,
-            )
+          ? _AnimatedDailyCard(animation: _pulseAnimation, child: cardContent)
           : cardContent,
     );
   }
@@ -338,23 +336,28 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
             child: Text(
               'flashcards.my_decks'.tr(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
           TextButton.icon(
             onPressed: _createDeck,
             icon: Icon(Icons.add_rounded, size: 18.sp),
             label: Text('flashcards.new_deck'.tr()),
-            style: TextButton.styleFrom(foregroundColor: AppColors.primaryLight),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primaryLight,
+            ),
           ),
           TextButton.icon(
-            onPressed: () => AppRouter.goToGenerateFlashcards(context)
-                .then((_) => _load(silent: true)),
+            onPressed: () =>
+                AppRouter.goToGenerateFlashcards(context)
+                    .then((_) => _load(silent: true)),
             icon: Icon(Icons.auto_awesome_rounded, size: 18.sp),
             label: Text('flashcards.generate'.tr()),
-            style: TextButton.styleFrom(foregroundColor: AppColors.secondaryLight),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.secondaryLight,
+            ),
           ),
         ],
       ),
@@ -406,29 +409,32 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
               color: AppColors.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.style_outlined,
-                size: 42.sp, color: AppColors.primaryLight),
+            child: Icon(
+              Icons.style_outlined,
+              size: 42.sp,
+              color: AppColors.primaryLight,
+            ),
           ),
           SizedBox(height: 16.h),
           Text(
             'flashcards.empty_decks_title'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
           ),
           SizedBox(height: 6.h),
           Text(
             'flashcards.empty_decks_subtitle'.tr(),
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.textSecondary),
           ),
           SizedBox(height: 18.h),
           ElevatedButton.icon(
-            onPressed: () => AppRouter.goToGenerateFlashcards(context)
-                .then((_) => _load(silent: true)),
+            onPressed: () =>
+                AppRouter.goToGenerateFlashcards(context)
+                    .then((_) => _load(silent: true)),
             icon: const Icon(Icons.auto_awesome_rounded),
             label: Text('flashcards.generate_first'.tr()),
             style: ElevatedButton.styleFrom(
@@ -451,15 +457,19 @@ class _FlashcardsHomeScreenState extends State<FlashcardsHomeScreen>
   }
 
   void _openDeck(FlashcardDeckModel deck) {
-    AppRouter.goToDeckDetail(context, deckId: deck.id, deckTitle: deck.title)
-        .then((_) => _load(silent: true));
+    AppRouter.goToDeckDetail(
+      context,
+      deckId: deck.id,
+      deckTitle: deck.title,
+    ).then((_) => _load(silent: true));
   }
 
   Future<void> _createDeck() async {
     final created = await showDialog<bool>(
       context: context,
       builder: (ctx) => _CreateDeckDialog(
-        onCreate: (title, subject) => _repo.createDeck(title: title, subject: subject),
+        onCreate: (title, subject) =>
+            _repo.createDeck(title: title, subject: subject),
       ),
     );
     if (created == true) _load(silent: true);
@@ -528,7 +538,10 @@ class _CreateDeckDialogState extends State<_CreateDeckDialog> {
         ElevatedButton(
           onPressed: () async {
             if (_titleController.text.trim().isEmpty) return;
-            await widget.onCreate(_titleController.text, _subjectController.text);
+            await widget.onCreate(
+              _titleController.text,
+              _subjectController.text,
+            );
             if (context.mounted) Navigator.pop(context, true);
           },
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -647,15 +660,10 @@ class _DeckCard extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                AppColors.surfaceCard,
-                AppColors.surfaceElevated,
-              ],
+              colors: [AppColors.surfaceCard, AppColors.surfaceElevated],
             ),
             borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.6),
-            ),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -679,7 +687,9 @@ class _DeckCard extends StatelessWidget {
                   if (deck.dueCount > 0)
                     Container(
                       padding: EdgeInsets.symmetric(
-                          horizontal: 8.w, vertical: 3.h),
+                        horizontal: 8.w,
+                        vertical: 3.h,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.tertiary.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(999.r),
@@ -701,10 +711,10 @@ class _DeckCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                      fontSize: 14.sp,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  fontSize: 14.sp,
+                ),
               ),
               SizedBox(height: 4.h),
               Text(
@@ -716,8 +726,11 @@ class _DeckCard extends StatelessWidget {
               SizedBox(height: 8.h),
               Row(
                 children: [
-                  Icon(Icons.style_outlined,
-                      size: 13.sp, color: AppColors.textMuted),
+                  Icon(
+                    Icons.style_outlined,
+                    size: 13.sp,
+                    color: AppColors.textMuted,
+                  ),
                   SizedBox(width: 4.w),
                   Text(
                     '${deck.cardCount}',
@@ -740,10 +753,7 @@ class _AnimatedDeckCard extends StatefulWidget {
   final int index;
   final Widget child;
 
-  const _AnimatedDeckCard({
-    required this.index,
-    required this.child,
-  });
+  const _AnimatedDeckCard({required this.index, required this.child});
 
   @override
   State<_AnimatedDeckCard> createState() => _AnimatedDeckCardState();
@@ -764,10 +774,7 @@ class _AnimatedDeckCardState extends State<_AnimatedDeckCard>
     _scaleAnimation = Tween<double>(
       begin: 0.8,
       end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.elasticOut,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
     _controller.forward();
   }
 
@@ -783,10 +790,7 @@ class _AnimatedDeckCardState extends State<_AnimatedDeckCard>
       future: Future.delayed(Duration(milliseconds: widget.index * 50)),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.done) {
-          return ScaleTransition(
-            scale: _scaleAnimation,
-            child: widget.child,
-          );
+          return ScaleTransition(scale: _scaleAnimation, child: widget.child);
         }
         return const SizedBox.shrink();
       },
@@ -798,20 +802,14 @@ class _AnimatedDailyCard extends StatelessWidget {
   final Animation<double> animation;
   final Widget child;
 
-  const _AnimatedDailyCard({
-    required this.animation,
-    required this.child,
-  });
+  const _AnimatedDailyCard({required this.animation, required this.child});
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) {
-        return Transform.scale(
-          scale: animation.value,
-          child: child,
-        );
+        return Transform.scale(scale: animation.value, child: child);
       },
       child: child,
     );

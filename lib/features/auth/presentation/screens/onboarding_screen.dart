@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../widgets/onboarding/onboarding_top_bar.dart';
@@ -76,7 +77,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ? (_pageController.page ?? _currentPage.toDouble())
                           : _currentPage.toDouble();
                       final percentage = (pageValue - index).clamp(-1.0, 1.0);
-                      final opacity = (1.0 - (percentage.abs() * 1.5)).clamp(0.0, 1.0);
+                      final opacity = (1.0 - (percentage.abs() * 1.5)).clamp(
+                        0.0,
+                        1.0,
+                      );
                       final scale = 1.0 - (percentage.abs() * 0.15);
                       final translation = percentage * 150;
 
@@ -85,10 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: Transform.scale(
                           scale: scale,
                           alignment: Alignment.center,
-                          child: Opacity(
-                            opacity: opacity,
-                            child: child,
-                          ),
+                          child: Opacity(opacity: opacity, child: child),
                         ),
                       );
                     },

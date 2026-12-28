@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -12,10 +13,7 @@ import '../models/recent_battle_model.dart';
 class RecentBattlesSection extends StatelessWidget {
   final List<RecentBattleModel> battles;
 
-  const RecentBattlesSection({
-    super.key,
-    required this.battles,
-  });
+  const RecentBattlesSection({super.key, required this.battles});
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +48,7 @@ class RecentBattlesSection extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.7),
-            ),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
           ),
           child: ListView.separated(
             shrinkWrap: true,
@@ -81,8 +77,9 @@ class _BattleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final timeText =
-        battle.timeAgoKey != null ? battle.timeAgoKey!.tr() : battle.timeAgo;
+    final timeText = battle.timeAgoKey != null
+        ? battle.timeAgoKey!.tr()
+        : battle.timeAgo;
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
@@ -94,11 +91,13 @@ class _BattleRow extends StatelessWidget {
               CircleAvatar(
                 radius: 19.w,
                 backgroundColor: AppColors.surface,
-                backgroundImage: battle.opponentAvatarUrl != null &&
+                backgroundImage:
+                    battle.opponentAvatarUrl != null &&
                         battle.opponentAvatarUrl!.isNotEmpty
                     ? CachedNetworkImageProvider(battle.opponentAvatarUrl!)
                     : null,
-                child: battle.opponentAvatarUrl == null ||
+                child:
+                    battle.opponentAvatarUrl == null ||
                         battle.opponentAvatarUrl!.isEmpty
                     ? Text(
                         battle.opponentName.isNotEmpty

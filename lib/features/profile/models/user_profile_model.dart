@@ -1,8 +1,147 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../../../core/localization/locale_keys.dart';
 import 'achievement_model.dart';
 import 'recent_battle_model.dart';
+
+/// Structured education info parsed from the Firestore user document.
+/// Names are resolved to a single display language (profile `languageCode`).
+class ProfileEducation extends Equatable {
+  /// 'school_student' | 'university_student' | 'graduated' | ''
+  final String status;
+  final String school;
+  final String grade;
+  final String university;
+  final String faculty;
+  final String department;
+  final String year;
+  final int? graduationYear;
+
+  const ProfileEducation({
+    this.status = '',
+    this.school = '',
+    this.grade = '',
+    this.university = '',
+    this.faculty = '',
+    this.department = '',
+    this.year = '',
+    this.graduationYear,
+  });
+
+  static const ProfileEducation empty = ProfileEducation();
+
+  bool get isEmpty =>
+      status.isEmpty &&
+      school.isEmpty &&
+      grade.isEmpty &&
+      university.isEmpty &&
+      faculty.isEmpty &&
+      department.isEmpty &&
+      year.isEmpty &&
+      graduationYear == null;
+
+  factory ProfileEducation.fromUserMap(Map<String, dynamic> map) {
+    final isAr = map['languageCode'] == 'ar';
+
+    String localized(String base) {
+      final en = map['${base}En'];
+      final ar = map['${base}Ar'];
+      final picked = isAr ? (ar ?? en) : (en ?? ar);
+      return (picked as String? ?? '').trim();
+    }
+
+    String plain(String key) => (map[key] as String? ?? '').trim();
+
+    final status = plain('educationStatus');
+    final academicFieldParts = plain('academicField')
+        .split('•')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    // Legacy docs store the school name inside `universityName` and the
+    // grade/year inside `academicYear`.
+    final isSchool = status == 'school_student';
+    final schoolLoc = localized('schoolName');
+    final schoolPlain = plain('schoolName');
+    final school = schoolLoc.isNotEmpty
+        ? schoolLoc
+        : (schoolPlain.isNotEmpty
+              ? schoolPlain
+              : (isSchool ? plain('universityName') : ''));
+    final gradeLoc = localized('schoolGradeName');
+    final grade = gradeLoc.isNotEmpty
+        ? gradeLoc
+        : (isSchool ? plain('academicYear') : '');
+    final uniLoc = localized('universityName');
+    final university = uniLoc.isNotEmpty
+        ? uniLoc
+        : (!isSchool ? plain('universityName') : '');
+    final facLoc = localized('facultyName');
+    final facPlain = plain('facultyName');
+    final faculty = facLoc.isNotEmpty
+        ? facLoc
+        : (facPlain.isNotEmpty
+              ? facPlain
+              : (academicFieldParts.isNotEmpty ? academicFieldParts.first : ''));
+    final depLoc = localized('departmentName');
+    final depPlain = plain('departmentName');
+    final department = depLoc.isNotEmpty
+        ? depLoc
+        : (depPlain.isNotEmpty
+              ? depPlain
+              : (academicFieldParts.length > 1 ? academicFieldParts[1] : ''));
+    final yearLoc = localized('academicYearName');
+    final year = yearLoc.isNotEmpty
+        ? yearLoc
+        : (!isSchool ? plain('academicYear') : '');
+
+    return ProfileEducation(
+      status: status,
+      school: school,
+      grade: grade,
+      university: university,
+      faculty: faculty,
+      department: department,
+      year: year,
+      graduationYear: (map['graduationYear'] as num?)?.toInt(),
+    );
+  }
+
+  /// Firestore keys written when the user edits their education info.
+  /// Plain (non-localized) keys are used; both locales fall back to them.
+  Map<String, dynamic> toFirestoreMap() {
+    final map = <String, dynamic>{'educationStatus': status};
+
+    if (status == 'school_student') {
+      if (school.isNotEmpty) map['schoolName'] = school;
+      if (grade.isNotEmpty) map['academicYear'] = grade;
+    } else {
+      if (university.isNotEmpty) map['universityName'] = university;
+      if (faculty.isNotEmpty) map['facultyName'] = faculty;
+      if (department.isNotEmpty) map['departmentName'] = department;
+      if (year.isNotEmpty) map['academicYear'] = year;
+      if (status == 'graduated' && graduationYear != null) {
+        map['graduationYear'] = graduationYear;
+      }
+    }
+
+    return map;
+  }
+
+  @override
+  List<Object?> get props => [
+    status,
+    school,
+    grade,
+    university,
+    faculty,
+    department,
+    year,
+    graduationYear,
+  ];
+}
 
 class UserProfileModel extends Equatable {
   final String uid;
@@ -12,6 +151,7 @@ class UserProfileModel extends Equatable {
   final bool isVerified;
   final String? academicTrackKey;
   final String academicTrack;
+  final ProfileEducation education;
   final String? bioKey;
   final String bio;
 
@@ -56,6 +196,7 @@ class UserProfileModel extends Equatable {
     this.isVerified = true,
     this.academicTrackKey,
     required this.academicTrack,
+    this.education = ProfileEducation.empty,
     this.bioKey,
     required this.bio,
     required this.totalXp,
@@ -96,23 +237,27 @@ class UserProfileModel extends Equatable {
     final rawAchievements = map['achievements'] as List<dynamic>?;
     final achievements = rawAchievements != null && rawAchievements.isNotEmpty
         ? rawAchievements
-            .whereType<Map<String, dynamic>>()
-            .map(AchievementModel.fromMap)
-            .toList()
+              .whereType<Map<String, dynamic>>()
+              .map(AchievementModel.fromMap)
+              .toList()
         : defaults.achievements;
     if (rawAchievements == null || rawAchievements.isEmpty) {
-      debugPrint('[PROFILE_STATIC] Using static default achievements for uid=$uid.');
+      debugPrint(
+        '[PROFILE_STATIC] Using static default achievements for uid=$uid.',
+      );
     }
 
     final rawBattles = map['recentBattles'] as List<dynamic>?;
     final battles = rawBattles != null && rawBattles.isNotEmpty
         ? rawBattles
-            .whereType<Map<String, dynamic>>()
-            .map(RecentBattleModel.fromMap)
-            .toList()
+              .whereType<Map<String, dynamic>>()
+              .map(RecentBattleModel.fromMap)
+              .toList()
         : defaults.recentBattles;
     if (rawBattles == null || rawBattles.isEmpty) {
-      debugPrint('[PROFILE_STATIC] Using static default recentBattles for uid=$uid.');
+      debugPrint(
+        '[PROFILE_STATIC] Using static default recentBattles for uid=$uid.',
+      );
     }
 
     final rawBars = map['recentAccuracyBars'] as List<dynamic>?;
@@ -120,7 +265,9 @@ class UserProfileModel extends Equatable {
         ? rawBars.whereType<num>().map((e) => e.toDouble()).toList()
         : defaults.recentAccuracyBars;
     if (rawBars == null || rawBars.isEmpty) {
-      debugPrint('[PROFILE_STATIC] Using static default recentAccuracyBars for uid=$uid.');
+      debugPrint(
+        '[PROFILE_STATIC] Using static default recentAccuracyBars for uid=$uid.',
+      );
     }
 
     final rawName =
@@ -131,55 +278,60 @@ class UserProfileModel extends Equatable {
 
     final cleanedUsername =
         (rawUsername != null && rawUsername.trim().isNotEmpty)
-            ? rawUsername.trim().replaceFirst(RegExp(r'^@+'), '')
-            : defaults.username;
+        ? rawUsername.trim().replaceFirst(RegExp(r'^@+'), '')
+        : defaults.username;
     final trimmedName = rawName?.trim() ?? '';
-    final isPlaceholderName = trimmedName.isEmpty ||
-        const {'student', 'apple user', 'user', 'null'}
-            .contains(trimmedName.toLowerCase());
+    final isPlaceholderName =
+        trimmedName.isEmpty ||
+        const {
+          'student',
+          'apple user',
+          'user',
+          'null',
+        }.contains(trimmedName.toLowerCase());
 
     return UserProfileModel(
       uid: uid,
       displayName: !isPlaceholderName
           ? trimmedName
           : (rawUsername != null && rawUsername.trim().isNotEmpty
-              ? cleanedUsername
-              : defaults.displayName),
+                ? cleanedUsername
+                : defaults.displayName),
       username: cleanedUsername,
       photoUrl: (map['photoUrl'] ?? map['avatarUrl']) as String?,
       isVerified: map['isVerified'] as bool? ?? defaults.isVerified,
-      academicTrackKey:
-          rawTrack == null ? defaults.academicTrackKey : null,
+      academicTrackKey: rawTrack == null ? defaults.academicTrackKey : null,
       academicTrack: rawTrack ?? defaults.academicTrack,
+      education: ProfileEducation.fromUserMap(map),
       bioKey: rawBio == null ? defaults.bioKey : null,
       bio: rawBio ?? defaults.bio,
-      totalXp: (map['totalXp'] ?? map['xp'] as num?)?.toInt() ??
-          defaults.totalXp,
+      totalXp:
+          (map['totalXp'] ?? map['xp'] as num?)?.toInt() ?? defaults.totalXp,
       level: (map['level'] as num?)?.toInt() ?? defaults.level,
-      levelProgress: (map['levelProgress'] as num?)?.toDouble() ??
-          defaults.levelProgress,
+      levelProgress:
+          (map['levelProgress'] as num?)?.toDouble() ?? defaults.levelProgress,
       streakDays: (map['streakDays'] as num?)?.toInt() ?? defaults.streakDays,
-      isStreakFrozen:
-          map['isStreakFrozen'] as bool? ?? defaults.isStreakFrozen,
-      nextMilestoneDays: (map['nextMilestoneDays'] as num?)?.toInt() ??
+      isStreakFrozen: map['isStreakFrozen'] as bool? ?? defaults.isStreakFrozen,
+      nextMilestoneDays:
+          (map['nextMilestoneDays'] as num?)?.toInt() ??
           defaults.nextMilestoneDays,
-      nextMilestoneXp: (map['nextMilestoneXp'] as num?)?.toInt() ??
-          defaults.nextMilestoneXp,
+      nextMilestoneXp:
+          (map['nextMilestoneXp'] as num?)?.toInt() ?? defaults.nextMilestoneXp,
       rankTier: map['rankTier'] as String? ?? defaults.rankTier,
       cohortRank: (map['cohortRank'] as num?)?.toInt() ?? defaults.cohortRank,
       topPercent: (map['topPercent'] as num?)?.toInt() ?? defaults.topPercent,
-      promotedDaysAgo: (map['promotedDaysAgo'] as num?)?.toInt() ??
-          defaults.promotedDaysAgo,
+      promotedDaysAgo:
+          (map['promotedDaysAgo'] as num?)?.toInt() ?? defaults.promotedDaysAgo,
       avgAccuracy:
           (map['avgAccuracy'] as num?)?.toDouble() ?? defaults.avgAccuracy,
       testsCount: (map['testsCount'] as num?)?.toInt() ?? defaults.testsCount,
       recentAccuracyBars: bars,
       unlockedAchievementsCount:
           (map['unlockedAchievementsCount'] as num?)?.toInt() ??
-              defaults.unlockedAchievementsCount,
+          defaults.unlockedAchievementsCount,
       totalAchievementsCount:
           (map['totalAchievementsCount'] as num?)?.toInt() ??
-              defaults.totalAchievementsCount,
+          defaults.totalAchievementsCount,
       achievements: achievements,
       recentBattles: battles,
       aiPersonaSubtitleKey: map['aiPersonaSubtitle'] == null
@@ -187,17 +339,19 @@ class UserProfileModel extends Equatable {
           : null,
       aiPersonaSubtitle:
           map['aiPersonaSubtitle'] as String? ?? defaults.aiPersonaSubtitle,
-      aiPersonaDifficulty: map['aiPersonaDifficulty'] as String? ??
-          defaults.aiPersonaDifficulty,
+      aiPersonaDifficulty:
+          map['aiPersonaDifficulty'] as String? ?? defaults.aiPersonaDifficulty,
       languageCode: map['languageCode'] as String? ?? defaults.languageCode,
       isDarkTheme: map['isDarkTheme'] as bool? ?? defaults.isDarkTheme,
       pushAlertsEnabled:
           map['pushAlertsEnabled'] as bool? ?? defaults.pushAlertsEnabled,
-      privacySummaryKey:
-          map['privacySummary'] == null ? defaults.privacySummaryKey : null,
+      privacySummaryKey: map['privacySummary'] == null
+          ? defaults.privacySummaryKey
+          : null,
       privacySummary:
           map['privacySummary'] as String? ?? defaults.privacySummary,
-      hasUnreadNotifications: map['hasUnreadNotifications'] as bool? ??
+      hasUnreadNotifications:
+          map['hasUnreadNotifications'] as bool? ??
           defaults.hasUnreadNotifications,
     );
   }
@@ -304,6 +458,7 @@ class UserProfileModel extends Equatable {
     String? academicTrackKey,
     bool clearAcademicTrackKey = false,
     String? academicTrack,
+    ProfileEducation? education,
     String? bioKey,
     bool clearBioKey = false,
     String? bio,
@@ -345,6 +500,7 @@ class UserProfileModel extends Equatable {
           ? null
           : (academicTrackKey ?? this.academicTrackKey),
       academicTrack: academicTrack ?? this.academicTrack,
+      education: education ?? this.education,
       bioKey: clearBioKey ? null : (bioKey ?? this.bioKey),
       bio: bio ?? this.bio,
       totalXp: totalXp ?? this.totalXp,
@@ -382,41 +538,42 @@ class UserProfileModel extends Equatable {
 
   @override
   List<Object?> get props => [
-        uid,
-        displayName,
-        username,
-        photoUrl,
-        isVerified,
-        academicTrackKey,
-        academicTrack,
-        bioKey,
-        bio,
-        totalXp,
-        level,
-        levelProgress,
-        streakDays,
-        isStreakFrozen,
-        nextMilestoneDays,
-        nextMilestoneXp,
-        rankTier,
-        cohortRank,
-        topPercent,
-        promotedDaysAgo,
-        avgAccuracy,
-        testsCount,
-        recentAccuracyBars,
-        unlockedAchievementsCount,
-        totalAchievementsCount,
-        achievements,
-        recentBattles,
-        aiPersonaSubtitleKey,
-        aiPersonaSubtitle,
-        aiPersonaDifficulty,
-        languageCode,
-        isDarkTheme,
-        pushAlertsEnabled,
-        privacySummaryKey,
-        privacySummary,
-        hasUnreadNotifications,
-      ];
+    uid,
+    displayName,
+    username,
+    photoUrl,
+    isVerified,
+    academicTrackKey,
+    academicTrack,
+    education,
+    bioKey,
+    bio,
+    totalXp,
+    level,
+    levelProgress,
+    streakDays,
+    isStreakFrozen,
+    nextMilestoneDays,
+    nextMilestoneXp,
+    rankTier,
+    cohortRank,
+    topPercent,
+    promotedDaysAgo,
+    avgAccuracy,
+    testsCount,
+    recentAccuracyBars,
+    unlockedAchievementsCount,
+    totalAchievementsCount,
+    achievements,
+    recentBattles,
+    aiPersonaSubtitleKey,
+    aiPersonaSubtitle,
+    aiPersonaDifficulty,
+    languageCode,
+    isDarkTheme,
+    pushAlertsEnabled,
+    privacySummaryKey,
+    privacySummary,
+    hasUnreadNotifications,
+  ];
 }

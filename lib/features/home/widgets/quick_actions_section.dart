@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -11,10 +12,7 @@ enum QuickActionType { upload, generateQuiz, arena }
 class QuickActionsSection extends StatelessWidget {
   final ValueChanged<QuickActionType> onActionTap;
 
-  const QuickActionsSection({
-    super.key,
-    required this.onActionTap,
-  });
+  const QuickActionsSection({super.key, required this.onActionTap});
 
   @override
   Widget build(BuildContext context) {

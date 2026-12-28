@@ -118,7 +118,9 @@ class EducationRepository {
       }
     } catch (e) {
       if (e is DuplicateEducationEntryException) rethrow;
-      debugPrint('[EDUCATION_REPO] Offline during remote dup check (school): $e');
+      debugPrint(
+        '[EDUCATION_REPO] Offline during remote dup check (school): $e',
+      );
     }
 
     final school = EducationSchool(
@@ -178,8 +180,10 @@ class EducationRepository {
     final resolvedEn = cleanEn.isNotEmpty ? cleanEn : cleanAr;
     final resolvedAr = cleanAr.isNotEmpty ? cleanAr : cleanEn;
 
-    final localDup =
-        await _localDb.findDuplicateUniversity(resolvedEn, resolvedAr);
+    final localDup = await _localDb.findDuplicateUniversity(
+      resolvedEn,
+      resolvedAr,
+    );
     if (localDup != null) {
       throw DuplicateEducationEntryException(
         messageKey: 'education.duplicate_entry',
@@ -235,7 +239,9 @@ class EducationRepository {
         updatedAt: university.updatedAt,
       );
     } catch (e) {
-      debugPrint('[EDUCATION_REPO] Queued custom university for later sync: $e');
+      debugPrint(
+        '[EDUCATION_REPO] Queued custom university for later sync: $e',
+      );
       return university;
     }
   }
@@ -278,7 +284,9 @@ class EducationRepository {
       }
     } catch (e) {
       if (e is DuplicateEducationEntryException) rethrow;
-      debugPrint('[EDUCATION_REPO] Offline during remote dup check (faculty): $e');
+      debugPrint(
+        '[EDUCATION_REPO] Offline during remote dup check (faculty): $e',
+      );
     }
 
     final faculty = EducationFaculty(
@@ -391,7 +399,9 @@ class EducationRepository {
         updatedAt: department.updatedAt,
       );
     } catch (e) {
-      debugPrint('[EDUCATION_REPO] Queued custom department for later sync: $e');
+      debugPrint(
+        '[EDUCATION_REPO] Queued custom department for later sync: $e',
+      );
       return department;
     }
   }
@@ -474,8 +484,9 @@ class EducationRepository {
 
   Future<void> _syncRemoteFacultiesForUniversity(String universityId) async {
     try {
-      final remote =
-          await _remoteService.fetchApprovedFacultiesForUniversity(universityId);
+      final remote = await _remoteService.fetchApprovedFacultiesForUniversity(
+        universityId,
+      );
       if (remote.isNotEmpty) {
         await _localDb.upsertFacultiesBatch(remote);
       }
@@ -486,8 +497,9 @@ class EducationRepository {
 
   Future<void> _syncRemoteDepartmentsForFaculty(String facultyId) async {
     try {
-      final remote =
-          await _remoteService.fetchApprovedDepartmentsForFaculty(facultyId);
+      final remote = await _remoteService.fetchApprovedDepartmentsForFaculty(
+        facultyId,
+      );
       if (remote.isNotEmpty) {
         await _localDb.upsertDepartmentsBatch(remote);
       }

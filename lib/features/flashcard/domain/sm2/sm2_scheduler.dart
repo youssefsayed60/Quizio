@@ -80,19 +80,15 @@ class Sm2Scheduler {
     );
   }
 
-  static int _baseInterval(
-    FlashcardModel card,
-    int repetitions,
-    double ease,
-  ) {
+  static int _baseInterval(FlashcardModel card, int repetitions, double ease) {
     if (repetitions <= 1) return 1;
     if (repetitions == 2) return 6;
     return (card.intervalDays * ease).round().clamp(1, 1 << 30);
   }
 
   static double _nextEaseFactor(double currentEf, int quality) {
-    final ef = currentEf +
-        (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+    final ef =
+        currentEf + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
     return ef < minEase ? minEase : ef;
   }
 }

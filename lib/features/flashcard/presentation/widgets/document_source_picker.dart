@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../library/data/models/library_material_model.dart';
 import '../../../upload/data/models/uploaded_document_model.dart';
 import '../../../upload/data/services/document_parser_service.dart';
@@ -92,9 +93,7 @@ class _DocumentSourcePickerState extends State<DocumentSourcePicker> {
   void _showError(Object error) {
     if (!mounted) return;
     final message = error is String ? error.tr() : error.toString();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppColors.error),
-    );
+    AppSnackBar.showError(context, message);
   }
 
   Future<void> _openSheet() async {
@@ -113,9 +112,9 @@ class _DocumentSourcePickerState extends State<DocumentSourcePicker> {
               Text(
                 'flashcards.choose_source'.tr(),
                 style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
               SizedBox(height: 16.h),
               _SourceOption(
@@ -218,15 +217,14 @@ class _SourceOption extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   Text(
                     subtitle,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -261,9 +259,9 @@ class _LibraryPickerSheetState extends State<_LibraryPickerSheet> {
             Text(
               'flashcards.pick_library'.tr(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 12.h),
             Flexible(
@@ -306,9 +304,7 @@ class _LibraryPickerSheetState extends State<_LibraryPickerSheet> {
                               m.fileName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
+                              style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(color: AppColors.textPrimary),
                             ),
                           ),
@@ -341,8 +337,9 @@ class _LibraryPickerSheetState extends State<_LibraryPickerSheet> {
                   ),
                 ),
                 child: Text(
-                  'flashcards.use_selected'
-                      .tr(namedArgs: {'count': '${_selected.length}'}),
+                  'flashcards.use_selected'.tr(
+                    namedArgs: {'count': '${_selected.length}'},
+                  ),
                 ),
               ),
             ),
