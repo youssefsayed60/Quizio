@@ -1,11 +1,14 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/navigation/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_number_formatter.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/app_top_bar.dart';
@@ -76,11 +79,10 @@ class _QuizFlowView extends StatelessWidget {
               isCalculating: state.phase == QuizSessionPhase.completing,
             );
           case QuizSessionPhase.regenerating:
-            return const QuizPhaseShimmerView(
-              appBarTitle: 'Generating Retry Quiz',
-              title: 'Crafting Fresh Questions',
-              subtitle:
-                  'Generating new questions from your source material...',
+            return QuizPhaseShimmerView(
+              appBarTitle: LocaleKeys.quizGeneratingRetry.tr(),
+              title: LocaleKeys.quizCraftingFreshQuestions.tr(),
+              subtitle: LocaleKeys.quizGeneratingNewQuestionsDesc.tr(),
               icon: Icons.auto_awesome_rounded,
             );
         }
@@ -123,14 +125,15 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
   @override
   Widget build(BuildContext context) {
     final hasMoreThanFive = _savedQuizzes.length > _maxPreviewQuizzes;
-    final previewQuizzes =
-        _savedQuizzes.take(_maxPreviewQuizzes).toList(growable: false);
+    final previewQuizzes = _savedQuizzes
+        .take(_maxPreviewQuizzes)
+        .toList(growable: false);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: buildQuizioAppBar(
         context,
-        title: 'Quizzes & Practice',
+        title: LocaleKeys.quizQuizzesAndPractice.tr(),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -155,7 +158,9 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                     borderRadius: BorderRadius.circular(22.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.35),
+                        color: AppColors.primary.withValues(
+                          alpha: AppColors.isDark ? 0.35 : 0.15,
+                        ),
                         blurRadius: 18,
                         offset: const Offset(0, 8),
                       ),
@@ -183,7 +188,7 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                             ),
                             SizedBox(width: 5.w),
                             Text(
-                              'AI QUIZ ENGINE',
+                              LocaleKeys.quizAiQuizEngine.tr(),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 10.sp,
@@ -196,7 +201,7 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                       ),
                       SizedBox(height: 10.h),
                       Text(
-                        'Generate a New AI Quiz',
+                        LocaleKeys.quizGenerateNewQuizTitle.tr(),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 18.sp,
@@ -205,7 +210,7 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                       ),
                       SizedBox(height: 6.h),
                       Text(
-                        'Upload new files or pick existing materials from your Library to configure a timed quiz.',
+                        LocaleKeys.quizGenerateNewQuizSubtitle.tr(),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.88),
                           fontSize: 12.5.sp,
@@ -235,9 +240,12 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                               ),
-                              icon: Icon(Icons.upload_file_rounded, size: 18.sp),
+                              icon: Icon(
+                                Icons.upload_file_rounded,
+                                size: 18.sp,
+                              ),
                               label: Text(
-                                'Upload New',
+                                LocaleKeys.quizUploadNew.tr(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -253,8 +261,8 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                               onPressed: () async {
                                 final selected =
                                     await AppRouter.goToLibrarySelection(
-                                  context,
-                                );
+                                      context,
+                                    );
                                 if (selected != null &&
                                     selected.isNotEmpty &&
                                     context.mounted) {
@@ -267,8 +275,9 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                                 }
                               },
                               style: OutlinedButton.styleFrom(
-                                backgroundColor:
-                                    Colors.white.withValues(alpha: 0.14),
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.14,
+                                ),
                                 foregroundColor: Colors.white,
                                 padding: EdgeInsets.symmetric(
                                   horizontal: 10.w,
@@ -286,7 +295,7 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                                 size: 18.sp,
                               ),
                               label: Text(
-                                'From Library',
+                                LocaleKeys.quizFromLibrary.tr(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -309,8 +318,8 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                       child: _HubQuickTile(
                         icon: Icons.history_rounded,
                         color: AppColors.primaryLight,
-                        title: 'Learning History',
-                        subtitle: 'Compare attempts',
+                        title: LocaleKeys.quizLearningHistory.tr(),
+                        subtitle: LocaleKeys.quizCompareAttempts.tr(),
                         onTap: () => AppRouter.goToQuizHistory(context),
                       ),
                     ),
@@ -319,8 +328,8 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                       child: _HubQuickTile(
                         icon: Icons.bookmark_added_outlined,
                         color: AppColors.tertiaryLight,
-                        title: 'Revision List',
-                        subtitle: 'Drill mistakes',
+                        title: LocaleKeys.quizRevisionList.tr(),
+                        subtitle: LocaleKeys.quizDrillMistakes.tr(),
                         onTap: () => AppRouter.goToRevisionList(context),
                       ),
                     ),
@@ -332,7 +341,7 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Your Generated Quizzes',
+                        LocaleKeys.quizYourGeneratedQuizzes.tr(),
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 16.sp,
@@ -353,7 +362,11 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                           ),
                         ),
                         icon: Text(
-                          'See All (${_savedQuizzes.length})',
+                          LocaleKeys.quizSeeAllCount.tr(
+                            namedArgs: {
+                              'count': _savedQuizzes.length.trNum(context),
+                            },
+                          ),
                           style: TextStyle(
                             color: AppColors.primaryLight,
                             fontSize: 12.5.sp,
@@ -391,7 +404,7 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                         ),
                         SizedBox(height: 10.h),
                         Text(
-                          'No quizzes generated yet',
+                          LocaleKeys.quizNoQuizzesYet.tr(),
                           style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 14.5.sp,
@@ -400,7 +413,7 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                         ),
                         SizedBox(height: 4.h),
                         Text(
-                          'Tap "Upload New" or "From Library" above to create your first quiz.',
+                          LocaleKeys.quizNoQuizzesSubtitle.tr(),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: AppColors.textSecondary,
@@ -443,7 +456,11 @@ class _QuizHubScreenState extends State<_QuizHubScreen> {
                         size: 18.sp,
                       ),
                       label: Text(
-                        'See All ${_savedQuizzes.length} Generated Quizzes',
+                        LocaleKeys.quizSeeAllGenerated.tr(
+                          namedArgs: {
+                            'count': _savedQuizzes.length.trNum(context),
+                          },
+                        ),
                         style: TextStyle(
                           color: AppColors.primaryLight,
                           fontSize: 13.sp,

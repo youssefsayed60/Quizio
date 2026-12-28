@@ -25,6 +25,8 @@ class GenerateQuizButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isVisuallyActive = isEnabled || isGenerating;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -36,20 +38,28 @@ class GenerateQuizButton extends StatelessWidget {
             width: double.infinity,
             padding: EdgeInsets.symmetric(vertical: 14.h),
             decoration: BoxDecoration(
-              gradient: isEnabled
+              gradient: isVisuallyActive
                   ? const LinearGradient(
-                      colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFD946EF)],
+                      colors: [
+                        Color(0xFF6366F1),
+                        Color(0xFF8B5CF6),
+                        Color(0xFFD946EF),
+                      ],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     )
-                  : LinearGradient(colors: [AppColors.surfaceCard, AppColors.surface]),
+                  : LinearGradient(
+                      colors: [AppColors.surfaceCard, AppColors.surface],
+                    ),
               borderRadius: BorderRadius.circular(24.r),
-              boxShadow: isEnabled
-                  ? [BoxShadow(
-                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.4),
-                      blurRadius: 20,
-                      offset: const Offset(0, 6),
-                    )]
+              boxShadow: isVisuallyActive
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.4),
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
                   : [],
             ),
             child: Column(
@@ -83,7 +93,9 @@ class GenerateQuizButton extends StatelessWidget {
                       Text(
                         LocaleKeys.uploadGenerateQuizButton.tr(),
                         style: TextStyle(
-                          color: isEnabled ? Colors.white : AppColors.textMuted,
+                          color: isVisuallyActive
+                              ? Colors.white
+                              : AppColors.textSecondary,
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
@@ -93,7 +105,9 @@ class GenerateQuizButton extends StatelessWidget {
                       Icon(
                         Icons.arrow_forward_rounded,
                         size: 18.sp,
-                        color: isEnabled ? Colors.white : AppColors.textMuted,
+                        color: isVisuallyActive
+                            ? Colors.white
+                            : AppColors.textSecondary,
                       ),
                     ],
                   ],
@@ -118,12 +132,21 @@ class GenerateQuizButton extends StatelessWidget {
           ),
         ),
         SizedBox(height: 8.h),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.bolt_rounded, size: 14.sp, color: Colors.amberAccent),
-          SizedBox(width: 4.w),
-          Text(LocaleKeys.uploadCreditGuarantee.tr(), style: TextStyle(
-            color: AppColors.textSecondary, fontSize: 10.5.sp, fontWeight: FontWeight.w500)),
-        ]),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.bolt_rounded, size: 14.sp, color: Colors.amberAccent),
+            SizedBox(width: 4.w),
+            Text(
+              LocaleKeys.uploadCreditGuarantee.tr(),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 10.5.sp,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

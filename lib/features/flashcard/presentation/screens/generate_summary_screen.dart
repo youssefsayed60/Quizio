@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/data/models/uploaded_document_model.dart';
 import '../../data/models/document_summary_model.dart';
 import '../../data/services/flashcard_ai_service.dart';
@@ -16,8 +17,7 @@ class GenerateSummaryScreen extends StatefulWidget {
   const GenerateSummaryScreen({super.key});
 
   @override
-  State<GenerateSummaryScreen> createState() =>
-      _GenerateSummaryScreenState();
+  State<GenerateSummaryScreen> createState() => _GenerateSummaryScreenState();
 }
 
 class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
@@ -43,7 +43,10 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(_fadeController);
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(_fadeController);
   }
 
   @override
@@ -142,10 +145,9 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        title: Text('flashcards.summary_title'.tr()),
+      appBar: buildQuizioAppBar(
+        context,
+        title: 'flashcards.summary_title'.tr(),
       ),
       body: SafeArea(
         child: ListView(
@@ -165,16 +167,22 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
                 children: _documents
                     .map(
                       (d) => Chip(
-                        avatar: Icon(Icons.description_outlined,
-                            size: 14.sp, color: AppColors.primaryLight),
+                        avatar: Icon(
+                          Icons.description_outlined,
+                          size: 14.sp,
+                          color: AppColors.primaryLight,
+                        ),
                         label: Text(
                           d.fileName,
                           style: TextStyle(
-                              fontSize: 11.sp, color: AppColors.textSecondary),
+                            fontSize: 11.sp,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         backgroundColor: AppColors.surfaceCard,
                         side: BorderSide(
-                            color: AppColors.border.withValues(alpha: 0.5)),
+                          color: AppColors.border.withValues(alpha: 0.5),
+                        ),
                       ),
                     )
                     .toList(),
@@ -185,21 +193,27 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
                   color: AppColors.surfaceCard,
                   borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
-                      color: AppColors.border.withValues(alpha: 0.5)),
+                    color: AppColors.border.withValues(alpha: 0.5),
+                  ),
                 ),
                 child: Column(
                   children: [
                     InkWell(
-                      onTap: () => setState(
-                          () => _sourceExpanded = !_sourceExpanded),
+                      onTap: () =>
+                          setState(() => _sourceExpanded = !_sourceExpanded),
                       borderRadius: BorderRadius.circular(16.r),
                       child: Padding(
                         padding: EdgeInsets.symmetric(
-                            horizontal: 14.w, vertical: 10.h),
+                          horizontal: 14.w,
+                          vertical: 10.h,
+                        ),
                         child: Row(
                           children: [
-                            Icon(Icons.edit_note_rounded,
-                                size: 18.sp, color: AppColors.primaryLight),
+                            Icon(
+                              Icons.edit_note_rounded,
+                              size: 18.sp,
+                              color: AppColors.primaryLight,
+                            ),
                             SizedBox(width: 8.w),
                             Expanded(
                               child: Text(
@@ -223,8 +237,7 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
                     ),
                     if (_sourceExpanded)
                       Padding(
-                        padding:
-                            EdgeInsets.fromLTRB(14.w, 0, 14.w, 14.h),
+                        padding: EdgeInsets.fromLTRB(14.w, 0, 14.w, 14.h),
                         child: TextField(
                           controller: _contentController,
                           maxLines: 8,
@@ -237,7 +250,9 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
                           decoration: InputDecoration(
                             hintText: 'flashcards.source_hint'.tr(),
                             hintStyle: TextStyle(
-                                color: AppColors.textMuted, fontSize: 12.sp),
+                              color: AppColors.textMuted,
+                              fontSize: 12.sp,
+                            ),
                             filled: true,
                             fillColor: AppColors.surfaceElevated,
                             border: OutlineInputBorder(
@@ -255,12 +270,13 @@ class _GenerateSummaryScreenState extends State<GenerateSummaryScreen>
 
             TextField(
               controller: _titleController,
-              style: TextStyle(
-                  color: AppColors.textPrimary, fontSize: 14.sp),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
               decoration: InputDecoration(
                 labelText: 'flashcards.summary_name'.tr(),
                 labelStyle: TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13.sp),
+                  color: AppColors.textSecondary,
+                  fontSize: 13.sp,
+                ),
                 filled: true,
                 fillColor: AppColors.surfaceCard,
                 border: OutlineInputBorder(
@@ -363,16 +379,19 @@ class _SummaryPreview extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_stories_rounded,
-                  color: AppColors.secondaryLight, size: 20.sp),
+              Icon(
+                Icons.auto_stories_rounded,
+                color: AppColors.secondaryLight,
+                size: 20.sp,
+              ),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
                   summary.title,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],

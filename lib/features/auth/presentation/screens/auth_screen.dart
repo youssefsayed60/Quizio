@@ -1,17 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/security/biometric_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/education_models.dart';
 import '../widgets/auth/sign_up_education_section.dart';
-import '../../../education/domain/models/education_models.dart';
-import '../../../education/presentation/widgets/sign_up_education_section.dart';
 import '../../data/services/biometric_login_service.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -45,7 +41,7 @@ class AuthView extends StatefulWidget {
 }
 
 class _AuthViewState extends State<AuthView> {
-  bool isSignUp = true; // true = Sign Up, false = Log In
+  bool isSignUp = false; // true = Sign Up, false = Log In
 
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
@@ -317,15 +313,15 @@ class _AuthViewState extends State<AuthView> {
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
+                            children: [
                               Text('Username ', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _usernameController,
-                            style: const TextStyle(color: AppColors.textPrimary),
-                            decoration: const InputDecoration(
+                            style: TextStyle(color: AppColors.textPrimary),
+                            decoration: InputDecoration(
                               hintText: 'alex_morgan',
                               prefixIcon: Icon(Icons.alternate_email, color: AppColors.textSecondary),
                             ),
@@ -344,34 +340,6 @@ class _AuthViewState extends State<AuthView> {
                       ),
                     ),
 
-                    // University / School Name Field (Only for Sign Up - Optional)
-                    Visibility(
-                      visible: isSignUp,
-                      maintainState: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('University / School Name', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          TextFormField(
-                            controller: _universityController,
-                            style: TextStyle(color: AppColors.textPrimary),
-                            decoration: InputDecoration(
-                              hintText: 'e.g. Stanford University',
-                              prefixIcon: Icon(Icons.school_outlined, color: AppColors.textSecondary),
-                            ),
-                            validator: (v) => isSignUp && (v == null || v.trim().isEmpty) ? 'Please enter your university or school name' : null,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
-                    ),
-
                     // Email / Account Input Field
                     Align(
                       alignment: Alignment.centerLeft,
@@ -380,7 +348,7 @@ class _AuthViewState extends State<AuthView> {
                         children: [
                           Text(
                             'Email Address',
-                            style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                           ),
 
                         ],
@@ -390,10 +358,10 @@ class _AuthViewState extends State<AuthView> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      style: const TextStyle(color: AppColors.textPrimary),
+                      style: TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'alex@university.edu',
-                        prefixIcon: const Icon(Icons.mail_outline, color: AppColors.textSecondary),
+                        prefixIcon: Icon(Icons.mail_outline, color: AppColors.textSecondary),
                       ),
                       validator: (v) {
                         if (v == null || v.isEmpty) {
@@ -412,7 +380,7 @@ class _AuthViewState extends State<AuthView> {
                       alignment: Alignment.centerLeft,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
+                        children: [
                           Text('Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                           Text('8+ chars & 1 symbol', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                         ],
@@ -422,10 +390,10 @@ class _AuthViewState extends State<AuthView> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      style: const TextStyle(color: AppColors.textPrimary),
+                      style: TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: '••••••••••••',
-                        prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textSecondary),
+                        prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
                         suffixIcon: IconButton(
                           icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -465,7 +433,7 @@ class _AuthViewState extends State<AuthView> {
                                 activeColor: AppColors.primary,
                                 onChanged: (v) => setState(() => _agreeToTerms = v ?? true),
                               ),
-                              const Expanded(
+                               Expanded(
                                 child: Text(
                                   'I agree to the Terms of Service & Privacy Policy',
                                   style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
@@ -490,7 +458,7 @@ class _AuthViewState extends State<AuthView> {
                         onTap: () {
                           Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
                         },
-                        child: const Text(
+                        child: Text(
                           'Forgot Password?',
                           style: TextStyle(color: AppColors.textSecondary, fontSize: 13, decoration: TextDecoration.underline),
                         ),

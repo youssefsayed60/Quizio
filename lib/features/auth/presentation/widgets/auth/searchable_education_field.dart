@@ -95,7 +95,7 @@ class SearchableEducationField<T> extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style:  TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 13,
@@ -135,7 +135,7 @@ class SearchableEducationField<T> extends StatelessWidget {
                   child: isLoading
                       ? Text(
                           LocaleKeys.eduLoading.tr(),
-                          style: const TextStyle(
+                          style:  TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 14,
                           ),
@@ -169,7 +169,7 @@ class SearchableEducationField<T> extends StatelessWidget {
                     ),
                     child: Text(
                       LocaleKeys.eduPendingBadge.tr(),
-                      style: const TextStyle(
+                      style:  TextStyle(
                         color: AppColors.tertiaryLight,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
@@ -274,7 +274,7 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 12,
       ),
-      decoration: const BoxDecoration(
+      decoration:  BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(
@@ -302,7 +302,7 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
                 Expanded(
                   child: Text(
                     widget.title,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -310,7 +310,7 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(
+                  icon:  Icon(
                     Icons.close_rounded,
                     color: AppColors.textSecondary,
                   ),
@@ -325,16 +325,16 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
               child: TextField(
                 controller: _searchController,
                 autofocus: false,
-                style: const TextStyle(color: AppColors.textPrimary),
+                style:  TextStyle(color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: LocaleKeys.eduSearchHint.tr(),
-                  prefixIcon: const Icon(
+                  prefixIcon:  Icon(
                     Icons.search_rounded,
                     color: AppColors.textSecondary,
                   ),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(
+                          icon:  Icon(
                             Icons.clear_rounded,
                             color: AppColors.textSecondary,
                             size: 18,
@@ -353,11 +353,11 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide:  BorderSide(color: AppColors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide:  BorderSide(color: AppColors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -418,7 +418,7 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
                     ),
                     child: Text(
                       LocaleKeys.eduNoResults.tr(),
-                      style: const TextStyle(
+                      style:  TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 13.5,
                       ),
@@ -474,7 +474,7 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
                                         const SizedBox(height: 2),
                                         Text(
                                           item.secondaryLabel!,
-                                          style: const TextStyle(
+                                          style:  TextStyle(
                                             color: AppColors.textSecondary,
                                             fontSize: 11.5,
                                           ),

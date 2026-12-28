@@ -1,9 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
 import '../../data/models/quiz_session_config.dart';
@@ -14,10 +17,7 @@ import '../bloc/quiz_session_state.dart';
 class QuizSetupView extends StatelessWidget {
   final QuizSessionState state;
 
-  const QuizSetupView({
-    super.key,
-    required this.state,
-  });
+  const QuizSetupView({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -28,10 +28,7 @@ class QuizSetupView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: buildQuizioAppBar(
-        context,
-        title: 'Quiz Setup',
-      ),
+      appBar: buildQuizioAppBar(context, title: LocaleKeys.quizQuizSetup.tr()),
       body: SafeArea(
         child: Column(
           children: [
@@ -47,9 +44,9 @@ class QuizSetupView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _QuizSummaryHeaderCard(
-                      title: quiz.title,
-                      domain: quiz.knowledgeDomain,
-                      sourceFileName: quiz.sourceFileName,
+                      title: quiz.title.trNum(context),
+                      domain: quiz.knowledgeDomain.trNum(context),
+                      sourceFileName: quiz.sourceFileName.trNum(context),
                       totalQuestions: quiz.questionCount,
                       difficulty: state.activeDifficulty,
                       attemptNumber: state.attemptNumber,
@@ -61,7 +58,7 @@ class QuizSetupView extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          'Timer Mode',
+                          LocaleKeys.quizTimerMode.tr(),
                           style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 15.sp,
@@ -75,20 +72,24 @@ class QuizSetupView extends StatelessWidget {
                             vertical: 3.h,
                           ),
                           decoration: BoxDecoration(
-                            color: (timerMode == null
-                                    ? AppColors.error
-                                    : AppColors.primaryLight)
-                                .withValues(alpha: 0.18),
+                            color:
+                                (timerMode == null
+                                        ? AppColors.error
+                                        : AppColors.primaryLight)
+                                    .withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: (timerMode == null
-                                      ? AppColors.error
-                                      : AppColors.primaryLight)
-                                  .withValues(alpha: 0.45),
+                              color:
+                                  (timerMode == null
+                                          ? AppColors.error
+                                          : AppColors.primaryLight)
+                                      .withValues(alpha: 0.45),
                             ),
                           ),
                           child: Text(
-                            timerMode == null ? 'Mandatory' : 'Configured',
+                            timerMode == null
+                                ? LocaleKeys.quizMandatory.tr()
+                                : LocaleKeys.quizConfigured.tr(),
                             style: TextStyle(
                               color: timerMode == null
                                   ? AppColors.error
@@ -102,7 +103,7 @@ class QuizSetupView extends StatelessWidget {
                     ),
                     SizedBox(height: 6.h),
                     Text(
-                      'Choose how the countdown timer runs during your quiz session.',
+                      LocaleKeys.quizTimerModeDesc.tr(),
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.sp,
@@ -115,8 +116,12 @@ class QuizSetupView extends StatelessWidget {
                         Expanded(
                           child: _TimerModeOptionCard(
                             icon: Icons.timer_outlined,
-                            title: 'Total Quiz Time',
-                            subtitle: '${config.totalTimeMinutes} min total',
+                            title: LocaleKeys.quizTotalQuizTime.tr(),
+                            subtitle: LocaleKeys.quizTotalTimeSubtitle.tr(
+                              namedArgs: {
+                                'mins': config.totalTimeMinutes.trNum(context),
+                              },
+                            ),
                             isSelected: timerMode == QuizTimerMode.totalQuiz,
                             onTap: () => bloc.add(
                               const TimerModeSelected(QuizTimerMode.totalQuiz),
@@ -127,8 +132,14 @@ class QuizSetupView extends StatelessWidget {
                         Expanded(
                           child: _TimerModeOptionCard(
                             icon: Icons.hourglass_bottom_rounded,
-                            title: 'Per Question',
-                            subtitle: '${config.perQuestionSeconds}s / question',
+                            title: LocaleKeys.quizPerQuestion.tr(),
+                            subtitle: LocaleKeys.quizPerQuestionSubtitle.tr(
+                              namedArgs: {
+                                'secs': config.perQuestionSeconds.trNum(
+                                  context,
+                                ),
+                              },
+                            ),
                             isSelected: timerMode == QuizTimerMode.perQuestion,
                             onTap: () => bloc.add(
                               const TimerModeSelected(
@@ -143,19 +154,18 @@ class QuizSetupView extends StatelessWidget {
                     if (timerMode == QuizTimerMode.totalQuiz) ...[
                       SizedBox(height: 12.h),
                       _DurationPresetCard(
-                        label: 'Select Total Quiz Minutes',
+                        label: LocaleKeys.quizSelectTotalMinutes.tr(),
                         unitSuffix: 'm',
                         presets: QuizSessionConfig.totalMinutesPresets,
                         selectedValue: config.totalTimeMinutes,
                         minValue: 1,
                         maxValue: 120,
-                        onChanged: (val) =>
-                            bloc.add(TotalMinutesChanged(val)),
+                        onChanged: (val) => bloc.add(TotalMinutesChanged(val)),
                       ),
                     ] else if (timerMode == QuizTimerMode.perQuestion) ...[
                       SizedBox(height: 12.h),
                       _DurationPresetCard(
-                        label: 'Select Seconds Per Question',
+                        label: LocaleKeys.quizSelectSecondsPerQuestion.tr(),
                         unitSuffix: 's',
                         presets: QuizSessionConfig.perQuestionSecondsPresets,
                         selectedValue: config.perQuestionSeconds,
@@ -173,9 +183,8 @@ class QuizSetupView extends StatelessWidget {
                     _OptionSwitchCard(
                       icon: Icons.auto_awesome_rounded,
                       iconColor: AppColors.tertiaryLight,
-                      title: 'Enable AI Hints',
-                      subtitle:
-                          'Allow requesting an AI-powered Socratic hint while answering questions.',
+                      title: LocaleKeys.quizEnableAiHints.tr(),
+                      subtitle: LocaleKeys.quizEnableAiHintsDesc.tr(),
                       value: config.enableAiHints,
                       onChanged: (val) => bloc.add(AiHintsToggled(val)),
                     ),
@@ -185,10 +194,10 @@ class QuizSetupView extends StatelessWidget {
                     _OptionSwitchCard(
                       icon: Icons.fact_check_outlined,
                       iconColor: AppColors.primaryLight,
-                      title: 'Immediate Answer Feedback',
+                      title: LocaleKeys.quizImmediateFeedback.tr(),
                       subtitle: config.isImmediateFeedback
-                          ? 'Show correct answer & explanation immediately after each question.'
-                          : 'Exam Mode: reveal answers & explanations after finishing the quiz.',
+                          ? LocaleKeys.quizImmediateFeedbackDesc.tr()
+                          : LocaleKeys.quizExamModeDesc.tr(),
                       value: config.isImmediateFeedback,
                       onChanged: (val) => bloc.add(
                         FeedbackModeChanged(
@@ -224,8 +233,9 @@ class QuizSetupView extends StatelessWidget {
                 height: 52.h,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius:
-                        BorderRadius.circular(AppConstants.pillRadius),
+                    borderRadius: BorderRadius.circular(
+                      AppConstants.pillRadius,
+                    ),
                     gradient: config.isValid
                         ? const LinearGradient(
                             colors: [AppColors.primary, AppColors.secondary],
@@ -241,15 +251,15 @@ class QuizSetupView extends StatelessWidget {
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      borderRadius:
-                          BorderRadius.circular(AppConstants.pillRadius),
-                      onTap: () =>
-                          bloc.add(const StartQuizSessionRequested()),
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.pillRadius,
+                      ),
+                      onTap: () => bloc.add(const StartQuizSessionRequested()),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Start Quiz Session',
+                            LocaleKeys.quizStartQuizSession.tr(),
                             style: TextStyle(
                               color: config.isValid
                                   ? Colors.white
@@ -313,9 +323,7 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,7 +338,7 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
                   color: AppColors.primaryLight,
                 ),
               _PillTag(
-                label: 'Attempt #$attemptNumber',
+                label: 'Attempt #${attemptNumber.trNum(context)}',
                 color: AppColors.secondaryLight,
               ),
               if (generationMode == QuizGenerationMode.newQuestions)
@@ -380,8 +388,8 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
               Expanded(
                 child: _MetricChipBox(
                   icon: Icons.help_outline_rounded,
-                  label: 'Questions',
-                  value: '$totalQuestions',
+                  label: LocaleKeys.quizQuestions.tr(),
+                  value: totalQuestions.trNum(context),
                   accentColor: AppColors.primaryLight,
                 ),
               ),
@@ -389,7 +397,7 @@ class _QuizSummaryHeaderCard extends StatelessWidget {
               Expanded(
                 child: _MetricChipBox(
                   icon: Icons.speed_rounded,
-                  label: 'Difficulty',
+                  label: LocaleKeys.quizDifficulty.tr(),
                   value: diffLabel,
                   accentColor: diffColor,
                 ),
@@ -468,10 +476,7 @@ class _MetricChipBox extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 10.5.sp,
-                ),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 10.5.sp),
               ),
               Text(
                 value,
@@ -541,8 +546,9 @@ class _TimerModeOptionCard extends StatelessWidget {
                   isSelected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color:
-                      isSelected ? AppColors.primaryLight : AppColors.textMuted,
+                  color: isSelected
+                      ? AppColors.primaryLight
+                      : AppColors.textMuted,
                   size: 18.sp,
                 ),
               ],
@@ -628,7 +634,7 @@ class _DurationPresetCard extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10.w),
                     child: Text(
-                      '$selectedValue$unitSuffix',
+                      '${selectedValue.trNum(context)}$unitSuffix',
                       style: TextStyle(
                         color: AppColors.primaryLight,
                         fontSize: 14.sp,
@@ -671,7 +677,7 @@ class _DurationPresetCard extends StatelessWidget {
                       ),
                       child: Center(
                         child: Text(
-                          '$preset$unitSuffix',
+                          '${preset.trNum(context)}$unitSuffix',
                           style: TextStyle(
                             color: isSelected
                                 ? Colors.white

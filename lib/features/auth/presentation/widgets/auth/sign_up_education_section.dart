@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/di/service_locator.dart';
 import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../data/models/education_models.dart';
 import '../../../data/repositories/education_repository.dart';
 import 'add_education_entry_dialog.dart';
@@ -382,9 +383,7 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
   }
 
   void _showInfoSnackBar(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: AppColors.surface),
-    );
+    AppSnackBar.showInfo(context, msg);
   }
 
   @override
@@ -405,7 +404,7 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
             const SizedBox(width: 8),
             Text(
               LocaleKeys.eduSectionTitle.tr(),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
@@ -416,7 +415,7 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
         const SizedBox(height: 10),
         Text(
           LocaleKeys.eduStatusLabel.tr(),
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w600,
             fontSize: 12,

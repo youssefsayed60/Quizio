@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/app_number_formatter.dart';
 import '../../../data/models/quiz_config_model.dart';
 
 class QuizConfigCard extends StatelessWidget {
@@ -34,79 +35,156 @@ class QuizConfigCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(LocaleKeys.uploadQuizConfigHeader.tr(), style: TextStyle(
-              color: AppColors.textPrimary, fontSize: 14.sp, fontWeight: FontWeight.w700)),
-            Icon(Icons.tune_rounded, size: 18.sp, color: AppColors.textSecondary),
-          ]),
-          SizedBox(height: 16.h),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(LocaleKeys.uploadQuestionQuantity.tr(), style: TextStyle(
-              color: AppColors.textSecondary, fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
-            Text(LocaleKeys.uploadQuestionsTimeEstimate.tr(namedArgs: {
-              'count': '${config.questionCount}',
-              'mins': '$estimatedMinutes',
-            }), style: TextStyle(
-              color: AppColors.primaryLight, fontSize: 11.sp, fontWeight: FontWeight.w600)),
-          ]),
-          SizedBox(height: 8.h),
-          Row(children: [
-            for (final count in QuizConfigModel.presetQuestionCounts)
-              Expanded(child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
-                child: InkWell(
-                  onTap: () => onQuestionCountChanged(count),
-                  borderRadius: BorderRadius.circular(8.r),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 10.h),
-                    decoration: BoxDecoration(
-                      color: config.questionCount == count ? AppColors.primaryLight : AppColors.surface,
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(color: config.questionCount == count
-                        ? AppColors.primaryLight : AppColors.border.withValues(alpha: 0.5)),
-                    ),
-                    child: Center(child: Text('$count', style: TextStyle(
-                      color: config.questionCount == count ? Colors.white : AppColors.textSecondary,
-                      fontSize: 13.sp,
-                      fontWeight: config.questionCount == count ? FontWeight.w700 : FontWeight.w500,
-                    ))),
-                  ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                LocaleKeys.uploadQuizConfigHeader.tr(),
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
                 ),
-              )),
-          ]),
+              ),
+              Icon(
+                Icons.tune_rounded,
+                size: 18.sp,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
           SizedBox(height: 16.h),
-          Text(LocaleKeys.uploadTargetRigor.tr(), style: TextStyle(
-            color: AppColors.textSecondary, fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                LocaleKeys.uploadQuestionQuantity.tr(),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                LocaleKeys.uploadQuestionsTimeEstimate.tr(
+                  namedArgs: {
+                    'count': config.questionCount.trNum(context),
+                    'mins': estimatedMinutes.trNum(context),
+                  },
+                ),
+                style: TextStyle(
+                  color: AppColors.primaryLight,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
           SizedBox(height: 8.h),
-          Row(children: [
-            for (final diff in QuizDifficulty.values)
-              Expanded(child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
-                child: InkWell(
-                  onTap: () => onDifficultyChanged(diff),
-                  borderRadius: BorderRadius.circular(8.r),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 10.h),
-                    decoration: BoxDecoration(
-                      color: config.difficulty == diff ? AppColors.surface : AppColors.surfaceCard,
+          Row(
+            children: [
+              for (final count in QuizConfigModel.presetQuestionCounts)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3.w),
+                    child: InkWell(
+                      onTap: () => onQuestionCountChanged(count),
                       borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(
-                        color: config.difficulty == diff ? AppColors.tertiary : AppColors.border.withValues(alpha: 0.5),
-                        width: config.difficulty == diff ? 1.5 : 1,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(vertical: 10.h),
+                        decoration: BoxDecoration(
+                          color: config.questionCount == count
+                              ? AppColors.primaryLight
+                              : AppColors.surface,
+                          borderRadius: BorderRadius.circular(8.r),
+                          border: Border.all(
+                            color: config.questionCount == count
+                                ? AppColors.primaryLight
+                                : AppColors.border.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            count.trNum(context),
+                            style: TextStyle(
+                              color: config.questionCount == count
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
+                              fontSize: 13.sp,
+                              fontWeight: config.questionCount == count
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    child: Center(child: Text(_getDifficultyLabel(diff), style: TextStyle(
-                      color: config.difficulty == diff ? AppColors.tertiary : AppColors.textSecondary,
-                      fontSize: 12.sp,
-                      fontWeight: config.difficulty == diff ? FontWeight.w700 : FontWeight.w500,
-                    ))),
                   ),
                 ),
-              )),
-          ]),
+            ],
+          ),
           SizedBox(height: 16.h),
-          Text(LocaleKeys.uploadQuestionArchetypes.tr(), style: TextStyle(
-            color: AppColors.textSecondary, fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
+          Text(
+            LocaleKeys.uploadTargetRigor.tr(),
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              for (final diff in QuizDifficulty.values)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3.w),
+                    child: InkWell(
+                      onTap: () => onDifficultyChanged(diff),
+                      borderRadius: BorderRadius.circular(8.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(vertical: 10.h),
+                        decoration: BoxDecoration(
+                          color: config.difficulty == diff
+                              ? AppColors.surface
+                              : AppColors.surfaceCard,
+                          borderRadius: BorderRadius.circular(8.r),
+                          border: Border.all(
+                            color: config.difficulty == diff
+                                ? AppColors.tertiary
+                                : AppColors.border.withValues(alpha: 0.5),
+                            width: config.difficulty == diff ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _getDifficultyLabel(diff),
+                            style: TextStyle(
+                              color: config.difficulty == diff
+                                  ? AppColors.tertiary
+                                  : AppColors.textSecondary,
+                              fontSize: 12.sp,
+                              fontWeight: config.difficulty == diff
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            LocaleKeys.uploadQuestionArchetypes.tr(),
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           SizedBox(height: 8.h),
           ArchetypeOptionTile(
             type: QuizQuestionType.multipleChoice,
@@ -114,7 +192,9 @@ class QuizConfigCard extends StatelessWidget {
             badgeKey: LocaleKeys.uploadBadgePrimary,
             badgeColor: AppColors.primaryLight.withValues(alpha: 0.25),
             badgeTextColor: AppColors.primaryLight,
-            isSelected: config.questionTypes.contains(QuizQuestionType.multipleChoice),
+            isSelected: config.questionTypes.contains(
+              QuizQuestionType.multipleChoice,
+            ),
             onTap: () => onQuestionTypeToggled(QuizQuestionType.multipleChoice),
           ),
           SizedBox(height: 6.h),
@@ -124,7 +204,9 @@ class QuizConfigCard extends StatelessWidget {
             badgeKey: LocaleKeys.uploadBadgeIncluded,
             badgeColor: AppColors.secondary.withValues(alpha: 0.25),
             badgeTextColor: AppColors.secondaryLight,
-            isSelected: config.questionTypes.contains(QuizQuestionType.trueFalse),
+            isSelected: config.questionTypes.contains(
+              QuizQuestionType.trueFalse,
+            ),
             onTap: () => onQuestionTypeToggled(QuizQuestionType.trueFalse),
           ),
           SizedBox(height: 6.h),
@@ -134,7 +216,9 @@ class QuizConfigCard extends StatelessWidget {
             badgeKey: LocaleKeys.uploadBadgeOptional,
             badgeColor: AppColors.surface,
             badgeTextColor: AppColors.textMuted,
-            isSelected: config.questionTypes.contains(QuizQuestionType.fillInBlank),
+            isSelected: config.questionTypes.contains(
+              QuizQuestionType.fillInBlank,
+            ),
             onTap: () => onQuestionTypeToggled(QuizQuestionType.fillInBlank),
           ),
         ],
@@ -179,28 +263,54 @@ class ArchetypeOptionTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(10.r),
-          border: Border.all(color: isSelected
-            ? AppColors.primaryLight.withValues(alpha: 0.6)
-            : AppColors.border.withValues(alpha: 0.4)),
-        ),
-        child: Row(children: [
-          Icon(isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-            size: 18.sp,
-            color: isSelected ? AppColors.primaryLight : AppColors.textSecondary),
-          SizedBox(width: 10.w),
-          Expanded(child: Text(titleKey.tr(), style: TextStyle(
-            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-            fontSize: 12.sp,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400))),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-            decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(8.r)),
-            child: Text(badgeKey.tr(), style: TextStyle(
-              color: badgeTextColor, fontSize: 9.5.sp, fontWeight: FontWeight.w700)),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.primaryLight.withValues(alpha: 0.6)
+                : AppColors.border.withValues(alpha: 0.4),
           ),
-        ]),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isSelected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 18.sp,
+              color: isSelected
+                  ? AppColors.primaryLight
+                  : AppColors.textSecondary,
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                titleKey.tr(),
+                style: TextStyle(
+                  color: isSelected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  fontSize: 12.sp,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+              decoration: BoxDecoration(
+                color: badgeColor,
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Text(
+                badgeKey.tr(),
+                style: TextStyle(
+                  color: badgeTextColor,
+                  fontSize: 9.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-

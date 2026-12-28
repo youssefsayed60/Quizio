@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_number_formatter.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../../quiz/data/models/quiz_attempt_model.dart';
 
@@ -116,17 +118,16 @@ class _RecentActivityTile extends StatelessWidget {
   final QuizAttemptModel attempt;
   final VoidCallback onTap;
 
-  const _RecentActivityTile({
-    required this.attempt,
-    required this.onTap,
-  });
+  const _RecentActivityTile({required this.attempt, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final isRevision =
-        attempt.quizTitle.toLowerCase().startsWith('revision');
-    final dateText = DateFormat.MMMd().add_jm().format(attempt.completedAt);
+    final isRevision = attempt.quizTitle.toLowerCase().startsWith('revision');
+    final dateText = DateFormat.MMMd()
+        .add_jm()
+        .format(attempt.completedAt)
+        .trNum(context);
     final scorePct = attempt.scorePercentage.round();
     final scoreColor = scorePct >= 75
         ? AppColors.success
@@ -142,9 +143,7 @@ class _RecentActivityTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.7),
-            ),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
           ),
           child: Row(
             children: [
@@ -152,16 +151,12 @@ class _RecentActivityTile extends StatelessWidget {
                 width: 38.w,
                 height: 38.w,
                 decoration: BoxDecoration(
-                  color: (isRevision
-                          ? AppColors.tertiary
-                          : AppColors.primary)
+                  color: (isRevision ? AppColors.tertiary : AppColors.primary)
                       .withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  isRevision
-                      ? Icons.style_outlined
-                      : Icons.quiz_outlined,
+                  isRevision ? Icons.style_outlined : Icons.quiz_outlined,
                   size: 18.sp,
                   color: isRevision
                       ? AppColors.tertiaryLight
@@ -174,7 +169,7 @@ class _RecentActivityTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      attempt.quizTitle,
+                      attempt.quizTitle.trNum(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodyMedium?.copyWith(
@@ -213,7 +208,7 @@ class _RecentActivityTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   AppBadge(
-                    label: '$scorePct%',
+                    label: '${scorePct.trNum(context)}%',
                     backgroundColor: scoreColor.withValues(alpha: 0.15),
                     textColor: scoreColor,
                     borderColor: scoreColor.withValues(alpha: 0.35),
@@ -226,7 +221,7 @@ class _RecentActivityTile extends StatelessWidget {
                   ),
                   SizedBox(height: 3.h),
                   Text(
-                    '${attempt.correctCount}/${attempt.totalQuestions} • +${attempt.xpEarned} XP',
+                    '${attempt.correctCount.trNum(context)}/${attempt.totalQuestions.trNum(context)} • +${attempt.xpEarned.trNum(context)} XP',
                     style: textTheme.labelSmall?.copyWith(
                       fontSize: 10.5.sp,
                       color: AppColors.textSecondary,

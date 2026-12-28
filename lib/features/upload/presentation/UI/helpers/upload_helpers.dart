@@ -62,16 +62,16 @@ class UploadHelpers {
 
   static String describeStage(UploadOperationStage? stage) {
     return switch (stage) {
-      UploadOperationStage.pickingFile => 'Selecting files...',
-      UploadOperationStage.validatingFile => 'Validating files...',
-      UploadOperationStage.readingDocument => 'Analyzing documents...',
-      UploadOperationStage.runningOcr => 'Extracting text via OCR...',
-      UploadOperationStage.savingLocally => 'Saving file locally...',
-      UploadOperationStage.uploadingFile => 'Uploading file...',
-      UploadOperationStage.suggestingMetadata => 'Generating AI suggestions...',
+      UploadOperationStage.pickingFile => LocaleKeys.uploadStageSelecting.tr(),
+      UploadOperationStage.validatingFile => LocaleKeys.uploadStageValidating.tr(),
+      UploadOperationStage.readingDocument => LocaleKeys.uploadStageAnalyzing.tr(),
+      UploadOperationStage.runningOcr => LocaleKeys.uploadStageOcr.tr(),
+      UploadOperationStage.savingLocally => LocaleKeys.uploadStageSavingLocal.tr(),
+      UploadOperationStage.uploadingFile => LocaleKeys.uploadStageUploading.tr(),
+      UploadOperationStage.suggestingMetadata => LocaleKeys.uploadStageSuggesting.tr(),
       UploadOperationStage.generatingQuestions =>
-        'Generating interactive quiz...',
-      UploadOperationStage.savingQuiz => 'Saving quiz...',
+        LocaleKeys.uploadStageGenerating.tr(),
+      UploadOperationStage.savingQuiz => LocaleKeys.uploadStageSavingQuiz.tr(),
       null => '',
     };
   }
@@ -90,7 +90,7 @@ class UploadHelpers {
     if (targetPath.trim().isEmpty) {
       AppSnackBar.showError(
         context,
-        'The document file is not available locally.',
+        LocaleKeys.uploadDocNotAvailable.tr(),
       );
       return;
     }
@@ -98,7 +98,10 @@ class UploadHelpers {
     final result = await OpenFilex.open(targetPath);
 
     if (result.type != ResultType.done && context.mounted) {
-      AppSnackBar.showError(context, 'Could not open ${document.fileName}.');
+      AppSnackBar.showError(
+        context,
+        LocaleKeys.uploadCouldNotOpen.tr(namedArgs: {'file': document.fileName}),
+      );
     }
   }
 
@@ -109,7 +112,7 @@ class UploadHelpers {
     final result = await AppDialogs.showInput(
       context,
       title: LocaleKeys.uploadCustomDomainPrompt.tr(),
-      subtitle: 'Add a specialized academic subject tag for this quiz.',
+      subtitle: LocaleKeys.uploadCustomDomainSubtitle.tr(),
       hintText: LocaleKeys.uploadCustomDomainHint.tr(),
       confirmLabel: LocaleKeys.uploadAdd.tr(),
       cancelLabel: LocaleKeys.cancel.tr(),

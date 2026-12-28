@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/data/models/uploaded_document_model.dart';
 import '../../data/models/flashcard_deck_model.dart';
 import '../../data/models/flashcard_draft_model.dart';
@@ -54,7 +55,10 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     );
-    _shimmerAnimation = Tween<double>(begin: -1.0, end: 1.0).animate(_shimmerController);
+    _shimmerAnimation = Tween<double>(
+      begin: -1.0,
+      end: 1.0,
+    ).animate(_shimmerController);
     _shimmerController.repeat();
     _targetDeckId = widget.initialDeckId;
     _loadDecks();
@@ -68,8 +72,6 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
     _contentController.dispose();
     super.dispose();
   }
-
-
 
   Future<void> _loadDecks() async {
     final decks = await _repo.getDecks();
@@ -145,7 +147,8 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
     setState(() => _saving = true);
     try {
       var deckId = _targetDeckId;
-      if (deckId == null || deckId == 'new' ||
+      if (deckId == null ||
+          deckId == 'new' ||
           !_decks.any((d) => d.id == deckId)) {
         final deck = await _repo.createDeck(
           title: _titleController.text.trim().isEmpty
@@ -158,9 +161,7 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
       }
       final saved = await _repo.saveDrafts(deckId: deckId, drafts: selected);
       if (!mounted) return;
-      _snack(
-        'flashcards.saved_count'.tr(namedArgs: {'count': '$saved'}),
-      );
+      _snack('flashcards.saved_count'.tr(namedArgs: {'count': '$saved'}));
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -182,10 +183,9 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        title: Text('flashcards.generate_title'.tr()),
+      appBar: buildQuizioAppBar(
+        context,
+        title: 'flashcards.generate_title'.tr(),
       ),
       body: SafeArea(
         child: ListView(
@@ -244,8 +244,9 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
                   label: Text(
                     _generating
                         ? 'flashcards.generating'.tr()
-                        : 'flashcards.generate_cards'
-                            .tr(namedArgs: {'count': '$_count'}),
+                        : 'flashcards.generate_cards'.tr(
+                            namedArgs: {'count': '$_count'},
+                          ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.secondary,
@@ -267,11 +268,11 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
               _DeckTargetSelector(
                 decks: _decks,
                 targetDeckId: _targetDeckId,
-                isNewDeck: _targetDeckId == null ||
+                isNewDeck:
+                    _targetDeckId == null ||
                     !_decks.any((d) => d.id == _targetDeckId),
                 onChanged: (id) => setState(() => _targetDeckId = id),
-                onNewDeck: () =>
-                    setState(() => _targetDeckId = 'new'),
+                onNewDeck: () => setState(() => _targetDeckId = 'new'),
               ),
               SizedBox(height: 12.h),
               _AnimatedDraftsList(
@@ -281,9 +282,8 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
                     final i = _drafts.indexWhere((x) => x.id == d.id);
                     if (i >= 0) _drafts[i] = d;
                   }),
-                  onDeleted: (id) => setState(
-                    () => _drafts.removeWhere((d) => d.id == id),
-                  ),
+                  onDeleted: (id) =>
+                      setState(() => _drafts.removeWhere((d) => d.id == id)),
                 ),
               ),
               SizedBox(height: 16.h),
@@ -302,11 +302,11 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
                         )
                       : const Icon(Icons.save_rounded),
                   label: Text(
-                    'flashcards.save_selected'
-                        .tr(namedArgs: {
-                          'count':
-                              '${_drafts.where((d) => d.selected).length}',
-                        }),
+                    'flashcards.save_selected'.tr(
+                      namedArgs: {
+                        'count': '${_drafts.where((d) => d.selected).length}',
+                      },
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.success,
@@ -360,9 +360,9 @@ class _StepLabel extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
           ),
         ],
       ),
@@ -393,8 +393,11 @@ class _DocumentChips extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.description_outlined,
-                      size: 14.sp, color: AppColors.primaryLight),
+                  Icon(
+                    Icons.description_outlined,
+                    size: 14.sp,
+                    color: AppColors.primaryLight,
+                  ),
                   SizedBox(width: 6.w),
                   Text(
                     d.fileName,
@@ -441,8 +444,11 @@ class _SourceTextEditor extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
               child: Row(
                 children: [
-                  Icon(Icons.edit_note_rounded,
-                      size: 18.sp, color: AppColors.primaryLight),
+                  Icon(
+                    Icons.edit_note_rounded,
+                    size: 18.sp,
+                    color: AppColors.primaryLight,
+                  ),
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Text(
@@ -478,7 +484,10 @@ class _SourceTextEditor extends StatelessWidget {
                 ),
                 decoration: InputDecoration(
                   hintText: 'flashcards.source_hint'.tr(),
-                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
+                  hintStyle: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12.sp,
+                  ),
                   filled: true,
                   fillColor: AppColors.surfaceElevated,
                   border: OutlineInputBorder(
@@ -523,7 +532,10 @@ class _ConfigCard extends StatelessWidget {
             style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
             decoration: InputDecoration(
               labelText: 'flashcards.deck_name'.tr(),
-              labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp),
+              labelStyle: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13.sp,
+              ),
               filled: true,
               fillColor: AppColors.surfaceElevated,
               border: OutlineInputBorder(
@@ -539,7 +551,10 @@ class _ConfigCard extends StatelessWidget {
             decoration: InputDecoration(
               labelText: 'flashcards.subject'.tr(),
               hintText: 'flashcards.subject_hint'.tr(),
-              labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp),
+              labelStyle: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13.sp,
+              ),
               filled: true,
               fillColor: AppColors.surfaceElevated,
               border: OutlineInputBorder(
@@ -712,18 +727,18 @@ class _DraftsReviewList extends StatelessWidget {
                 drafts.every((d) => d.selected)
                     ? 'flashcards.deselect_all'.tr()
                     : 'flashcards.select_all'.tr(),
-                style: TextStyle(fontSize: 12.sp, color: AppColors.primaryLight),
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: AppColors.primaryLight,
+                ),
               ),
             ),
           ],
         ),
         SizedBox(height: 8.h),
         ...drafts.map(
-          (d) => _DraftTile(
-            draft: d,
-            onChanged: onChanged,
-            onDeleted: onDeleted,
-          ),
+          (d) =>
+              _DraftTile(draft: d, onChanged: onChanged, onDeleted: onDeleted),
         ),
       ],
     );
@@ -760,8 +775,11 @@ class _DraftTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _dialogField(frontController, 'flashcards.front_label'.tr()),
-              _dialogField(backController, 'flashcards.back_label'.tr(),
-                  maxLines: 3),
+              _dialogField(
+                backController,
+                'flashcards.back_label'.tr(),
+                maxLines: 3,
+              ),
               _dialogField(hintController, 'flashcards.hint_label'.tr()),
               _dialogField(topicController, 'flashcards.topic_label'.tr()),
             ],
@@ -778,12 +796,14 @@ class _DraftTile extends StatelessWidget {
                   backController.text.trim().isEmpty) {
                 return;
               }
-              onChanged(draft.copyWith(
-                front: frontController.text.trim(),
-                back: backController.text.trim(),
-                hint: hintController.text.trim(),
-                topicTag: topicController.text.trim(),
-              ));
+              onChanged(
+                draft.copyWith(
+                  front: frontController.text.trim(),
+                  back: backController.text.trim(),
+                  hint: hintController.text.trim(),
+                  topicTag: topicController.text.trim(),
+                ),
+              );
               Navigator.pop(ctx, true);
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -811,7 +831,10 @@ class _DraftTile extends StatelessWidget {
         style: TextStyle(color: AppColors.textPrimary, fontSize: 13.sp),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 12.sp),
+          labelStyle: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 12.sp,
+          ),
           filled: true,
           fillColor: AppColors.surfaceElevated,
           border: OutlineInputBorder(
@@ -844,8 +867,7 @@ class _DraftTile extends StatelessWidget {
           children: [
             Checkbox(
               value: draft.selected,
-              onChanged: (v) =>
-                  onChanged(draft.copyWith(selected: v ?? false)),
+              onChanged: (v) => onChanged(draft.copyWith(selected: v ?? false)),
               activeColor: AppColors.primary,
               checkColor: Colors.white,
             ),
@@ -890,14 +912,20 @@ class _DraftTile extends StatelessWidget {
               children: [
                 IconButton(
                   onPressed: () => _edit(context),
-                  icon: Icon(Icons.edit_outlined,
-                      size: 18.sp, color: AppColors.textSecondary),
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 18.sp,
+                    color: AppColors.textSecondary,
+                  ),
                   visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
                   onPressed: () => onDeleted(draft.id),
-                  icon: Icon(Icons.delete_outline_rounded,
-                      size: 18.sp, color: AppColors.error),
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 18.sp,
+                    color: AppColors.error,
+                  ),
                   visualDensity: VisualDensity.compact,
                 ),
               ],
@@ -938,11 +966,7 @@ class _ShimmerButton extends StatelessWidget {
                 Colors.white.withValues(alpha: 0.4),
                 Colors.white.withValues(alpha: 0.0),
               ],
-              stops: [
-                0.0,
-                0.5 - (dx / bounds.width).clamp(-0.5, 0.5),
-                1.0,
-              ],
+              stops: [0.0, 0.5 - (dx / bounds.width).clamp(-0.5, 0.5), 1.0],
             ).createShader(bounds);
           },
           child: child,
@@ -977,10 +1001,7 @@ class _AnimatedDraftsListState extends State<_AnimatedDraftsList>
     _scaleAnimation = Tween<double>(
       begin: 0.9,
       end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.elasticOut,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
     _controller.forward();
   }
 
@@ -992,9 +1013,6 @@ class _AnimatedDraftsListState extends State<_AnimatedDraftsList>
 
   @override
   Widget build(BuildContext context) {
-    return ScaleTransition(
-      scale: _scaleAnimation,
-      child: widget.child,
-    );
+    return ScaleTransition(scale: _scaleAnimation, child: widget.child);
   }
 }

@@ -1,11 +1,14 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
@@ -84,10 +87,7 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
     final selected = await AppRouter.goToLibrarySelection(context);
     if (selected != null && selected.isNotEmpty && context.mounted) {
       bloc.add(
-        LoadLibraryMaterialsRequested(
-          materials: selected,
-          append: true,
-        ),
+        LoadLibraryMaterialsRequested(materials: selected, append: true),
       );
     }
   }
@@ -100,11 +100,11 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
       listener: (context, state) {
         if (state.status == UploadStatus.quizGenerated &&
             state.generatedQuiz != null) {
-          AppSnackBar.showSuccess(context, 'Quiz Generated Successfully!');
-          AppRouter.goToQuiz(
+          AppSnackBar.showSuccess(
             context,
-            quiz: state.generatedQuiz,
+            LocaleKeys.uploadQuizGeneratedSuccess.tr(),
           );
+          AppRouter.goToQuiz(context, quiz: state.generatedQuiz);
         }
 
         if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
@@ -126,89 +126,170 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
               children: [
                 AppTopBar(
                   showBackButton: widget.showBackButton,
-                  title: state.hasDocument ? 'Quiz Configuration' : null,
+                  title: state.hasDocument
+                      ? LocaleKeys.uploadQuizConfigHeader.tr()
+                      : null,
                   onBackTap: () => Navigator.of(context).maybePop(),
                 ),
                 Expanded(
                   child: !state.hasDocument
                       ? (state.isParsingDocument
-                          ? _UploadParsingShimmerState(
-                              stageLabel: UploadHelpers.describeStage(
-                                state.activeStage,
-                              ),
-                              progress: state.progress,
-                            )
-                          : SingleChildScrollView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: EdgeInsets.fromLTRB(
-                                AppConstants.horizontalPadding.w,
-                                18.h,
-                                AppConstants.horizontalPadding.w,
-                                24.h,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10.w,
-                                      vertical: 4.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary
-                                          .withValues(alpha: 0.18),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: AppColors.primaryLight
-                                            .withValues(alpha: 0.4),
+                            ? _UploadParsingShimmerState(
+                                stageLabel: UploadHelpers.describeStage(
+                                  state.activeStage,
+                                ),
+                                progress: state.progress,
+                              )
+                            : SingleChildScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: EdgeInsets.fromLTRB(
+                                  AppConstants.horizontalPadding.w,
+                                  18.h,
+                                  AppConstants.horizontalPadding.w,
+                                  24.h,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Hero Section
+                                    Container(
+                                      width: double.infinity,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 20.w,
+                                        vertical: 24.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            AppColors.primary.withValues(
+                                              alpha: 0.15,
+                                            ),
+                                            AppColors.secondary.withValues(
+                                              alpha: 0.1,
+                                            ),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          24.r,
+                                        ),
+                                        border: Border.all(
+                                          color: AppColors.primaryLight
+                                              .withValues(alpha: 0.3),
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          // Icon Badge
+                                          Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 12.w,
+                                              vertical: 6.h,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primary
+                                                  .withValues(alpha: 0.2),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              border: Border.all(
+                                                color: AppColors.primaryLight
+                                                    .withValues(alpha: 0.4),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.auto_awesome_rounded,
+                                                  color: AppColors.primaryLight,
+                                                  size: 14.sp,
+                                                ),
+                                                SizedBox(width: 8.w),
+                                                Text(
+                                                  LocaleKeys.aiPowered.tr(),
+                                                  style: TextStyle(
+                                                    color:
+                                                        AppColors.primaryLight,
+                                                    fontSize: 11.sp,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: 0.8,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          SizedBox(height: 20.h),
+                                          // Main Title
+                                          Text(
+                                            LocaleKeys.uploadTransformNotesTitle
+                                                .tr(),
+                                            style: TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontSize: 26.sp,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1.15,
+                                            ),
+                                          ),
+                                          SizedBox(height: 8.h),
+                                          Text(
+                                            LocaleKeys
+                                                .uploadTransformNotesSubtitle
+                                                .tr(),
+                                            style: TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontSize: 26.sp,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1.15,
+                                            ),
+                                          ),
+                                          SizedBox(height: 16.h),
+                                          // Description
+                                          Text(
+                                            LocaleKeys.uploadHeroDescription
+                                                .tr(),
+                                            style: TextStyle(
+                                              color: AppColors.textSecondary,
+                                              fontSize: 13.5.sp,
+                                              height: 1.5,
+                                            ),
+                                          ),
+                                          SizedBox(height: 20.h),
+                                          // Feature Pills
+                                          Wrap(
+                                            spacing: 8.w,
+                                            runSpacing: 8.h,
+                                            children: [
+                                              _FeatureChip(
+                                                icon: Icons.timer_outlined,
+                                                label: LocaleKeys
+                                                    .uploadFeatureTimedQuizzes
+                                                    .tr(),
+                                              ),
+                                              _FeatureChip(
+                                                icon: Icons.psychology_outlined,
+                                                label: LocaleKeys
+                                                    .uploadFeatureSmartQuestions
+                                                    .tr(),
+                                              ),
+                                              _FeatureChip(
+                                                icon: Icons.school_outlined,
+                                                label: LocaleKeys
+                                                    .uploadFeatureAdaptiveDifficulty
+                                                    .tr(),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.auto_awesome_rounded,
-                                          color: AppColors.primaryLight,
-                                          size: 13.sp,
-                                        ),
-                                        SizedBox(width: 6.w),
-                                        Text(
-                                          'AI QUIZ STUDIO',
-                                          style: TextStyle(
-                                            color: AppColors.primaryLight,
-                                            fontSize: 10.sp,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.6,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(height: 12.h),
-                                  Text(
-                                    'Create an Interactive Quiz',
-                                    style: TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontSize: 23.sp,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.2,
-                                    ),
-                                  ),
-                                  SizedBox(height: 6.h),
-                                  Text(
-                                    'Upload your study slides, PDFs, notes, or images—or pick saved files from your Library—to build a custom timed quiz.',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 13.sp,
-                                      height: 1.45,
-                                    ),
-                                  ),
-                                  SizedBox(height: 20.h),
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.center,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      DropZoneCard(
+                                    SizedBox(height: 24.h),
+                                    // Upload Section
+                                    Center(
+                                      child: DropZoneCard(
                                         isBusy: state.isBusy,
                                         progress: state.progress,
                                         activeStage: state.activeStage,
@@ -219,11 +300,10 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                                           ),
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ))
+                                    ),
+                                  ],
+                                ),
+                              ))
                       : SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.fromLTRB(
@@ -247,9 +327,9 @@ class _UploadPresenterBodyState extends State<_UploadPresenterBody> {
                                     bloc.add(KnowledgeDomainSelected(domain)),
                                 onAddCustomDomain: () =>
                                     UploadHelpers.showAddCustomDomainDialog(
-                                  context,
-                                  bloc,
-                                ),
+                                      context,
+                                      bloc,
+                                    ),
                                 onAddMoreFilesTap: (source) => bloc.add(
                                   PickDocumentRequested(
                                     source: source,
@@ -347,7 +427,7 @@ class _UploadParsingShimmerState extends StatelessWidget {
                       child: Text(
                         stageLabel.isNotEmpty
                             ? stageLabel
-                            : 'Preparing study materials...',
+                            : LocaleKeys.uploadStagePreparing.tr(),
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 13.5.sp,
@@ -356,7 +436,7 @@ class _UploadParsingShimmerState extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${(progress * 100).round()}%',
+                      '${((progress * 100).round()).trNum(context)}%',
                       style: TextStyle(
                         color: AppColors.primaryLight,
                         fontSize: 12.sp,
@@ -460,10 +540,7 @@ class _UploadCapabilityChip extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  const _UploadCapabilityChip({
-    required this.icon,
-    required this.label,
-  });
+  const _UploadCapabilityChip({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -472,9 +549,7 @@ class _UploadCapabilityChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.55),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.55)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -486,6 +561,42 @@ class _UploadCapabilityChip extends StatelessWidget {
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 11.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeatureChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _FeatureChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: AppColors.primaryLight.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14.sp, color: AppColors.primaryLight),
+          SizedBox(width: 6.w),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 11.5.sp,
               fontWeight: FontWeight.w600,
             ),
           ),

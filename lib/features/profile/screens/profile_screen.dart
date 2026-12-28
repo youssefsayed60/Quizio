@@ -28,18 +28,13 @@ class ProfileScreen extends StatelessWidget {
   final ProfileBloc? bloc;
   final String? userId;
 
-  const ProfileScreen({
-    super.key,
-    this.bloc,
-    this.userId,
-  });
+  const ProfileScreen({super.key, this.bloc, this.userId});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ProfileBloc>(
       create: (_) =>
-      (bloc ?? getIt<ProfileBloc>())
-        ..add(ProfileStarted(userId: userId)),
+          (bloc ?? getIt<ProfileBloc>())..add(ProfileStarted(userId: userId)),
       child: _ProfileView(userId: userId),
     );
   }
@@ -66,10 +61,7 @@ class _ProfileView extends StatelessWidget {
         }
 
         if (state.status == ProfileStatus.accountDeleted) {
-          _showSnackBar(
-            context,
-            'Your account has been deleted successfully.',
-          );
+          _showSnackBar(context, 'Your account has been deleted successfully.');
 
           AppRouter.goToAuth(context);
         }
@@ -81,32 +73,24 @@ class _ProfileView extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        return ColoredBox(
+        return Material(
           color: AppColors.background,
           child: switch (state.status) {
             ProfileStatus.initial ||
-            ProfileStatus.loading =>
-            const ProfileShimmer(),
+            ProfileStatus.loading => const ProfileShimmer(),
 
             ProfileStatus.error => _ProfileErrorView(
               onRetry: () {
-                context.read<ProfileBloc>().add(
-                  ProfileStarted(userId: userId),
-                );
+                context.read<ProfileBloc>().add(ProfileStarted(userId: userId));
               },
             ),
 
-            ProfileStatus.loaded ||
-            ProfileStatus.signedOut =>
-            state.profile == null
-                ? const SizedBox.shrink()
-                : _ProfileLoadedBody(
-              profile: state.profile!,
-              userId: userId,
-            ),
+            ProfileStatus.loaded || ProfileStatus.signedOut =>
+              state.profile == null
+                  ? const SizedBox.shrink()
+                  : _ProfileLoadedBody(profile: state.profile!, userId: userId),
 
-            ProfileStatus.accountDeleted =>
-            const SizedBox.shrink(),
+            ProfileStatus.accountDeleted => const SizedBox.shrink(),
           },
         );
       },
@@ -130,10 +114,7 @@ class _ProfileLoadedBody extends StatelessWidget {
   final UserProfileModel profile;
   final String? userId;
 
-  const _ProfileLoadedBody({
-    required this.profile,
-    this.userId,
-  });
+  const _ProfileLoadedBody({required this.profile, this.userId});
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +122,7 @@ class _ProfileLoadedBody extends StatelessWidget {
 
     return Column(
       children: [
-        AppTopBar(),
+        AppTopBar(showProfileAction: false),
         Expanded(
           child: RefreshIndicator(
             color: AppColors.primaryLight,
@@ -200,9 +181,7 @@ class _ProfileLoadedBody extends StatelessWidget {
 
                   FadeSlideIn(
                     index: 3,
-                    child: RecentBattlesSection(
-                      battles: profile.recentBattles,
-                    ),
+                    child: RecentBattlesSection(battles: profile.recentBattles),
                   ),
 
                   SizedBox(height: AppConstants.sectionSpacing.h),
@@ -237,8 +216,7 @@ class _ProfileLoadedBody extends StatelessWidget {
 
                       // Show loading state on the delete account tile.
                       isDeletingAccount: context.select(
-                            (ProfileBloc bloc) =>
-                                bloc.state.isDeletingAccount,
+                        (ProfileBloc bloc) => bloc.state.isDeletingAccount,
                       ),
                     ),
                   ),
@@ -295,37 +273,35 @@ class _ProfileLoadedBody extends StatelessWidget {
 
   // Edit profile, including profile photo.
   void _openEditProfile(
-      BuildContext context,
-      UserProfileModel profile,
-      ProfileBloc bloc,
-      ) {
+    BuildContext context,
+    UserProfileModel profile,
+    ProfileBloc bloc,
+  ) {
     EditProfileBottomSheet.show(
       context,
       profile: profile,
-      onSave: ({
-        required String displayName,
-        required String username,
-        required String academicTrack,
-        required String bio,
-        String? photoDataUrl,
-        bool clearPhotoUrl = false,
-      }) async {
-        bloc.add(
-          ProfileUpdated(
-            displayName: displayName,
-            username: username,
-            academicTrack: academicTrack,
-            bio: bio,
-            photoDataUrl: photoDataUrl,
-            clearPhotoUrl: clearPhotoUrl,
-          ),
-        );
+      onSave:
+          ({
+            required String displayName,
+            required String username,
+            required String academicTrack,
+            required String bio,
+            String? photoDataUrl,
+            bool clearPhotoUrl = false,
+          }) async {
+            bloc.add(
+              ProfileUpdated(
+                displayName: displayName,
+                username: username,
+                academicTrack: academicTrack,
+                bio: bio,
+                photoDataUrl: photoDataUrl,
+                clearPhotoUrl: clearPhotoUrl,
+              ),
+            );
 
-        _showSnackBar(
-          context,
-          LocaleKeys.profileUpdated.tr(),
-        );
-      },
+            _showSnackBar(context, LocaleKeys.profileUpdated.tr());
+          },
     );
   }
 
@@ -345,9 +321,7 @@ class _ProfileLoadedBody extends StatelessWidget {
 class _ProfileErrorView extends StatelessWidget {
   final VoidCallback onRetry;
 
-  const _ProfileErrorView({
-    required this.onRetry,
-  });
+  const _ProfileErrorView({required this.onRetry});
 
   @override
   Widget build(BuildContext context) {

@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// Animated trophy / achievement celebration header inspired by the results design.
@@ -52,20 +54,22 @@ class _AchievementCelebrationHeaderState
   bool get _isHighPerformance => widget.scorePercentage >= 70;
 
   String get _headline {
-    if (widget.scorePercentage == 100) return 'Perfect Score!';
-    if (widget.scorePercentage >= 50) return 'Quiz Completed!';
-    return 'Session Complete!';
+    if (widget.scorePercentage == 100) return LocaleKeys.quizPerfectScoreTitle.tr();
+    if (widget.scorePercentage >= 50) return LocaleKeys.quizQuizCompletedTitle.tr();
+    return LocaleKeys.quizSessionCompleteTitle.tr();
   }
 
   String get _subtitle {
-    final name = widget.userName.isNotEmpty ? widget.userName : 'Scholar';
+    final name = widget.userName.isNotEmpty
+        ? widget.userName
+        : LocaleKeys.quizScholarFallback.tr();
     if (widget.scorePercentage >= 85) {
-      return 'Great job, $name! You crushed this session and pushed your cognitive limit.';
+      return LocaleKeys.quizCelebrationSub100.tr(namedArgs: {'name': name});
     }
     if (widget.scorePercentage >= 60) {
-      return 'Solid work, $name! Review your mistakes below to lock in full mastery.';
+      return LocaleKeys.quizCelebrationSub60.tr(namedArgs: {'name': name});
     }
-    return 'Keep building momentum, $name! Use the revision list to strengthen weak topics.';
+    return LocaleKeys.quizCelebrationSubLow.tr(namedArgs: {'name': name});
   }
 
   @override

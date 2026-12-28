@@ -1,10 +1,13 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
@@ -54,10 +57,12 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
   List<GeneratedQuizModel> get _filteredQuizzes {
     final q = _searchQuery.trim().toLowerCase();
     return _quizzes.where((quiz) {
-      final matchesQuery = q.isEmpty ||
+      final matchesQuery =
+          q.isEmpty ||
           quiz.title.toLowerCase().contains(q) ||
           quiz.knowledgeDomain.toLowerCase().contains(q);
-      final matchesDifficulty = _selectedDifficulty == null ||
+      final matchesDifficulty =
+          _selectedDifficulty == null ||
           quiz.config.difficulty == _selectedDifficulty;
       return matchesQuery && matchesDifficulty;
     }).toList();
@@ -71,7 +76,7 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
       backgroundColor: AppColors.background,
       appBar: buildQuizioAppBar(
         context,
-        title: 'All Generated Quizzes',
+        title: LocaleKeys.quizAllGeneratedQuizzes.tr(),
       ),
       body: _isLoading
           ? const QuizCardShimmerList(itemCount: 6)
@@ -107,7 +112,7 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
                           ),
                           decoration: InputDecoration(
                             filled: false,
-                            hintText: 'Search quizzes or topics...',
+                            hintText: LocaleKeys.quizSearchQuizzesHint.tr(),
                             hintStyle: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 13.5.sp,
@@ -142,7 +147,11 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
                         child: Row(
                           children: [
                             _DifficultyChip(
-                              label: 'All (${_quizzes.length})',
+                              label: LocaleKeys.quizFilterAllCount.tr(
+                                namedArgs: {
+                                  'count': _quizzes.length.trNum(context),
+                                },
+                              ),
                               isSelected: _selectedDifficulty == null,
                               color: AppColors.primaryLight,
                               onTap: () =>
@@ -150,7 +159,7 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
                             ),
                             SizedBox(width: 8.w),
                             _DifficultyChip(
-                              label: 'Easy',
+                              label: LocaleKeys.quizDiffEasy.tr(),
                               isSelected:
                                   _selectedDifficulty == QuizDifficulty.easy,
                               color: AppColors.success,
@@ -160,7 +169,7 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
                             ),
                             SizedBox(width: 8.w),
                             _DifficultyChip(
-                              label: 'Medium',
+                              label: LocaleKeys.quizDiffMedium.tr(),
                               isSelected:
                                   _selectedDifficulty == QuizDifficulty.medium,
                               color: AppColors.tertiaryLight,
@@ -171,7 +180,7 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
                             ),
                             SizedBox(width: 8.w),
                             _DifficultyChip(
-                              label: 'Hard',
+                              label: LocaleKeys.quizDiffHard.tr(),
                               isSelected:
                                   _selectedDifficulty == QuizDifficulty.hard,
                               color: AppColors.error,
@@ -191,7 +200,7 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
                           child: Padding(
                             padding: EdgeInsets.all(24.w),
                             child: Text(
-                              'No quizzes match your filter.',
+                              LocaleKeys.quizNoQuizzesMatchFilter.tr(),
                               style: TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 13.5.sp,
@@ -217,10 +226,8 @@ class _AllGeneratedQuizzesScreenState extends State<AllGeneratedQuizzesScreen> {
                                 padding: EdgeInsets.only(bottom: 12.h),
                                 child: GeneratedQuizListCard(
                                   quiz: quiz,
-                                  onTap: () => AppRouter.goToQuiz(
-                                    context,
-                                    quiz: quiz,
-                                  ),
+                                  onTap: () =>
+                                      AppRouter.goToQuiz(context, quiz: quiz),
                                 ),
                               );
                             },
@@ -247,9 +254,18 @@ class GeneratedQuizListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (diffLabel, diffColor) = switch (quiz.config.difficulty) {
-      QuizDifficulty.easy => ('EASY', AppColors.success),
-      QuizDifficulty.medium => ('MEDIUM', AppColors.tertiaryLight),
-      QuizDifficulty.hard => ('HARD', AppColors.error),
+      QuizDifficulty.easy => (
+        LocaleKeys.quizDiffEasy.tr().toUpperCase(),
+        AppColors.success,
+      ),
+      QuizDifficulty.medium => (
+        LocaleKeys.quizDiffMedium.tr().toUpperCase(),
+        AppColors.tertiaryLight,
+      ),
+      QuizDifficulty.hard => (
+        LocaleKeys.quizDiffHard.tr().toUpperCase(),
+        AppColors.error,
+      ),
     };
 
     return Material(
@@ -262,9 +278,7 @@ class GeneratedQuizListCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.65),
-            ),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.65)),
           ),
           child: Row(
             children: [
@@ -299,11 +313,15 @@ class GeneratedQuizListCard extends StatelessWidget {
                                 vertical: 2.5.h,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.16),
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.16,
+                                ),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
-                                quiz.knowledgeDomain.toUpperCase(),
+                                quiz.knowledgeDomain.toUpperCase().trNum(
+                                  context,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -338,7 +356,7 @@ class GeneratedQuizListCard extends StatelessWidget {
                     ),
                     SizedBox(height: 6.h),
                     Text(
-                      quiz.title,
+                      quiz.title.trNum(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -349,7 +367,12 @@ class GeneratedQuizListCard extends StatelessWidget {
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      '${quiz.questionCount} Questions • ~${quiz.estimatedMinutes} min',
+                      LocaleKeys.quizQuestionsMinsSubtitle.tr(
+                        namedArgs: {
+                          'count': quiz.questionCount.trNum(context),
+                          'mins': quiz.estimatedMinutes.trNum(context),
+                        },
+                      ),
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11.5.sp,

@@ -10,6 +10,7 @@ import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/library/data/models/library_material_model.dart';
 import '../../features/library/presentation/ui/library_presenter.dart';
+import '../../features/profile/screens/profile_screen.dart';
 import '../../features/quiz/data/models/quiz_attempt_model.dart';
 import '../../features/quiz/data/models/quiz_session_config.dart';
 import '../../features/quiz/presentation/bloc/quiz_session_bloc.dart';
@@ -36,6 +37,7 @@ abstract class AppRoutes {
   static const String auth = '/auth';
   static const String forgotPassword = '/forgot-password';
   static const String home = '/home';
+  static const String profile = '/profile';
   static const String upload = '/upload';
   static const String librarySelect = '/library/select';
   static const String quiz = '/quiz';
@@ -76,11 +78,7 @@ class QuizRouteArgs {
   final QuizSessionConfig? initialConfig;
   final int attemptNumber;
 
-  const QuizRouteArgs({
-    this.quiz,
-    this.initialConfig,
-    this.attemptNumber = 1,
-  });
+  const QuizRouteArgs({this.quiz, this.initialConfig, this.attemptNumber = 1});
 }
 
 class QuizReviewRouteArgs {
@@ -148,9 +146,14 @@ abstract class AppRouter {
         final args = settings.arguments as HomeRouteArgs?;
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => HomeScreen(
-            initialTabIndex: args?.initialTabIndex ?? 0,
-          ),
+          builder: (_) =>
+              HomeScreen(initialTabIndex: args?.initialTabIndex ?? 0),
+        );
+
+      case AppRoutes.profile:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const ProfileScreen(),
         );
 
       case AppRoutes.upload:
@@ -190,10 +193,7 @@ abstract class AppRouter {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => args.sessionBloc != null
-              ? BlocProvider.value(
-                  value: args.sessionBloc!,
-                  child: screen,
-                )
+              ? BlocProvider.value(value: args.sessionBloc!, child: screen)
               : screen,
         );
 
@@ -235,10 +235,8 @@ abstract class AppRouter {
         final args = settings.arguments as FlashcardStudyRouteArgs?;
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => StudyScreen(
-            deckId: args?.deckId,
-            deckTitle: args?.deckTitle,
-          ),
+          builder: (_) =>
+              StudyScreen(deckId: args?.deckId, deckTitle: args?.deckTitle),
         );
 
       case AppRoutes.flashcardGenerate:
@@ -289,7 +287,9 @@ abstract class AppRouter {
         );
 
       default:
-        debugPrint('[NAV] Unknown route "${settings.name}", falling back to Home.');
+        debugPrint(
+          '[NAV] Unknown route "${settings.name}", falling back to Home.',
+        );
         return MaterialPageRoute<void>(
           settings: const RouteSettings(name: AppRoutes.home),
           builder: (_) => const HomeScreen(),
@@ -313,11 +313,10 @@ abstract class AppRouter {
   }
 
   /// Clears the navigation stack and lands directly on [HomeScreen].
-  static Future<void> goHome(
-    BuildContext context, {
-    int initialTabIndex = 0,
-  }) {
-    debugPrint('[NAV] goHome(tab=$initialTabIndex) -> clearing stack to ${AppRoutes.home}');
+  static Future<void> goHome(BuildContext context, {int initialTabIndex = 0}) {
+    debugPrint(
+      '[NAV] goHome(tab=$initialTabIndex) -> clearing stack to ${AppRoutes.home}',
+    );
     return Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
       AppRoutes.home,
       (route) => false,
@@ -325,13 +324,17 @@ abstract class AppRouter {
     );
   }
 
+  static Future<void> goToProfile(BuildContext context) {
+    return goHome(context, initialTabIndex: 4);
+  }
+
   /// Clears the navigation stack and navigates to [AuthScreen].
   static Future<void> goToAuth(BuildContext context) {
     debugPrint('[NAV] goToAuth -> clearing stack to ${AppRoutes.auth}');
-    return Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
-      AppRoutes.auth,
-      (route) => false,
-    );
+    return Navigator.of(
+      context,
+      rootNavigator: true,
+    ).pushNamedAndRemoveUntil(AppRoutes.auth, (route) => false);
   }
 
   static Future<void> goToUpload(
@@ -357,9 +360,8 @@ abstract class AppRouter {
     BuildContext context,
   ) {
     debugPrint('[NAV] goToLibrarySelection');
-    return Navigator.of(context).pushNamed<List<LibraryMaterialModel>?>(
-      AppRoutes.librarySelect,
-    );
+    return Navigator.of(context)
+        .pushNamed<List<LibraryMaterialModel>?>(AppRoutes.librarySelect);
   }
 
   static Future<void> goToQuiz(
@@ -378,15 +380,10 @@ abstract class AppRouter {
       attemptNumber: attemptNumber,
     );
     if (replace) {
-      return Navigator.of(context).pushReplacementNamed(
-        AppRoutes.quiz,
-        arguments: args,
-      );
+      return Navigator.of(context)
+          .pushReplacementNamed(AppRoutes.quiz, arguments: args);
     }
-    return Navigator.of(context).pushNamed(
-      AppRoutes.quiz,
-      arguments: args,
-    );
+    return Navigator.of(context).pushNamed(AppRoutes.quiz, arguments: args);
   }
 
   static Future<void> goToQuizReview(
@@ -472,8 +469,11 @@ abstract class AppRouter {
   }) {
     return Navigator.of(context).pushNamed(
       AppRoutes.flashcardManual,
-      arguments:
-          FlashcardManualRouteArgs(deckId: deckId, deckTitle: deckTitle, card: card),
+      arguments: FlashcardManualRouteArgs(
+        deckId: deckId,
+        deckTitle: deckTitle,
+        card: card,
+      ),
     );
   }
 

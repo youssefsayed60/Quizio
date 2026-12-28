@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/app_number_formatter.dart';
 import '../../../data/models/library_material_model.dart';
 import '../helpers/library_helpers.dart';
 import '../helpers/material_cover_helper.dart';
@@ -35,7 +36,8 @@ class LibraryMaterialCard extends StatelessWidget {
     final fileExtLabel = material.fileType.trim().isEmpty
         ? 'FILE'
         : material.fileType.trim().toUpperCase();
-    final isSynced = material.supabaseFilePath != null &&
+    final isSynced =
+        material.supabaseFilePath != null &&
         material.supabaseFilePath!.trim().isNotEmpty;
 
     return Material(
@@ -58,7 +60,9 @@ class LibraryMaterialCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
+                color: Colors.black.withValues(
+                  alpha: AppColors.isDark ? 0.18 : 0.06,
+                ),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -86,7 +90,7 @@ class LibraryMaterialCard extends StatelessWidget {
                   children: [
                     Text(
                       LibraryHelpers.displayNameWithoutExtension(
-                        material.fileName,
+                        material.fileName.trNum(context),
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -103,13 +107,10 @@ class LibraryMaterialCard extends StatelessWidget {
                       runSpacing: 6.h,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _MetaPill(
-                          label: fileExtLabel,
-                          color: badgeColor,
-                        ),
-                        _MetaText(formattedSize),
+                        _MetaPill(label: fileExtLabel, color: badgeColor),
+                        _MetaText(formattedSize.trNum(context)),
                         _MetaText('•'),
-                        _MetaText(_formatDate(material.createdAt)),
+                        _MetaText(_formatDate(context, material.createdAt)),
                       ],
                     ),
                     if (!selectionMode) ...[
@@ -124,7 +125,7 @@ class LibraryMaterialCard extends StatelessWidget {
                           Expanded(
                             child: _CardActionPill(
                               icon: Icons.visibility_outlined,
-                              label: 'Preview',
+                              label: LocaleKeys.libraryPreview.tr(),
                               color: AppColors.primaryLight,
                               isHighlighted: true,
                               onTap: onPreview,
@@ -134,7 +135,7 @@ class LibraryMaterialCard extends StatelessWidget {
                           Expanded(
                             child: _CardActionPill(
                               icon: Icons.edit_outlined,
-                              label: 'Rename',
+                              label: LocaleKeys.libraryRename.tr(),
                               color: AppColors.textPrimary,
                               onTap: onRename,
                             ),
@@ -152,7 +153,9 @@ class LibraryMaterialCard extends StatelessWidget {
                                 color: AppColors.error.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(10.r),
                                 border: Border.all(
-                                  color: AppColors.error.withValues(alpha: 0.35),
+                                  color: AppColors.error.withValues(
+                                    alpha: 0.35,
+                                  ),
                                 ),
                               ),
                               child: Icon(
@@ -175,7 +178,7 @@ class LibraryMaterialCard extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
+  String _formatDate(BuildContext context, DateTime date) {
     final now = DateTime.now();
     final difference = now.difference(date);
 
@@ -184,10 +187,11 @@ class LibraryMaterialCard extends StatelessWidget {
     } else if (difference.inDays == 1) {
       return LocaleKeys.libraryYesterday.tr();
     } else if (difference.inDays < 7) {
-      return LocaleKeys.libraryDaysAgo
-          .tr(namedArgs: {'days': '${difference.inDays}'});
+      return LocaleKeys.libraryDaysAgo.tr(
+        namedArgs: {'days': difference.inDays.trNum(context)},
+      );
     } else {
-      return '${date.day}/${date.month}/${date.year}';
+      return '${date.day.trNum(context)}/${date.month.trNum(context)}/${date.year.trNum(context)}';
     }
   }
 }
@@ -249,9 +253,7 @@ class _MaterialCoverBannerState extends State<_MaterialCoverBanner> {
         decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border(
-            bottom: BorderSide(
-              color: AppColors.border.withValues(alpha: 0.45),
-            ),
+            bottom: BorderSide(color: AppColors.border.withValues(alpha: 0.45)),
           ),
         ),
         child: FutureBuilder<CoverPreviewResult?>(
@@ -377,7 +379,7 @@ class _MaterialCoverBannerState extends State<_MaterialCoverBanner> {
           SizedBox(height: 8.h),
           Expanded(
             child: Text(
-              lines.join('\n'),
+              lines.join('\n').trNum(context),
               maxLines: 5,
               overflow: TextOverflow.fade,
               style: TextStyle(
@@ -437,14 +439,13 @@ class _SyncOverlayBadge extends StatelessWidget {
           Container(
             width: 6.w,
             height: 6.w,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           SizedBox(width: 5.w),
           Text(
-            isSynced ? 'Synced' : 'Local',
+            isSynced
+                ? LocaleKeys.librarySynced.tr()
+                : LocaleKeys.libraryLocal.tr(),
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 10.sp,

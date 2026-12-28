@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_number_formatter.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../models/recommended_quiz_model.dart';
 
@@ -117,10 +119,7 @@ class _RecommendedQuizCard extends StatelessWidget {
   final RecommendedQuizModel quiz;
   final VoidCallback onStartTap;
 
-  const _RecommendedQuizCard({
-    required this.quiz,
-    required this.onStartTap,
-  });
+  const _RecommendedQuizCard({required this.quiz, required this.onStartTap});
 
   @override
   Widget build(BuildContext context) {
@@ -141,9 +140,7 @@ class _RecommendedQuizCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,17 +149,15 @@ class _RecommendedQuizCard extends StatelessWidget {
             children: [
               AppBadge(
                 label: categoryText,
-                backgroundColor: (isNeuro
-                        ? AppColors.primary
-                        : AppColors.tertiary)
-                    .withValues(alpha: 0.18),
+                backgroundColor:
+                    (isNeuro ? AppColors.primary : AppColors.tertiary)
+                        .withValues(alpha: 0.18),
                 textColor: isNeuro
                     ? AppColors.primaryContainer
                     : AppColors.tertiaryLight,
-                borderColor: (isNeuro
-                        ? AppColors.primaryLight
-                        : AppColors.tertiary)
-                    .withValues(alpha: 0.35),
+                borderColor:
+                    (isNeuro ? AppColors.primaryLight : AppColors.tertiary)
+                        .withValues(alpha: 0.35),
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 fontSize: 10.sp,
                 fontWeight: FontWeight.w700,
@@ -214,14 +209,14 @@ class _RecommendedQuizCard extends StatelessWidget {
               _MetaItem(
                 icon: Icons.access_time_rounded,
                 label: LocaleKeys.minutesShort.tr(
-                  namedArgs: {'minutes': '${quiz.durationMinutes}'},
+                  namedArgs: {'minutes': quiz.durationMinutes.trNum(context)},
                 ),
               ),
               SizedBox(width: 14.w),
               _MetaItem(
                 icon: Icons.help_outline_rounded,
                 label: LocaleKeys.questionsShort.tr(
-                  namedArgs: {'count': '${quiz.questionCount}'},
+                  namedArgs: {'count': quiz.questionCount.trNum(context)},
                 ),
               ),
               SizedBox(width: 14.w),
@@ -230,16 +225,13 @@ class _RecommendedQuizCard extends StatelessWidget {
                 iconColor: AppColors.tertiaryLight,
                 textColor: AppColors.tertiaryLight,
                 label: LocaleKeys.xpShort.tr(
-                  namedArgs: {'xp': '${quiz.xpReward}'},
+                  namedArgs: {'xp': quiz.xpReward.trNum(context)},
                 ),
               ),
             ],
           ),
           SizedBox(height: 14.h),
-          _StartQuizButton(
-            isPrimary: quiz.isPrimaryCta,
-            onTap: onStartTap,
-          ),
+          _StartQuizButton(isPrimary: quiz.isPrimaryCta, onTap: onStartTap),
         ],
       ),
     );
@@ -298,10 +290,10 @@ class _MetaItem extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: 11.5.sp,
-                color: textColor ?? AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
+            fontSize: 11.5.sp,
+            color: textColor ?? AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ],
     );
@@ -312,10 +304,7 @@ class _StartQuizButton extends StatelessWidget {
   final bool isPrimary;
   final VoidCallback onTap;
 
-  const _StartQuizButton({
-    required this.isPrimary,
-    required this.onTap,
-  });
+  const _StartQuizButton({required this.isPrimary, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +323,9 @@ class _StartQuizButton extends StatelessWidget {
                     colors: [AppColors.primary, AppColors.secondary],
                   )
                 : null,
-            color: isPrimary ? null : AppColors.background.withValues(alpha: 0.7),
+            color: isPrimary
+                ? null
+                : AppColors.background.withValues(alpha: 0.7),
             border: Border.all(
               color: isPrimary
                   ? AppColors.primaryLight.withValues(alpha: 0.4)
@@ -347,10 +338,10 @@ class _StartQuizButton extends StatelessWidget {
               Text(
                 LocaleKeys.startQuiz.tr(),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
               ),
               SizedBox(width: 6.w),
               Icon(

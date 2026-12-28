@@ -7,6 +7,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
@@ -24,10 +25,7 @@ import 'widgets/library_material_card.dart';
 class LibraryPresenter extends StatelessWidget {
   final bool selectionMode;
 
-  const LibraryPresenter({
-    super.key,
-    this.selectionMode = false,
-  });
+  const LibraryPresenter({super.key, this.selectionMode = false});
 
   @override
   Widget build(BuildContext context) {
@@ -76,9 +74,13 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
           children: [
             AppTopBar(
               showBackButton: widget.selectionMode,
-              title: widget.selectionMode ? 'Select Materials' : null,
+              title: widget.selectionMode
+                  ? LocaleKeys.librarySelectMaterials.tr()
+                  : null,
               subtitle: widget.selectionMode
-                  ? '${_selectedIds.length} selected for quiz'
+                  ? LocaleKeys.librarySelectedForQuiz.tr(
+                      namedArgs: {'count': _selectedIds.length.trNum(context)},
+                    )
                   : null,
               onBackTap: () => Navigator.of(context).maybePop(),
             ),
@@ -102,9 +104,9 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
 
                   final showMutationProgress =
                       state.status == LibraryStatus.loading ||
-                          state.status == LibraryStatus.deleting ||
-                          state.status == LibraryStatus.renaming ||
-                          state.status == LibraryStatus.replacing;
+                      state.status == LibraryStatus.deleting ||
+                      state.status == LibraryStatus.renaming ||
+                      state.status == LibraryStatus.replacing;
 
                   return Column(
                     children: [
@@ -118,9 +120,9 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                           color: AppColors.primaryLight,
                           backgroundColor: AppColors.surface,
                           onRefresh: () async {
-                            context
-                                .read<LibraryBloc>()
-                                .add(const LoadMaterialsRequested());
+                            context.read<LibraryBloc>().add(
+                              const LoadMaterialsRequested(),
+                            );
                           },
                           child: state.materials.isEmpty
                               ? _buildEmptyState(context)
@@ -163,11 +165,15 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                     height: 50.h,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        borderRadius:
-                            BorderRadius.circular(AppConstants.pillRadius),
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.pillRadius,
+                        ),
                         gradient: hasSelection
                             ? const LinearGradient(
-                                colors: [AppColors.primary, AppColors.secondary],
+                                colors: [
+                                  AppColors.primary,
+                                  AppColors.secondary,
+                                ],
                               )
                             : null,
                         color: hasSelection ? null : AppColors.surface,
@@ -180,21 +186,27 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          borderRadius:
-                              BorderRadius.circular(AppConstants.pillRadius),
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.pillRadius,
+                          ),
                           onTap: hasSelection
                               ? () => Navigator.of(context)
-                                  .pop<List<LibraryMaterialModel>>(
-                                    selectedMaterials,
-                                  )
+                                    .pop<List<LibraryMaterialModel>>(
+                                      selectedMaterials,
+                                    )
                               : null,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
                                 hasSelection
-                                    ? 'Continue to Quiz Config (${selectedMaterials.length})'
-                                    : 'Select at least 1 file',
+                                    ? LocaleKeys.libraryContinueToQuiz.tr(
+                                        namedArgs: {
+                                          'count': selectedMaterials.length
+                                              .trNum(context),
+                                        },
+                                      )
+                                    : LocaleKeys.librarySelectAtLeast1.tr(),
                                 style: TextStyle(
                                   color: hasSelection
                                       ? Colors.white
@@ -230,7 +242,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
               elevation: 4,
               icon: Icon(Icons.cloud_upload_outlined, size: 20.sp),
               label: Text(
-                'Upload',
+                LocaleKeys.libraryUploadFab.tr(),
                 style: TextStyle(
                   fontSize: 13.5.sp,
                   fontWeight: FontWeight.w700,
@@ -244,16 +256,15 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
     return Center(
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding:
-            EdgeInsets.symmetric(horizontal: AppConstants.horizontalPadding.w),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppConstants.horizontalPadding.w,
+        ),
         child: Container(
           padding: EdgeInsets.all(28.w),
           decoration: BoxDecoration(
             color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(22.r),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.6),
-            ),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -301,15 +312,17 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 22.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 22.w,
+                    vertical: 12.h,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 icon: Icon(Icons.add_rounded, size: 20.sp),
                 label: Text(
-                  'Upload Material',
+                  LocaleKeys.libraryUploadMaterial.tr(),
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
@@ -363,12 +376,9 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
           ),
           SizedBox(height: 6.h),
           Text(
-            'Try adjusting your search or extension filter.',
+            LocaleKeys.libraryNoResultsHint.tr(),
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12.5.sp,
-            ),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5.sp),
           ),
           if (state.searchQuery.isNotEmpty ||
               state.selectedExtension != null) ...[
@@ -392,7 +402,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                 color: AppColors.primaryLight,
               ),
               label: Text(
-                'Reset Filters',
+                LocaleKeys.libraryResetFilters.tr(),
                 style: TextStyle(
                   color: AppColors.primaryLight,
                   fontSize: 12.5.sp,
@@ -444,7 +454,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      '${state.materials.length} ${state.materials.length == 1 ? 'material' : 'materials'} • $totalFormattedSize',
+                      '${state.materials.length.trNum(context)} ${state.materials.length == 1 ? 'material' : 'materials'} • ${totalFormattedSize.trNum(context)}',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.sp,
@@ -473,7 +483,13 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                     ),
                     SizedBox(width: 5.w),
                     Text(
-                      '${state.filteredMaterials.length} shown',
+                      LocaleKeys.libraryCountShown.tr(
+                        namedArgs: {
+                          'count': state.filteredMaterials.length.trNum(
+                            context,
+                          ),
+                        },
+                      ),
                       style: TextStyle(
                         color: AppColors.primaryLight,
                         fontSize: 11.sp,
@@ -502,10 +518,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
               onChanged: (value) {
                 context.read<LibraryBloc>().add(SearchQueryChanged(value));
               },
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14.sp,
-              ),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
               decoration: InputDecoration(
                 filled: false,
                 hintText: LocaleKeys.librarySearchHint.tr(),
@@ -527,9 +540,9 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                         ),
                         onPressed: () {
                           _searchController.clear();
-                          context
-                              .read<LibraryBloc>()
-                              .add(const SearchQueryChanged(''));
+                          context.read<LibraryBloc>().add(
+                            const SearchQueryChanged(''),
+                          );
                         },
                       )
                     : null,
@@ -552,9 +565,9 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                   padding: EdgeInsets.only(right: 8.w),
                   child: InkWell(
                     onTap: () {
-                      context
-                          .read<LibraryBloc>()
-                          .add(ExtensionFilterChanged(opt.value));
+                      context.read<LibraryBloc>().add(
+                        ExtensionFilterChanged(opt.value),
+                      );
                     },
                     borderRadius: BorderRadius.circular(999),
                     child: AnimatedContainer(
@@ -586,7 +599,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                           ),
                           SizedBox(width: 6.w),
                           Text(
-                            '${opt.label} (${opt.count})',
+                            '${opt.label} (${opt.count.trNum(context)})',
                             style: TextStyle(
                               color: isSelected
                                   ? opt.color
@@ -631,9 +644,8 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
 
   List<_ExtensionFilterOption> _buildFilterOptions(LibraryState state) {
     final materials = state.materials;
-    int countExt(String ext) => materials
-        .where((m) => m.fileType.trim().toLowerCase() == ext)
-        .length;
+    int countExt(String ext) =>
+        materials.where((m) => m.fileType.trim().toLowerCase() == ext).length;
     final imagesCount = materials.where((m) {
       final ext = m.fileType.trim().toLowerCase();
       return ext == 'png' || ext == 'jpg' || ext == 'jpeg';
@@ -641,7 +653,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
 
     return [
       _ExtensionFilterOption(
-        label: 'All',
+        label: LocaleKeys.libraryFilterAll.tr(),
         value: null,
         count: materials.length,
         icon: Icons.apps_rounded,
@@ -669,7 +681,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
         color: LibraryHelpers.getFileBadgeColor('docx'),
       ),
       _ExtensionFilterOption(
-        label: 'Images',
+        label: LocaleKeys.libraryFilterImages.tr(),
         value: 'images',
         count: imagesCount,
         icon: Icons.image_rounded,
@@ -683,20 +695,18 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
   }
 
   void _handleRename(BuildContext context, material) {
-    LibraryHelpers.showRenameDialog(
-      context,
-      material,
-      (newFileName) {
-        context.read<LibraryBloc>().add(
-              RenameMaterialRequested(material.id, newFileName),
-            );
-      },
-    );
+    LibraryHelpers.showRenameDialog(context, material, (newFileName) {
+      context.read<LibraryBloc>().add(
+        RenameMaterialRequested(material.id, newFileName),
+      );
+    });
   }
 
   void _handleDelete(BuildContext context, material) async {
-    final confirmed =
-        await LibraryHelpers.showDeleteConfirmDialog(context, material);
+    final confirmed = await LibraryHelpers.showDeleteConfirmDialog(
+      context,
+      material,
+    );
     if (confirmed && context.mounted) {
       context.read<LibraryBloc>().add(DeleteMaterialRequested(material.id));
     }
@@ -749,7 +759,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                     Row(
                       children: [
                         Text(
-                          'Add Study Material',
+                          LocaleKeys.libraryAddStudyMaterial.tr(),
                           style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 17.sp,
@@ -776,13 +786,13 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                       activeStage: uploadState.activeStage,
                       onSourceSelected: (source) {
                         ctx.read<UploadBloc>().add(
-                              PickDocumentRequested(
-                                source: source,
-                                append: true,
-                                enableOcr: false,
-                                suggestMetadata: false,
-                              ),
-                            );
+                          PickDocumentRequested(
+                            source: source,
+                            append: true,
+                            enableOcr: false,
+                            suggestMetadata: false,
+                          ),
+                        );
                       },
                     ),
                     if (uploadState.errorMessage != null &&
@@ -821,7 +831,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
       context.read<LibraryBloc>().add(const LoadMaterialsRequested());
       AppSnackBar.showSuccess(
         context,
-        'Material uploaded and added to your library!',
+        LocaleKeys.libraryMaterialUploadedSuccess.tr(),
       );
     }
   }

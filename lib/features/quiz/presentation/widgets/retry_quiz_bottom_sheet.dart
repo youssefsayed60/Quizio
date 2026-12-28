@@ -1,8 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
 import '../../data/models/quiz_session_config.dart';
 
@@ -85,7 +88,7 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
           Row(
             children: [
               Text(
-                'Retry Quiz',
+                LocaleKeys.quizRetryQuiz.tr(),
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 19.sp,
@@ -104,7 +107,9 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    'Last Score: ${widget.lastScore}%',
+                    LocaleKeys.quizLastScore.tr(
+                      namedArgs: {'score': widget.lastScore!.trNum(context)},
+                    ),
                     style: TextStyle(
                       color: AppColors.primaryLight,
                       fontSize: 11.sp,
@@ -116,16 +121,13 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
           ),
           SizedBox(height: 6.h),
           Text(
-            'Previous attempt results are preserved separately so you can compare progress.',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12.sp,
-            ),
+            LocaleKeys.quizRetryQuizDesc.tr(),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.sp),
           ),
           SizedBox(height: 16.h),
 
           Text(
-            'Question Set',
+            LocaleKeys.quizQuestionSet.tr(),
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 12.sp,
@@ -136,8 +138,8 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
 
           _ModeOptionTile(
             icon: Icons.repeat_rounded,
-            title: 'Retry Same Questions',
-            subtitle: 'Practice the exact same questions again.',
+            title: LocaleKeys.quizRetrySameQuestions.tr(),
+            subtitle: LocaleKeys.quizRetrySameQuestionsDesc.tr(),
             isSelected: _selectedMode == QuizGenerationMode.sameQuestions,
             onTap: () => setState(
               () => _selectedMode = QuizGenerationMode.sameQuestions,
@@ -146,18 +148,16 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
           SizedBox(height: 8.h),
           _ModeOptionTile(
             icon: Icons.auto_awesome_rounded,
-            title: 'Generate New Questions',
-            subtitle:
-                'Create fresh questions from the same study source material.',
+            title: LocaleKeys.quizGenerateNewQuestions.tr(),
+            subtitle: LocaleKeys.quizGenerateNewQuestionsDesc.tr(),
             isSelected: _selectedMode == QuizGenerationMode.newQuestions,
-            onTap: () => setState(
-              () => _selectedMode = QuizGenerationMode.newQuestions,
-            ),
+            onTap: () =>
+                setState(() => _selectedMode = QuizGenerationMode.newQuestions),
           ),
 
           SizedBox(height: 16.h),
           Text(
-            'Difficulty Level',
+            LocaleKeys.quizDifficultyLevel.tr(),
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 12.sp,
@@ -170,9 +170,18 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
             children: QuizDifficulty.values.map((diff) {
               final isSelected = _selectedDifficulty == diff;
               final (label, color) = switch (diff) {
-                QuizDifficulty.easy => ('Easy', AppColors.success),
-                QuizDifficulty.medium => ('Medium', AppColors.tertiaryLight),
-                QuizDifficulty.hard => ('Hard', AppColors.error),
+                QuizDifficulty.easy => (
+                  LocaleKeys.quizDiffEasy.tr(),
+                  AppColors.success,
+                ),
+                QuizDifficulty.medium => (
+                  LocaleKeys.quizDiffMedium.tr(),
+                  AppColors.tertiaryLight,
+                ),
+                QuizDifficulty.hard => (
+                  LocaleKeys.quizDiffHard.tr(),
+                  AppColors.error,
+                ),
               };
 
               return Expanded(
@@ -226,8 +235,7 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius:
-                      BorderRadius.circular(AppConstants.pillRadius),
+                  borderRadius: BorderRadius.circular(AppConstants.pillRadius),
                   onTap: () {
                     Navigator.of(context).pop();
                     widget.onConfirm(_selectedMode, _selectedDifficulty);
@@ -235,8 +243,8 @@ class _RetryQuizBottomSheetState extends State<RetryQuizBottomSheet> {
                   child: Center(
                     child: Text(
                       _selectedMode == QuizGenerationMode.newQuestions
-                          ? 'Generate & Configure Retry'
-                          : 'Continue to Setup',
+                          ? LocaleKeys.quizGenerateAndConfigureRetry.tr()
+                          : LocaleKeys.quizContinueToSetup.tr(),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 14.5.sp,
@@ -292,7 +300,9 @@ class _ModeOptionTile extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: isSelected ? AppColors.primaryLight : AppColors.textSecondary,
+              color: isSelected
+                  ? AppColors.primaryLight
+                  : AppColors.textSecondary,
               size: 22.sp,
             ),
             SizedBox(width: 12.w),

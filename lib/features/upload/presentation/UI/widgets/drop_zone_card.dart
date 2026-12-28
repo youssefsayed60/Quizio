@@ -34,7 +34,7 @@ class DropZoneCard extends StatelessWidget {
               ),
       borderRadius: BorderRadius.circular(20.r),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 28.h),
+        padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 28.h),
         decoration: BoxDecoration(
           color: AppColors.surfaceCard,
           borderRadius: BorderRadius.circular(20.r),
@@ -44,7 +44,7 @@ class DropZoneCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
+              color: Colors.black.withValues(alpha: AppColors.isDark ? 0.25 : 0.06),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),

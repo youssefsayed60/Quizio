@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,8 +7,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../data/models/quiz_attempt_model.dart';
@@ -67,7 +70,8 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
       if (_revisionIds.contains(result.questionId)) {
         await _repository.removeFromRevisionList(result.questionId);
       } else {
-        final uid = FirebaseAuth.instance.currentUser?.uid ?? widget.attempt.userId;
+        final uid =
+            FirebaseAuth.instance.currentUser?.uid ?? widget.attempt.userId;
         await _repository.addToRevisionList(
           RevisionQuestionModel(
             id: const Uuid().v4(),
@@ -104,10 +108,12 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
       if (added) {
         AppSnackBar.showSuccess(
           context,
-          'Added to Revision List (${result.academicTopic})',
+          LocaleKeys.quizAddedToRevision.tr(
+            namedArgs: {'topic': result.academicTopic},
+          ),
         );
       } else {
-        AppSnackBar.showInfo(context, 'Removed from Revision List');
+        AppSnackBar.showInfo(context, LocaleKeys.quizRemovedFromRevision.tr());
       }
     }
   }
@@ -133,7 +139,7 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
       backgroundColor: AppColors.background,
       appBar: buildQuizioAppBar(
         context,
-        title: 'Answer Review',
+        title: LocaleKeys.quizAnswerReview.tr(),
         actions: [
           TextButton.icon(
             onPressed: () async {
@@ -146,7 +152,7 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
               size: 18.sp,
             ),
             label: Text(
-              'Revision',
+              LocaleKeys.quizRevision.tr(),
               style: TextStyle(
                 color: AppColors.tertiaryLight,
                 fontSize: 12.5.sp,
@@ -168,14 +174,18 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
             child: Row(
               children: [
                 _FilterChip(
-                  label: 'All (${attempt.totalQuestions})',
+                  label: LocaleKeys.quizReviewAllCount.tr(
+                    namedArgs: {'total': attempt.totalQuestions.trNum(context)},
+                  ),
                   isSelected: _activeFilter == QuizReviewFilter.all,
                   onTap: () =>
                       setState(() => _activeFilter = QuizReviewFilter.all),
                 ),
                 SizedBox(width: 8.w),
                 _FilterChip(
-                  label: 'Incorrect (${attempt.incorrectCount})',
+                  label: LocaleKeys.quizReviewIncorrectCount.tr(
+                    namedArgs: {'count': attempt.incorrectCount.trNum(context)},
+                  ),
                   isSelected: _activeFilter == QuizReviewFilter.incorrect,
                   activeColor: AppColors.error,
                   onTap: () => setState(
@@ -184,7 +194,11 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                 ),
                 SizedBox(width: 8.w),
                 _FilterChip(
-                  label: 'Skipped (${attempt.unansweredCount})',
+                  label: LocaleKeys.quizReviewSkippedCount.tr(
+                    namedArgs: {
+                      'count': attempt.unansweredCount.trNum(context),
+                    },
+                  ),
                   isSelected: _activeFilter == QuizReviewFilter.unanswered,
                   activeColor: AppColors.tertiaryLight,
                   onTap: () => setState(
@@ -193,7 +207,9 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                 ),
                 SizedBox(width: 8.w),
                 _FilterChip(
-                  label: 'Correct (${attempt.correctCount})',
+                  label: LocaleKeys.quizReviewCorrectCount.tr(
+                    namedArgs: {'count': attempt.correctCount.trNum(context)},
+                  ),
                   isSelected: _activeFilter == QuizReviewFilter.correct,
                   activeColor: AppColors.success,
                   onTap: () =>
@@ -218,7 +234,7 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                           ),
                           SizedBox(height: 10.h),
                           Text(
-                            'No questions in this category',
+                            LocaleKeys.quizNoQuestionsInCategory.tr(),
                             style: TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 15.sp,
@@ -236,7 +252,8 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                       AppConstants.horizontalPadding.w,
                       24.h,
                     ),
-                    itemCount: filtered.length +
+                    itemCount:
+                        filtered.length +
                         (attempt.weakTopics.isNotEmpty ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (attempt.weakTopics.isNotEmpty && index == 0) {
@@ -251,10 +268,8 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                           ? index - 1
                           : index;
                       final item = filtered[itemIndex];
-                      final originalNum =
-                          attempt.answers.indexOf(item) + 1;
-                      final inRevision =
-                          _revisionIds.contains(item.questionId);
+                      final originalNum = attempt.answers.indexOf(item) + 1;
+                      final inRevision = _revisionIds.contains(item.questionId);
 
                       return Padding(
                         padding: EdgeInsets.only(bottom: 14.h),
@@ -348,7 +363,7 @@ class _WeakTopicsBanner extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
               Text(
-                'Topics to Focus On',
+                LocaleKeys.quizTopicsToFocusOn.tr(),
                 style: TextStyle(
                   color: AppColors.tertiaryLight,
                   fontSize: 13.sp,
@@ -359,11 +374,8 @@ class _WeakTopicsBanner extends StatelessWidget {
           ),
           SizedBox(height: 6.h),
           Text(
-            'These topics will automatically prioritize your future recommended practice quizzes:',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11.5.sp,
-            ),
+            LocaleKeys.quizWeakTopicsDesc.tr(),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5.sp),
           ),
           SizedBox(height: 10.h),
           Wrap(
@@ -380,7 +392,12 @@ class _WeakTopicsBanner extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  '${entry.key} (${entry.value} missed)',
+                  LocaleKeys.quizWeakTopicMissed.tr(
+                    namedArgs: {
+                      'topic': entry.key,
+                      'count': entry.value.trNum(context),
+                    },
+                  ),
                   style: TextStyle(
                     color: AppColors.error,
                     fontSize: 11.sp,
@@ -412,10 +429,10 @@ class _ReviewQuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (statusLabel, statusColor) = result.isUnanswered
-        ? ('Skipped', AppColors.tertiaryLight)
+        ? (LocaleKeys.quizStatusSkipped.tr(), AppColors.tertiaryLight)
         : (result.isCorrect
-            ? ('Correct', AppColors.success)
-            : ('Incorrect', AppColors.error));
+              ? (LocaleKeys.quizStatusCorrect.tr(), AppColors.success)
+              : (LocaleKeys.quizStatusIncorrect.tr(), AppColors.error));
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -431,7 +448,7 @@ class _ReviewQuestionCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Q$questionNumber',
+                'Q${questionNumber.trNum(context)}',
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12.sp,
@@ -447,7 +464,7 @@ class _ReviewQuestionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    result.academicTopic,
+                    result.academicTopic.trNum(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -480,7 +497,7 @@ class _ReviewQuestionCard extends StatelessWidget {
 
           // Original Question
           Text(
-            result.questionText,
+            result.questionText.trNum(context),
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 14.5.sp,
@@ -492,20 +509,20 @@ class _ReviewQuestionCard extends StatelessWidget {
 
           // User's Selected Answer
           _AnswerComparisonBox(
-            label: 'Your Answer',
-            value: result.displaySelectedAnswer,
+            label: LocaleKeys.quizYourAnswer.tr(),
+            value: result.displaySelectedAnswer.trNum(context),
             color: result.isCorrect
                 ? AppColors.success
                 : (result.isUnanswered
-                    ? AppColors.tertiaryLight
-                    : AppColors.error),
+                      ? AppColors.tertiaryLight
+                      : AppColors.error),
           ),
 
           if (!result.isCorrect) ...[
             SizedBox(height: 8.h),
             _AnswerComparisonBox(
-              label: 'Correct Answer',
-              value: result.correctAnswerText,
+              label: LocaleKeys.quizCorrectAnswer.tr(),
+              value: result.correctAnswerText.trNum(context),
               color: AppColors.success,
             ),
           ],
@@ -530,7 +547,7 @@ class _ReviewQuestionCard extends StatelessWidget {
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Text(
-                      result.explanation,
+                      result.explanation.trNum(context),
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.5.sp,
@@ -573,8 +590,8 @@ class _ReviewQuestionCard extends StatelessWidget {
                 ),
                 label: Text(
                   isInRevisionList
-                      ? 'Saved in Revision List'
-                      : 'Add to Revision List',
+                      ? LocaleKeys.quizSavedInRevision.tr()
+                      : LocaleKeys.quizAddToRevision.tr(),
                   style: TextStyle(
                     color: isInRevisionList
                         ? AppColors.tertiaryLight
