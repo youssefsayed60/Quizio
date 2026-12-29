@@ -28,6 +28,8 @@ class UploadPresenter extends StatelessWidget {
   final int? currentNavIndex;
   final UploadBloc? bloc;
   final List<LibraryMaterialModel>? initialLibraryMaterials;
+  final bool forBattle;
+  final VoidCallback? onQuizGenerated;
 
   const UploadPresenter({
     super.key,
@@ -35,6 +37,8 @@ class UploadPresenter extends StatelessWidget {
     this.currentNavIndex,
     this.bloc,
     this.initialLibraryMaterials,
+    this.forBattle = false,
+    this.onQuizGenerated,
   });
 
   @override
@@ -56,6 +60,8 @@ class UploadPresenter extends StatelessWidget {
       child: _UploadPresenterBody(
         showBackButton: showBackButton,
         currentNavIndex: currentNavIndex,
+        forBattle: forBattle,
+        onQuizGenerated: onQuizGenerated,
       ),
     );
   }
@@ -64,10 +70,14 @@ class UploadPresenter extends StatelessWidget {
 class _UploadPresenterBody extends StatefulWidget {
   final bool showBackButton;
   final int? currentNavIndex;
+  final bool forBattle;
+  final VoidCallback? onQuizGenerated;
 
   const _UploadPresenterBody({
     required this.showBackButton,
     this.currentNavIndex,
+    required this.forBattle,
+    this.onQuizGenerated,
   });
 
   @override
