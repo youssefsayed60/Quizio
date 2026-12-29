@@ -11,11 +11,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final ProfileRepository _repository;
   final AppSettingsCubit? _appSettings;
 
-  ProfileBloc({
-    required this._repository,
-    AppSettingsCubit? appSettings,
-  })  : _appSettings = appSettings,
-        super(const ProfileState()) {
+  ProfileBloc({required this._repository, AppSettingsCubit? appSettings})
+    : _appSettings = appSettings,
+      super(const ProfileState()) {
     on<ProfileStarted>(_onStarted);
     on<ProfileRefreshed>(_onRefreshed);
     on<ProfileLanguageChanged>(_onLanguageChanged);
@@ -28,24 +26,24 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onStarted(
-      ProfileStarted event,
-      Emitter<ProfileState> emit,
-      ) async {
+    ProfileStarted event,
+    Emitter<ProfileState> emit,
+  ) async {
     emit(state.copyWith(status: ProfileStatus.loading));
     await _loadProfile(emit, userId: event.userId);
   }
 
   Future<void> _onRefreshed(
-      ProfileRefreshed event,
-      Emitter<ProfileState> emit,
-      ) async {
+    ProfileRefreshed event,
+    Emitter<ProfileState> emit,
+  ) async {
     await _loadProfile(emit, userId: event.userId);
   }
 
   Future<void> _loadProfile(
-      Emitter<ProfileState> emit, {
-        String? userId,
-      }) async {
+    Emitter<ProfileState> emit, {
+    String? userId,
+  }) async {
     try {
       final profile = await _repository.fetchUserProfile(userId: userId);
 
@@ -58,26 +56,23 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       );
 
       // Keep the app-wide theme in sync with the account preference.
-      unawaited(_appSettings?.syncFromProfile(profile.isDarkTheme) ??
-          Future.value());
+      unawaited(
+        _appSettings?.syncFromProfile(profile.isDarkTheme) ?? Future.value(),
+      );
     } catch (e) {
       emit(
-        state.copyWith(
-          status: ProfileStatus.error,
-          errorMessage: e.toString(),
-        ),
+        state.copyWith(status: ProfileStatus.error, errorMessage: e.toString()),
       );
     }
   }
 
   Future<void> _onLanguageChanged(
-      ProfileLanguageChanged event,
-      Emitter<ProfileState> emit,
-      ) async {
+    ProfileLanguageChanged event,
+    Emitter<ProfileState> emit,
+  ) async {
     final current = state.profile;
 
-    if (current == null ||
-        current.languageCode == event.languageCode) {
+    if (current == null || current.languageCode == event.languageCode) {
       return;
     }
 
@@ -98,16 +93,14 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onThemeModeToggled(
-      ProfileThemeModeToggled event,
-      Emitter<ProfileState> emit,
-      ) async {
+    ProfileThemeModeToggled event,
+    Emitter<ProfileState> emit,
+  ) async {
     final current = state.profile;
     if (current == null) return;
 
     emit(
-      state.copyWith(
-        profile: current.copyWith(isDarkTheme: event.isDarkTheme),
-      ),
+      state.copyWith(profile: current.copyWith(isDarkTheme: event.isDarkTheme)),
     );
 
     try {
@@ -121,17 +114,15 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onPushAlertsToggled(
-      ProfilePushAlertsToggled event,
-      Emitter<ProfileState> emit,
-      ) async {
+    ProfilePushAlertsToggled event,
+    Emitter<ProfileState> emit,
+  ) async {
     final current = state.profile;
     if (current == null) return;
 
     emit(
       state.copyWith(
-        profile: current.copyWith(
-          pushAlertsEnabled: event.enabled,
-        ),
+        profile: current.copyWith(pushAlertsEnabled: event.enabled),
       ),
     );
 
@@ -146,24 +137,22 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   void _onNotificationsCleared(
-      ProfileNotificationsCleared event,
-      Emitter<ProfileState> emit,
-      ) {
+    ProfileNotificationsCleared event,
+    Emitter<ProfileState> emit,
+  ) {
     final current = state.profile;
 
     if (current == null || !current.hasUnreadNotifications) return;
 
     emit(
-      state.copyWith(
-        profile: current.copyWith(hasUnreadNotifications: false),
-      ),
+      state.copyWith(profile: current.copyWith(hasUnreadNotifications: false)),
     );
   }
 
   Future<void> _onProfileUpdated(
-      ProfileUpdated event,
-      Emitter<ProfileState> emit,
-      ) async {
+    ProfileUpdated event,
+    Emitter<ProfileState> emit,
+  ) async {
     final current = state.profile;
     if (current == null) return;
 
@@ -173,6 +162,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         displayName: event.displayName,
         username: event.username,
         academicTrack: event.academicTrack,
+        education: event.education,
         bio: event.bio,
         photoDataUrl: event.photoDataUrl,
         clearPhotoUrl: event.clearPhotoUrl,
@@ -198,37 +188,25 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onSignOutRequested(
-      ProfileSignOutRequested event,
-      Emitter<ProfileState> emit,
-      ) async {
+    ProfileSignOutRequested event,
+    Emitter<ProfileState> emit,
+  ) async {
     try {
       await _repository.signOut();
 
-      emit(
-        state.copyWith(
-          status: ProfileStatus.signedOut,
-        ),
-      );
+      emit(state.copyWith(status: ProfileStatus.signedOut));
     } catch (e) {
       emit(
-        state.copyWith(
-          status: ProfileStatus.error,
-          errorMessage: e.toString(),
-        ),
+        state.copyWith(status: ProfileStatus.error, errorMessage: e.toString()),
       );
     }
   }
 
   Future<void> _onDeleteAccountRequested(
-      ProfileDeleteAccountRequested event,
-      Emitter<ProfileState> emit,
-      ) async {
-    emit(
-      state.copyWith(
-        isDeletingAccount: true,
-        errorMessage: null,
-      ),
-    );
+    ProfileDeleteAccountRequested event,
+    Emitter<ProfileState> emit,
+  ) async {
+    emit(state.copyWith(isDeletingAccount: true, errorMessage: null));
 
     try {
       await _repository.deleteAccount();

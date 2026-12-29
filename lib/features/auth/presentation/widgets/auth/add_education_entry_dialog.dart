@@ -6,15 +6,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../data/models/education_models.dart';
 
-enum AddEducationEntityType {
-  school,
-  university,
-  faculty,
-  department,
-}
+enum AddEducationEntityType { school, university, faculty, department }
 
 class AddEducationEntryResult {
   final String nameEn;
@@ -128,7 +122,8 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
           universityType: widget.entityType == AddEducationEntityType.university
               ? _selectedUniversityType
               : null,
-          academicYearSystemId: widget.entityType == AddEducationEntityType.faculty
+          academicYearSystemId:
+              widget.entityType == AddEducationEntityType.faculty
               ? _selectedYearSystemId
               : null,
         ),
@@ -145,9 +140,7 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
       insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24.r),
-        side: BorderSide(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        side: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(22.w, 24.h, 22.w, 20.h),
@@ -219,7 +212,10 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
                   TextField(
                     controller: _nameEnController,
                     enabled: !_isSubmitting,
-                    style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14.sp,
+                    ),
                     decoration: InputDecoration(
                       hintText: 'e.g. Faculty of Engineering',
                       hintStyle: TextStyle(
@@ -270,7 +266,10 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
                     controller: _nameArController,
                     enabled: !_isSubmitting,
                     textDirection: ui.TextDirection.rtl,
-                    style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp),
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14.sp,
+                    ),
                     decoration: InputDecoration(
                       hintText: 'مثال: كلية الهندسة',
                       hintStyle: TextStyle(
@@ -368,7 +367,8 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
                       ),
                     ),
                   ],
-                  if (widget.entityType == AddEducationEntityType.university) ...[
+                  if (widget.entityType ==
+                      AddEducationEntityType.university) ...[
                     SizedBox(height: 14.h),
                     Text(
                       LocaleKeys.eduUniversityTypeLabel.tr(),
@@ -529,16 +529,16 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
                     SizedBox(height: 10.h),
                     Text(
                       _validationError!,
-                      style: TextStyle(
-                        color: AppColors.error,
-                        fontSize: 12.sp,
-                      ),
+                      style: TextStyle(color: AppColors.error, fontSize: 12.sp),
                     ),
                   ],
                   SizedBox(height: 16.h),
                   // Info note
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 10.h,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12.r),
@@ -628,7 +628,9 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
                                     ),
                                   )
                                 : Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 8.w),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 8.w,
+                                    ),
                                     child: Text(
                                       LocaleKeys.eduSaveAndSelect.tr(),
                                       style: TextStyle(

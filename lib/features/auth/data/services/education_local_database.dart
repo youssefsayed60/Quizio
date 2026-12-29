@@ -191,7 +191,9 @@ class EducationLocalDatabase {
       whereArgs: ['seed_version'],
       limit: 1,
     );
-    final countRow = await db.rawQuery('SELECT COUNT(*) AS cnt FROM education_universities');
+    final countRow = await db.rawQuery(
+      'SELECT COUNT(*) AS cnt FROM education_universities',
+    );
     final univCount = (countRow.first['cnt'] as num?)?.toInt() ?? 0;
 
     final rawJson = await rootBundle.loadString(_seedAssetPath);
@@ -205,66 +207,53 @@ class EducationLocalDatabase {
       return;
     }
 
-    debugPrint('[EDUCATION_LOCAL_DB] Seeding local SQLite catalog v$bundleVersion...');
+    debugPrint(
+      '[EDUCATION_LOCAL_DB] Seeding local SQLite catalog v$bundleVersion...',
+    );
     final batch = db.batch();
 
     final gradeSystems = decoded['gradeSystems'] as List<dynamic>? ?? const [];
     for (final rawGs in gradeSystems) {
       final gs = (rawGs as Map).cast<String, dynamic>();
       final gsId = gs['id'].toString();
-      batch.insert(
-        'education_grade_systems',
-        {
-          'id': gsId,
-          'name_en': gs['nameEn'].toString(),
-          'name_ar': gs['nameAr'].toString(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      batch.insert('education_grade_systems', {
+        'id': gsId,
+        'name_en': gs['nameEn'].toString(),
+        'name_ar': gs['nameAr'].toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       final grades = gs['grades'] as List<dynamic>? ?? const [];
       for (final rawGrade in grades) {
         final grade = (rawGrade as Map).cast<String, dynamic>();
-        batch.insert(
-          'education_grades',
-          {
-            'id': grade['id'].toString(),
-            'grade_system_id': gsId,
-            'name_en': grade['nameEn'].toString(),
-            'name_ar': grade['nameAr'].toString(),
-            'sort_order': (grade['sortOrder'] as num?)?.toInt() ?? 0,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        batch.insert('education_grades', {
+          'id': grade['id'].toString(),
+          'grade_system_id': gsId,
+          'name_en': grade['nameEn'].toString(),
+          'name_ar': grade['nameAr'].toString(),
+          'sort_order': (grade['sortOrder'] as num?)?.toInt() ?? 0,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
 
-    final yearSystems = decoded['academicYearSystems'] as List<dynamic>? ?? const [];
+    final yearSystems =
+        decoded['academicYearSystems'] as List<dynamic>? ?? const [];
     for (final rawYs in yearSystems) {
       final ys = (rawYs as Map).cast<String, dynamic>();
       final ysId = ys['id'].toString();
-      batch.insert(
-        'education_academic_year_systems',
-        {
-          'id': ysId,
-          'name_en': ys['nameEn'].toString(),
-          'name_ar': ys['nameAr'].toString(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      batch.insert('education_academic_year_systems', {
+        'id': ysId,
+        'name_en': ys['nameEn'].toString(),
+        'name_ar': ys['nameAr'].toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       final years = ys['years'] as List<dynamic>? ?? const [];
       for (final rawYear in years) {
         final year = (rawYear as Map).cast<String, dynamic>();
-        batch.insert(
-          'education_academic_years',
-          {
-            'id': year['id'].toString(),
-            'year_system_id': ysId,
-            'name_en': year['nameEn'].toString(),
-            'name_ar': year['nameAr'].toString(),
-            'sort_order': (year['sortOrder'] as num?)?.toInt() ?? 0,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        batch.insert('education_academic_years', {
+          'id': year['id'].toString(),
+          'year_system_id': ysId,
+          'name_en': year['nameEn'].toString(),
+          'name_ar': year['nameAr'].toString(),
+          'sort_order': (year['sortOrder'] as num?)?.toInt() ?? 0,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
 
@@ -316,14 +305,15 @@ class EducationLocalDatabase {
       );
     }
 
-    batch.insert(
-      'education_meta',
-      {'key': 'seed_version', 'value': '$bundleVersion'},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    batch.insert('education_meta', {
+      'key': 'seed_version',
+      'value': '$bundleVersion',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     await batch.commit(noResult: true);
-    debugPrint('[EDUCATION_LOCAL_DB] Seeded local SQLite catalog v$bundleVersion');
+    debugPrint(
+      '[EDUCATION_LOCAL_DB] Seeded local SQLite catalog v$bundleVersion',
+    );
   }
 
   Future<String?> getMeta(String key) async {
@@ -340,18 +330,20 @@ class EducationLocalDatabase {
 
   Future<void> setMeta(String key, String value) async {
     final db = await database;
-    await db.insert(
-      'education_meta',
-      {'key': key, 'value': value},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('education_meta', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<EducationGradeSystem>> getGradeSystems() async {
     await ensureSeeded();
     final db = await database;
     final sysRows = await db.query('education_grade_systems');
-    final gradeRows = await db.query('education_grades', orderBy: 'sort_order ASC');
+    final gradeRows = await db.query(
+      'education_grades',
+      orderBy: 'sort_order ASC',
+    );
 
     final gradesBySystem = <String, List<EducationGradeOption>>{};
     for (final row in gradeRows) {
@@ -376,7 +368,9 @@ class EducationLocalDatabase {
     }).toList();
   }
 
-  Future<List<EducationGradeOption>> getGradesForSystem(String gradeSystemId) async {
+  Future<List<EducationGradeOption>> getGradesForSystem(
+    String gradeSystemId,
+  ) async {
     await ensureSeeded();
     final db = await database;
     final rows = await db.query(
@@ -482,8 +476,7 @@ class EducationLocalDatabase {
     final normAr = EducationNormalizer.normalizeAr(nameAr);
     final rows = await db.query(
       'education_schools',
-      where:
-          "(normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?)",
+      where: "(normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?)",
       whereArgs: [normEn, normAr],
       limit: 1,
     );
@@ -501,8 +494,7 @@ class EducationLocalDatabase {
     final normAr = EducationNormalizer.normalizeAr(nameAr);
     final rows = await db.query(
       'education_universities',
-      where:
-          "(normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?)",
+      where: "(normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?)",
       whereArgs: [normEn, normAr],
       limit: 1,
     );
@@ -521,8 +513,7 @@ class EducationLocalDatabase {
     final normAr = EducationNormalizer.normalizeAr(nameAr);
     final rows = await db.query(
       'education_faculties',
-      where:
-          "university_id = ? AND ((normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?))",
+      where: "university_id = ? AND ((normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?))",
       whereArgs: [universityId, normEn, normAr],
       limit: 1,
     );
@@ -541,8 +532,7 @@ class EducationLocalDatabase {
     final normAr = EducationNormalizer.normalizeAr(nameAr);
     final rows = await db.query(
       'education_departments',
-      where:
-          "faculty_id = ? AND ((normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?))",
+      where: "faculty_id = ? AND ((normalized_en != '' AND normalized_en = ?) OR (normalized_ar != '' AND normalized_ar = ?))",
       whereArgs: [facultyId, normEn, normAr],
       limit: 1,
     );
@@ -651,23 +641,19 @@ class EducationLocalDatabase {
     final db = await database;
     final batch = db.batch();
     for (final gs in items) {
-      batch.insert(
-        'education_grade_systems',
-        {'id': gs.id, 'name_en': gs.nameEn, 'name_ar': gs.nameAr},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      batch.insert('education_grade_systems', {
+        'id': gs.id,
+        'name_en': gs.nameEn,
+        'name_ar': gs.nameAr,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       for (final g in gs.grades) {
-        batch.insert(
-          'education_grades',
-          {
-            'id': g.id,
-            'grade_system_id': gs.id,
-            'name_en': g.nameEn,
-            'name_ar': g.nameAr,
-            'sort_order': g.sortOrder,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        batch.insert('education_grades', {
+          'id': g.id,
+          'grade_system_id': gs.id,
+          'name_en': g.nameEn,
+          'name_ar': g.nameAr,
+          'sort_order': g.sortOrder,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
     await batch.commit(noResult: true);
@@ -681,29 +667,21 @@ class EducationLocalDatabase {
     final batch = db.batch();
     for (final ys in rawSystems) {
       final ysId = ys['id'].toString();
-      batch.insert(
-        'education_academic_year_systems',
-        {
-          'id': ysId,
-          'name_en': (ys['nameEn'] ?? '').toString(),
-          'name_ar': (ys['nameAr'] ?? '').toString(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      batch.insert('education_academic_year_systems', {
+        'id': ysId,
+        'name_en': (ys['nameEn'] ?? '').toString(),
+        'name_ar': (ys['nameAr'] ?? '').toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       final years = ys['years'] as List<dynamic>? ?? const [];
       for (final rawYear in years) {
         final year = (rawYear as Map).cast<String, dynamic>();
-        batch.insert(
-          'education_academic_years',
-          {
-            'id': year['id'].toString(),
-            'year_system_id': ysId,
-            'name_en': (year['nameEn'] ?? '').toString(),
-            'name_ar': (year['nameAr'] ?? '').toString(),
-            'sort_order': (year['sortOrder'] as num?)?.toInt() ?? 0,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        batch.insert('education_academic_years', {
+          'id': year['id'].toString(),
+          'year_system_id': ysId,
+          'name_en': (year['nameEn'] ?? '').toString(),
+          'name_ar': (year['nameAr'] ?? '').toString(),
+          'sort_order': (year['sortOrder'] as num?)?.toInt() ?? 0,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
     await batch.commit(noResult: true);

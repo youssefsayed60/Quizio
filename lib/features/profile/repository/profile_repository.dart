@@ -14,6 +14,7 @@ abstract class ProfileRepository {
     required String displayName,
     required String username,
     required String academicTrack,
+    ProfileEducation? education,
     required String bio,
     String? photoDataUrl,
     bool clearPhotoUrl = false,
@@ -84,6 +85,7 @@ class FirestoreProfileRepository implements ProfileRepository {
     required String displayName,
     required String username,
     required String academicTrack,
+    ProfileEducation? education,
     required String bio,
     String? photoDataUrl,
     bool clearPhotoUrl = false,
@@ -131,6 +133,7 @@ class FirestoreProfileRepository implements ProfileRepository {
         'username': normalizedUsername,
         'academicTrack': trimmedTrack,
         'bio': trimmedBio,
+        if (education != null) ...education.toFirestoreMap(),
       };
 
       if (clearPhotoUrl) {
@@ -163,6 +166,7 @@ class FirestoreProfileRepository implements ProfileRepository {
       username: normalizedUsername,
       clearAcademicTrackKey: true,
       academicTrack: trimmedTrack,
+      education: education,
       clearBioKey: true,
       bio: trimmedBio,
       // Photo fields depend on your UserProfileModel implementation.

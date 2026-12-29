@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quizio/core/widgets/app_dialogs.dart';
+import 'package:quizio/core/widgets/app_snackbar.dart';
 import 'package:quizio/core/widgets/app_top_bar.dart';
+import 'package:quizio/core/widgets/fade_slide_in.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
@@ -16,9 +18,7 @@ import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
 import '../models/user_profile_model.dart';
-import '../widgets/achievements_section.dart';
 import '../widgets/edit_profile_bottom_sheet.dart';
-import '../widgets/mastery_ranking_section.dart';
 import '../widgets/preferences_systems_section.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/profile_motion.dart';
@@ -50,7 +50,7 @@ class _ProfileView extends StatelessWidget {
     return BlocConsumer<ProfileBloc, ProfileState>(
       listener: (context, state) {
         if (state.status == ProfileStatus.signedOut) {
-          _showSnackBar(
+          AppSnackBar.showInfo(
             context,
             LocaleKeys.signedOutMessage.tr(
               namedArgs: {'app': AppConstants.appName},
@@ -61,7 +61,10 @@ class _ProfileView extends StatelessWidget {
         }
 
         if (state.status == ProfileStatus.accountDeleted) {
-          _showSnackBar(context, 'Your account has been deleted successfully.');
+          AppSnackBar.showSuccess(
+            context,
+            'Your account has been deleted successfully.',
+          );
 
           AppRouter.goToAuth(context);
         }
@@ -69,7 +72,7 @@ class _ProfileView extends StatelessWidget {
         // Display errors from profile updates or account deletion.
         if (state.errorMessage != null &&
             state.status == ProfileStatus.loaded) {
-          _showSnackBar(context, state.errorMessage!);
+          AppSnackBar.showError(context, state.errorMessage!);
         }
       },
       builder: (context, state) {
@@ -95,18 +98,6 @@ class _ProfileView extends StatelessWidget {
         );
       },
     );
-  }
-
-  void _showSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: AppColors.surface,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 }
 
@@ -154,40 +145,14 @@ class _ProfileLoadedBody extends StatelessWidget {
                   SizedBox(height: AppConstants.sectionSpacing.h),
 
                   FadeSlideIn(
-                    index: 1,
-                    child: MasteryRankingSection(profile: profile),
-                  ),
-
-                  SizedBox(height: AppConstants.sectionSpacing.h),
-
-                  FadeSlideIn(
                     index: 2,
-                    child: AchievementsSection(
-                      profile: profile,
-                      onViewAllTap: () {
-                        _showSnackBar(
-                          context,
-                          LocaleKeys.comingSoon.tr(
-                            namedArgs: {
-                              'feature': LocaleKeys.achievements.tr(),
-                            },
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  SizedBox(height: AppConstants.sectionSpacing.h),
-
-                  FadeSlideIn(
-                    index: 3,
                     child: RecentBattlesSection(battles: profile.recentBattles),
                   ),
 
                   SizedBox(height: AppConstants.sectionSpacing.h),
 
                   FadeSlideIn(
-                    index: 4,
+                    index: 3,
                     child: PreferencesSystemsSection(
                       profile: profile,
 
@@ -199,10 +164,6 @@ class _ProfileLoadedBody extends StatelessWidget {
                       onThemeToggled: (isDark) {
                         getIt<AppSettingsCubit>().setDarkTheme(isDark);
                         bloc.add(ProfileThemeModeToggled(isDark));
-                      },
-
-                      onPushAlertsToggled: (enabled) {
-                        bloc.add(ProfilePushAlertsToggled(enabled));
                       },
 
                       onSignOutTap: () {
@@ -285,6 +246,7 @@ class _ProfileLoadedBody extends StatelessWidget {
             required String displayName,
             required String username,
             required String academicTrack,
+            ProfileEducation? education,
             required String bio,
             String? photoDataUrl,
             bool clearPhotoUrl = false,
@@ -294,27 +256,16 @@ class _ProfileLoadedBody extends StatelessWidget {
                 displayName: displayName,
                 username: username,
                 academicTrack: academicTrack,
+                education: education,
                 bio: bio,
                 photoDataUrl: photoDataUrl,
                 clearPhotoUrl: clearPhotoUrl,
               ),
             );
 
-            _showSnackBar(context, LocaleKeys.profileUpdated.tr());
+            AppSnackBar.showSuccess(context, LocaleKeys.profileUpdated.tr());
           },
     );
-  }
-
-  void _showSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: AppColors.surface,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 }
 

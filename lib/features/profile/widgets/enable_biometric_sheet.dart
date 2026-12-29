@@ -58,8 +58,7 @@ class _EnableBiometricSheetState extends State<EnableBiometricSheet> {
     final store = getIt<BiometricLoginService>();
 
     // 1. Verify the password belongs to this account.
-    final verifyError =
-        await security.verifyPassword(_passwordCtrl.text);
+    final verifyError = await security.verifyPassword(_passwordCtrl.text);
     if (verifyError != null) {
       _fail(verifyError);
       return;
@@ -77,10 +76,7 @@ class _EnableBiometricSheetState extends State<EnableBiometricSheet> {
     // 3. Store the credential encrypted on this device.
     final email = FirebaseAuth.instance.currentUser?.email ?? '';
     try {
-      await store.saveCredentials(
-        email: email,
-        password: _passwordCtrl.text,
-      );
+      await store.saveCredentials(email: email, password: _passwordCtrl.text);
     } catch (_) {
       _fail(LocaleKeys.biometricEnableFailed.tr());
       return;
@@ -138,9 +134,7 @@ class _EnableBiometricSheetState extends State<EnableBiometricSheet> {
                   Expanded(
                     child: Text(
                       LocaleKeys.enableBiometricSignIn.tr(),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleLarge
+                      style: Theme.of(context).textTheme.titleLarge
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -167,8 +161,7 @@ class _EnableBiometricSheetState extends State<EnableBiometricSheet> {
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
                     ),
-                    onPressed: () =>
-                        setState(() => _obscure = !_obscure),
+                    onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),
               ),

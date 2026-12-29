@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_dialogs.dart';
 import '../data/services/profile_photo_service.dart';
 import '../models/user_profile_model.dart';
 import 'profile_avatar_image.dart';
@@ -14,6 +15,7 @@ class EditProfileBottomSheet extends StatefulWidget {
     required String displayName,
     required String username,
     required String academicTrack,
+    ProfileEducation? education,
     required String bio,
     String? photoDataUrl,
     bool clearPhotoUrl,
@@ -33,6 +35,7 @@ class EditProfileBottomSheet extends StatefulWidget {
       required String displayName,
       required String username,
       required String academicTrack,
+      ProfileEducation? education,
       required String bio,
       String? photoDataUrl,
       bool clearPhotoUrl,
@@ -57,7 +60,14 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _usernameController;
   late final TextEditingController _trackController;
-  late final TextEditingController _bioController;
+  late final TextEditingController _schoolController;
+  late final TextEditingController _gradeController;
+  late final TextEditingController _universityController;
+  late final TextEditingController _facultyController;
+  late final TextEditingController _departmentController;
+  late final TextEditingController _yearController;
+  late final TextEditingController _graduationYearController;
+  late final String _preservedBio;
   bool _isSaving = false;
   bool _isPickingPhoto = false;
   String? _errorMessage;
@@ -74,10 +84,24 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     final trackText = profile.academicTrackKey != null
         ? profile.academicTrackKey!.tr()
         : profile.academicTrack;
-    final bioText = profile.bioKey != null ? profile.bioKey!.tr() : profile.bio;
     _trackController = TextEditingController(text: trackText);
-    _bioController = TextEditingController(text: bioText);
+    final edu = profile.education;
+    _schoolController = TextEditingController(text: edu.school);
+    _gradeController = TextEditingController(text: edu.grade);
+    _universityController = TextEditingController(text: edu.university);
+    _facultyController = TextEditingController(text: edu.faculty);
+    _departmentController = TextEditingController(text: edu.department);
+    _yearController = TextEditingController(text: edu.year);
+    _graduationYearController = TextEditingController(
+      text: edu.graduationYear?.toString() ?? '',
+    );
+    final bioText = profile.bioKey != null ? profile.bioKey!.tr() : profile.bio;
+    _preservedBio = bioText;
   }
+
+  /// Structured fields are only available for accounts that have an
+  /// education status; legacy profiles fall back to the single track field.
+  bool get _useStructuredEducation => widget.profile.education.status.isNotEmpty;
 
   String? get _previewPhotoUrl {
     if (_selectedPhotoDataUrl != null) return _selectedPhotoDataUrl;
@@ -88,44 +112,30 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
   bool get _hasPhoto => _previewPhotoUrl?.trim().isNotEmpty == true;
 
   void _showPhotoSourceDialog() {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
+    AppDialogs.showOptions<String>(
+      context,
+      title: LocaleKeys.choosePhotoSource.tr(),
+      icon: Icons.photo_library_outlined,
+      options: [
+        AppDialogOption(
+          value: 'gallery',
+          label: LocaleKeys.photoFromGallery.tr(),
+          icon: Icons.photo_library_outlined,
         ),
-        title: Text(
-          LocaleKeys.choosePhotoSource.tr(),
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-          ),
+        AppDialogOption(
+          value: 'camera',
+          label: LocaleKeys.photoFromCamera.tr(),
+          icon: Icons.photo_camera_outlined,
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(LocaleKeys.photoFromGallery.tr()),
-              onTap: () {
-                Navigator.of(dialogContext).pop();
-                _pickPhoto(_photoService.pickFromGallery);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text(LocaleKeys.photoFromCamera.tr()),
-              onTap: () {
-                Navigator.of(dialogContext).pop();
-                _pickPhoto(_photoService.pickFromCamera);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+      ],
+    ).then((source) {
+      if (!mounted) return;
+      if (source == 'gallery') {
+        _pickPhoto(_photoService.pickFromGallery);
+      } else if (source == 'camera') {
+        _pickPhoto(_photoService.pickFromCamera);
+      }
+    });
   }
 
   Future<void> _pickPhoto(Future<String?> Function() picker) async {
@@ -168,7 +178,13 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     _nameController.dispose();
     _usernameController.dispose();
     _trackController.dispose();
-    _bioController.dispose();
+    _schoolController.dispose();
+    _gradeController.dispose();
+    _universityController.dispose();
+    _facultyController.dispose();
+    _departmentController.dispose();
+    _yearController.dispose();
+    _graduationYearController.dispose();
     super.dispose();
   }
 
@@ -180,12 +196,32 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
       _errorMessage = null;
     });
 
+    ProfileEducation? education;
+    var academicTrack = _trackController.text.trim();
+
+    if (_useStructuredEducation) {
+      final gradYear = int.tryParse(_graduationYearController.text.trim());
+      final edu = ProfileEducation(
+        status: widget.profile.education.status,
+        school: _schoolController.text.trim(),
+        grade: _gradeController.text.trim(),
+        university: _universityController.text.trim(),
+        faculty: _facultyController.text.trim(),
+        department: _departmentController.text.trim(),
+        year: _yearController.text.trim(),
+        graduationYear: gradYear,
+      );
+      academicTrack = _buildAcademicTrack(edu);
+      education = edu;
+    }
+
     try {
       await widget.onSave(
         displayName: _nameController.text.trim(),
         username: _usernameController.text.trim(),
-        academicTrack: _trackController.text.trim(),
-        bio: _bioController.text.trim(),
+        academicTrack: academicTrack,
+        education: education,
+        bio: _preservedBio,
         photoDataUrl: _selectedPhotoDataUrl,
         clearPhotoUrl: _photoRemoved && _selectedPhotoDataUrl == null,
       );
@@ -281,45 +317,43 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
               SizedBox(height: 16.h),
               _buildPhotoSection(),
               SizedBox(height: 18.h),
-              _buildTextField(
-                label: LocaleKeys.displayNameLabel.tr(),
-                controller: _nameController,
-                icon: Icons.person_outline_rounded,
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return 'Please enter a display name';
-                  }
-                  return null;
-                },
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildTextField(
+                      label: LocaleKeys.displayNameLabel.tr(),
+                      controller: _nameController,
+                      icon: Icons.person_outline_rounded,
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter a display name';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: _buildTextField(
+                      label: LocaleKeys.usernameLabel.tr(),
+                      controller: _usernameController,
+                      icon: Icons.alternate_email_rounded,
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter a username';
+                        }
+                        if (val.trim().length < 3) {
+                          return 'Username must be at least 3 characters';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 14.h),
-              _buildTextField(
-                label: LocaleKeys.usernameLabel.tr(),
-                controller: _usernameController,
-                icon: Icons.alternate_email_rounded,
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return 'Please enter a username';
-                  }
-                  if (val.trim().length < 3) {
-                    return 'Username must be at least 3 characters';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 14.h),
-              _buildTextField(
-                label: LocaleKeys.academicTrackLabel.tr(),
-                controller: _trackController,
-                icon: Icons.school_outlined,
-              ),
-              SizedBox(height: 14.h),
-              _buildTextField(
-                label: LocaleKeys.bioLabel.tr(),
-                controller: _bioController,
-                icon: Icons.format_quote_rounded,
-                maxLines: 3,
-              ),
+              _buildEducationFields(),
               SizedBox(height: 24.h),
               Row(
                 children: [
@@ -478,11 +512,151 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     );
   }
 
+  String _buildAcademicTrack(ProfileEducation edu) {
+    final List<String> parts;
+    switch (edu.status) {
+      case 'school_student':
+        parts = [edu.school, edu.grade];
+      case 'university_student':
+        parts = [edu.university, edu.faculty, edu.department, edu.year];
+      case 'graduated':
+        parts = [
+          edu.university,
+          edu.faculty,
+          edu.department,
+          if (edu.graduationYear != null) '${edu.graduationYear}',
+        ];
+      default:
+        parts = [edu.university, edu.faculty, edu.department, edu.year];
+    }
+    return parts.where((e) => e.isNotEmpty).join(' • ');
+  }
+
+  Widget _buildEducationFields() {
+    if (!_useStructuredEducation) {
+      return _buildTextField(
+        label: LocaleKeys.academicTrackLabel.tr(),
+        controller: _trackController,
+        icon: Icons.school_outlined,
+      );
+    }
+
+    switch (widget.profile.education.status) {
+      case 'school_student':
+        return Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _buildTextField(
+                    label: LocaleKeys.eduSchoolLabel.tr(),
+                    controller: _schoolController,
+                    icon: Icons.school_outlined,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: _buildTextField(
+                    label: LocaleKeys.eduGradeLabel.tr(),
+                    controller: _gradeController,
+                    icon: Icons.class_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      case 'university_student':
+        return Column(
+          children: [
+            _buildTextField(
+              label: LocaleKeys.eduUniversityLabel.tr(),
+              controller: _universityController,
+              icon: Icons.account_balance_outlined,
+            ),
+            SizedBox(height: 14.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _buildTextField(
+                    label: LocaleKeys.eduFacultyLabel.tr(),
+                    controller: _facultyController,
+                    icon: Icons.domain_outlined,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: _buildTextField(
+                    label: LocaleKeys.eduDepartmentLabel.tr(),
+                    controller: _departmentController,
+                    icon: Icons.menu_book_outlined,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 14.h),
+            _buildTextField(
+              label: LocaleKeys.eduAcademicYearLabel.tr(),
+              controller: _yearController,
+              icon: Icons.event_outlined,
+            ),
+          ],
+        );
+      case 'graduated':
+        return Column(
+          children: [
+            _buildTextField(
+              label: LocaleKeys.eduUniversityLabel.tr(),
+              controller: _universityController,
+              icon: Icons.account_balance_outlined,
+            ),
+            SizedBox(height: 14.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _buildTextField(
+                    label: LocaleKeys.eduFacultyLabel.tr(),
+                    controller: _facultyController,
+                    icon: Icons.domain_outlined,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: _buildTextField(
+                    label: LocaleKeys.eduDepartmentLabel.tr(),
+                    controller: _departmentController,
+                    icon: Icons.menu_book_outlined,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 14.h),
+            _buildTextField(
+              label: LocaleKeys.eduGraduationYearLabel.tr(),
+              controller: _graduationYearController,
+              icon: Icons.workspace_premium_outlined,
+              keyboardType: TextInputType.number,
+            ),
+          ],
+        );
+      default:
+        return _buildTextField(
+          label: LocaleKeys.academicTrackLabel.tr(),
+          controller: _trackController,
+          icon: Icons.school_outlined,
+        );
+    }
+  }
+
   Widget _buildTextField({
     required String label,
     required TextEditingController controller,
     required IconData icon,
     int maxLines = 1,
+    TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
     final textTheme = Theme.of(context).textTheme;
@@ -502,6 +676,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
         TextFormField(
           controller: controller,
           maxLines: maxLines,
+          keyboardType: keyboardType,
           validator: validator,
           style: textTheme.bodyMedium?.copyWith(
             color: AppColors.textPrimary,

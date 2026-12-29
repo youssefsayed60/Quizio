@@ -22,9 +22,9 @@ class PerformanceAnalyticsService {
     required QuizHistoryRemoteService remoteHistory,
     required QuizStorageService quizStorage,
     required FlashcardRepository flashcardRepo,
-  })  : _remoteHistory = remoteHistory,
-        _quizStorage = quizStorage,
-        _flashcardRepo = flashcardRepo;
+  }) : _remoteHistory = remoteHistory,
+       _quizStorage = quizStorage,
+       _flashcardRepo = flashcardRepo;
 
   /// Runs the full performance analysis. Safe to call repeatedly — results
   /// always reflect the latest stored attempts and reviews.
@@ -41,8 +41,10 @@ class PerformanceAnalyticsService {
 
     final topicStats = _aggregateTopicStats(attempts);
     final deckStats = await _aggregateDeckStats();
-    final dueFlashcardCount =
-        deckStats.fold<int>(0, (sum, d) => sum + d.dueCount);
+    final dueFlashcardCount = deckStats.fold<int>(
+      0,
+      (sum, d) => sum + d.dueCount,
+    );
 
     final weakTopics = _selectWeakTopics(topicStats);
     final recommendations = _buildRecommendations(
@@ -98,8 +100,8 @@ class PerformanceAnalyticsService {
         final topic = answer.academicTopic.trim().isNotEmpty
             ? answer.academicTopic.trim()
             : (attempt.knowledgeDomain.trim().isNotEmpty
-                ? attempt.knowledgeDomain.trim()
-                : 'General');
+                  ? attempt.knowledgeDomain.trim()
+                  : 'General');
         final domain = attempt.knowledgeDomain.trim().isNotEmpty
             ? attempt.knowledgeDomain.trim()
             : 'General';
@@ -126,21 +128,22 @@ class PerformanceAnalyticsService {
       }
     }
 
-    final stats = map.values
-        .map(
-          (a) => TopicStat(
-            topic: a.topic,
-            knowledgeDomain: a.domain,
-            answered: a.answered,
-            correct: a.correct,
-            incorrect: a.incorrect,
-            lastIncorrectAt: a.lastIncorrectAt,
-            lastActivityAt: a.lastActivityAt,
-          ),
-        )
-        .toList()
-      // Most practiced topics first for stable ordering.
-      ..sort((a, b) => b.answered.compareTo(a.answered));
+    final stats =
+        map.values
+            .map(
+              (a) => TopicStat(
+                topic: a.topic,
+                knowledgeDomain: a.domain,
+                answered: a.answered,
+                correct: a.correct,
+                incorrect: a.incorrect,
+                lastIncorrectAt: a.lastIncorrectAt,
+                lastActivityAt: a.lastActivityAt,
+              ),
+            )
+            .toList()
+          // Most practiced topics first for stable ordering.
+          ..sort((a, b) => b.answered.compareTo(a.answered));
     return stats;
   }
 
@@ -249,10 +252,12 @@ class PerformanceAnalyticsService {
     for (final deck in deckStats) {
       if (recs.length >= maxRecommendations) break;
       final matchesWeak = weakTopics.any(
-        (t) => _textMatches(t.topic, deck.subject) ||
+        (t) =>
+            _textMatches(t.topic, deck.subject) ||
             _textMatches(t.topic, deck.title),
       );
-      final needsPractice = deck.dueCount > 0 ||
+      final needsPractice =
+          deck.dueCount > 0 ||
           (deck.totalReviews > 0 && deck.accuracy < weakTopicThreshold);
       if (!matchesWeak && !needsPractice) continue;
       if (!usedDeckIds.add(deck.deckId)) continue;
@@ -362,8 +367,7 @@ class PerformanceAnalyticsService {
 
   static double _overallAccuracy(List<QuizAttemptModel> attempts) {
     if (attempts.isEmpty) return 0;
-    final total =
-        attempts.fold<double>(0, (s, a) => s + a.scorePercentage);
+    final total = attempts.fold<double>(0, (s, a) => s + a.scorePercentage);
     return double.parse((total / attempts.length).toStringAsFixed(1));
   }
 }

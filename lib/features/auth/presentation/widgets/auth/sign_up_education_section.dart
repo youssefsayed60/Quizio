@@ -99,9 +99,7 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
         _departments = const [];
         _academicYears = const [];
       });
-      widget.onChanged(
-        EducationSelection(status: newStatus),
-      );
+      widget.onChanged(EducationSelection(status: newStatus));
     } else {
       // Preserve selected university/faculty/department when switching between University Student & Graduated,
       // while resetting year/graduation year appropriately.
@@ -134,10 +132,7 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
 
   Future<void> _onSchoolSelected(EducationSchool school) async {
     widget.onChanged(
-      EducationSelection(
-        status: EducationStatus.schoolStudent,
-        school: school,
-      ),
+      EducationSelection(status: EducationStatus.schoolStudent, school: school),
     );
     await _loadGrades(school);
   }
@@ -174,8 +169,9 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
       _loadingFaculties = true;
     });
     try {
-      final faculties =
-          await _repository.getFacultiesForUniversity(university.id);
+      final faculties = await _repository.getFacultiesForUniversity(
+        university.id,
+      );
       if (!mounted) return;
       setState(() {
         _faculties = faculties;
@@ -202,7 +198,9 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
       _loadingDepartments = true;
     });
     try {
-      final departments = await _repository.getDepartmentsForFaculty(faculty.id);
+      final departments = await _repository.getDepartmentsForFaculty(
+        faculty.id,
+      );
       if (!mounted) return;
       setState(() {
         _departments = departments;
@@ -640,8 +638,9 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
           hintText: LocaleKeys.eduGraduationYearHint.tr(),
           icon: Icons.event_available_outlined,
           selectedValue: sel.graduationYear,
-          selectedDisplayText:
-              sel.graduationYear != null ? '${sel.graduationYear}' : null,
+          selectedDisplayText: sel.graduationYear != null
+              ? '${sel.graduationYear}'
+              : null,
           items: gradYearItems,
           searchable: true,
           onSelected: (yr) =>
@@ -691,7 +690,9 @@ class _StatusChip extends StatelessWidget {
             Icon(
               icon,
               size: 18,
-              color: selected ? AppColors.primaryLight : AppColors.textSecondary,
+              color: selected
+                  ? AppColors.primaryLight
+                  : AppColors.textSecondary,
             ),
             const SizedBox(height: 5),
             Text(
@@ -700,7 +701,9 @@ class _StatusChip extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                color: selected
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
                 fontSize: 11,
                 fontWeight: selected ? FontWeight.bold : FontWeight.w500,
               ),

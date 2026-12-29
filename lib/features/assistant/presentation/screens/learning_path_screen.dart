@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/gradient_progress_bar.dart';
 import '../../data/models/assistant_models.dart';
 import '../../data/services/learning_path_service.dart';
+import '../widgets/learning_path_roadmap.dart';
 
 /// Personalized learning path: academic topics organized into sections with
 /// per-step progress, prioritized by weak areas and overdue revisions.
@@ -26,6 +27,7 @@ class _LearningPathScreenState extends State<LearningPathScreen> {
   LearningPath? _path;
   bool _loading = true;
   bool _failed = false;
+  bool _roadmapView = false;
 
   @override
   void initState() {
@@ -96,6 +98,14 @@ class _LearningPathScreenState extends State<LearningPathScreen> {
               title: LocaleKeys.learningPathTitle.tr(),
               subtitle: LocaleKeys.learningPathSubtitle.tr(),
             ),
+            if (!_loading &&
+                !_failed &&
+                _path != null &&
+                !_path!.isEmpty)
+              _ViewModeToggle(
+                roadmap: _roadmapView,
+                onChanged: (value) => setState(() => _roadmapView = value),
+              ),
             Expanded(child: _buildBody()),
           ],
         ),
@@ -129,12 +139,7 @@ class _LearningPathScreenState extends State<LearningPathScreen> {
       backgroundColor: AppColors.surface,
       onRefresh: _load,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16.w,
-          12.h,
-          16.w,
-          28.h,
-        ),
+        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
         children: [
           _ProgressHeader(path: path),
           if (path.nextActivity != null) ...[
@@ -145,17 +150,117 @@ class _LearningPathScreenState extends State<LearningPathScreen> {
             ),
           ],
           SizedBox(height: 18.h),
-          ...path.sections.map(
-            (section) => Padding(
-              padding: EdgeInsets.only(bottom: 14.h),
-              child: _SectionCard(
-                section: section,
-                onStepTap: _runActivity,
-                onMarkDone: _markDone,
+          if (_roadmapView)
+            LearningPathRoadmap(
+              path: path,
+              onStepTap: _runActivity,
+              onMarkDone: _markDone,
+            )
+          else
+            ...path.sections.map(
+              (section) => Padding(
+                padding: EdgeInsets.only(bottom: 14.h),
+                child: _SectionCard(
+                  section: section,
+                  onStepTap: _runActivity,
+                  onMarkDone: _markDone,
+                ),
               ),
             ),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Segmented List/Roadmap switch shown above the learning path content.
+class _ViewModeToggle extends StatelessWidget {
+  final bool roadmap;
+  final ValueChanged<bool> onChanged;
+
+  const _ViewModeToggle({required this.roadmap, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 10.h),
+      child: Container(
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+        ),
+        child: Row(
+          children: [
+            _segment(
+              context,
+              icon: Icons.view_list_rounded,
+              label: LocaleKeys.learningPathViewList.tr(),
+              selected: !roadmap,
+              onTap: () => onChanged(false),
+            ),
+            _segment(
+              context,
+              icon: Icons.route_rounded,
+              label: LocaleKeys.learningPathViewRoadmap.tr(),
+              selected: roadmap,
+              onTap: () => onChanged(true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _segment(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.symmetric(vertical: 9.h),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.18)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16.sp,
+                color: selected
+                    ? AppColors.primaryLight
+                    : AppColors.textSecondary,
+              ),
+              SizedBox(width: 6.w),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: selected
+                        ? AppColors.primaryLight
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -181,8 +286,11 @@ class _ProgressHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.route_rounded,
-                  size: 20.sp, color: AppColors.primaryLight),
+              Icon(
+                Icons.route_rounded,
+                size: 20.sp,
+                color: AppColors.primaryLight,
+              ),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
@@ -193,24 +301,22 @@ class _ProgressHeader extends StatelessWidget {
                     },
                   ),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               Text(
                 '$percent%',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primaryLight,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryLight,
+                ),
               ),
             ],
           ),
           SizedBox(height: 12.h),
-          GradientProgressBar(
-            progress: path.overallProgress.clamp(0.0, 1.0),
-          ),
+          GradientProgressBar(progress: path.overallProgress.clamp(0.0, 1.0)),
         ],
       ),
     );
@@ -282,11 +388,10 @@ class _NextActivityCard extends StatelessWidget {
                       activity.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style:
-                          Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
-                              ),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
@@ -294,15 +399,18 @@ class _NextActivityCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                            fontSize: 11.5.sp,
-                          ),
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5.sp,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.play_arrow_rounded,
-                  size: 26.sp, color: AppColors.primaryLight),
+              Icon(
+                Icons.play_arrow_rounded,
+                size: 26.sp,
+                color: AppColors.primaryLight,
+              ),
             ],
           ),
         ),
@@ -343,22 +451,18 @@ class _SectionCard extends StatelessWidget {
                     children: [
                       Text(
                         section.title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
-                            ),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                       SizedBox(height: 2.h),
                       Text(
                         '${section.doneCount}/${section.totalCount} ${LocaleKeys.learningPathStepsDone.tr()}',
-                        style:
-                            Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 11.sp,
-                                ),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 11.sp,
+                        ),
                       ),
                     ],
                   ),
@@ -366,9 +470,9 @@ class _SectionCard extends StatelessWidget {
                 Text(
                   '${(section.progress * 100).round()}%',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primaryLight,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryLight,
+                  ),
                 ),
               ],
             ),
@@ -426,14 +530,13 @@ class _StepTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: isDone
-                              ? AppColors.textMuted
-                              : AppColors.textPrimary,
-                          decoration:
-                              isDone ? TextDecoration.lineThrough : null,
-                          fontSize: 13.sp,
-                        ),
+                      fontWeight: FontWeight.w600,
+                      color: isDone
+                          ? AppColors.textMuted
+                          : AppColors.textPrimary,
+                      decoration: isDone ? TextDecoration.lineThrough : null,
+                      fontSize: 13.sp,
+                    ),
                   ),
                   SizedBox(height: 2.h),
                   Text(
@@ -441,9 +544,9 @@ class _StepTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontSize: 11.sp,
-                        ),
+                      color: AppColors.textSecondary,
+                      fontSize: 11.sp,
+                    ),
                   ),
                 ],
               ),
@@ -463,12 +566,18 @@ class _StepTile extends StatelessWidget {
                 ),
               ),
             if (isDone)
-              Icon(Icons.check_circle_rounded,
-                  size: 20.sp, color: AppColors.success)
+              Icon(
+                Icons.check_circle_rounded,
+                size: 20.sp,
+                color: AppColors.success,
+              )
             else
               IconButton(
-                icon: Icon(Icons.check_circle_outline_rounded,
-                    size: 20.sp, color: AppColors.textMuted),
+                icon: Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: 20.sp,
+                  color: AppColors.textMuted,
+                ),
                 tooltip: LocaleKeys.learningPathMarkDone.tr(),
                 visualDensity: VisualDensity.compact,
                 onPressed: onMarkDone,
@@ -494,12 +603,21 @@ class _StepIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color) = switch (step.type) {
-      PathStepType.explain => (Icons.auto_awesome_rounded, AppColors.secondaryLight),
+      PathStepType.explain => (
+        Icons.auto_awesome_rounded,
+        AppColors.secondaryLight,
+      ),
       PathStepType.flashcards => (Icons.style_rounded, AppColors.primaryLight),
       PathStepType.quiz => (Icons.quiz_rounded, AppColors.tertiaryLight),
       PathStepType.revision => (Icons.autorenew_rounded, AppColors.success),
-      PathStepType.generateQuiz => (Icons.add_task_rounded, AppColors.primaryLight),
-      PathStepType.reviewMaterial => (Icons.description_rounded, AppColors.primaryLight),
+      PathStepType.generateQuiz => (
+        Icons.add_task_rounded,
+        AppColors.primaryLight,
+      ),
+      PathStepType.reviewMaterial => (
+        Icons.description_rounded,
+        AppColors.primaryLight,
+      ),
     };
 
     return Container(
@@ -534,23 +652,21 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.route_rounded,
-                size: 52.sp, color: AppColors.textMuted),
+            Icon(Icons.route_rounded, size: 52.sp, color: AppColors.textMuted),
             SizedBox(height: 14.h),
             Text(
               LocaleKeys.learningPathEmptyTitle.tr(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 8.h),
             Text(
               LocaleKeys.learningPathEmptySubtitle.tr(),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
             SizedBox(height: 18.h),
             ElevatedButton.icon(
@@ -576,14 +692,16 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.error_outline_rounded,
-              size: 44.sp, color: AppColors.error),
+          Icon(
+            Icons.error_outline_rounded,
+            size: 44.sp,
+            color: AppColors.error,
+          ),
           SizedBox(height: 12.h),
           Text(
             LocaleKeys.loadError.tr(),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.textSecondary),
           ),
           SizedBox(height: 14.h),
           ElevatedButton(

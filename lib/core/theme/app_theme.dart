@@ -13,6 +13,11 @@ class AppTheme {
   }) {
     final isDark = brightness == Brightness.dark;
 
+    // AppColors getters are brightness-aware globals — sync the flag BEFORE
+    // resolving any palette color, otherwise the theme is built with the
+    // previous brightness and toggling feels broken.
+    AppColors.isDark = isDark;
+
     final isArabic = languageCode == 'ar';
     final baseTextTheme = isArabic
         ? GoogleFonts.cairoTextTheme()

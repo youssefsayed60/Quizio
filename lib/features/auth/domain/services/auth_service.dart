@@ -100,8 +100,9 @@ class AuthService {
 
       if (educationSelection != null) {
         resolvedEducationalLevel = educationSelection.educationalLevelLabel;
-        resolvedUniversity =
-            educationSelection.resolvedUniversityOrSchoolName(isArabic);
+        resolvedUniversity = educationSelection.resolvedUniversityOrSchoolName(
+          isArabic,
+        );
         switch (educationSelection.status) {
           case EducationStatus.schoolStudent:
             resolvedAcademicField =
@@ -110,20 +111,26 @@ class AuthService {
                 educationSelection.grade?.localizedName(isArabic) ?? '';
             break;
           case EducationStatus.universityStudent:
-            final fac = educationSelection.faculty?.localizedName(isArabic) ?? '';
+            final fac =
+                educationSelection.faculty?.localizedName(isArabic) ?? '';
             final dep =
                 educationSelection.department?.localizedName(isArabic) ?? '';
-            resolvedAcademicField =
-                [fac, dep].where((e) => e.isNotEmpty).join(' • ');
+            resolvedAcademicField = [
+              fac,
+              dep,
+            ].where((e) => e.isNotEmpty).join(' • ');
             resolvedAcademicYear =
                 educationSelection.academicYear?.localizedName(isArabic) ?? '';
             break;
           case EducationStatus.graduated:
-            final fac = educationSelection.faculty?.localizedName(isArabic) ?? '';
+            final fac =
+                educationSelection.faculty?.localizedName(isArabic) ?? '';
             final dep =
                 educationSelection.department?.localizedName(isArabic) ?? '';
-            resolvedAcademicField =
-                [fac, dep].where((e) => e.isNotEmpty).join(' • ');
+            resolvedAcademicField = [
+              fac,
+              dep,
+            ].where((e) => e.isNotEmpty).join(' • ');
             resolvedAcademicYear = educationSelection.graduationYear != null
                 ? '${educationSelection.graduationYear}'
                 : '';

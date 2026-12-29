@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../upload/data/models/uploaded_document_model.dart';
 import '../../data/models/flashcard_deck_model.dart';
@@ -171,12 +172,11 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
   }
 
   void _snack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.error : AppColors.surface,
-      ),
-    );
+    if (isError) {
+      AppSnackBar.showError(context, message);
+    } else {
+      AppSnackBar.showSuccess(context, message);
+    }
   }
 
   @override
@@ -189,7 +189,7 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen>
           children: [
             AppTopBar(
               title: 'flashcards.generate_title'.tr(),
-                onBackTap: () => Navigator.of(context).maybePop()
+              onBackTap: () => Navigator.of(context).maybePop(),
             ),
             // Step 1: source
             _StepLabel(step: 1, label: 'flashcards.step_source'.tr()),

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -27,10 +28,10 @@ class GreetingCard extends StatelessWidget {
     final motivationalMessage = allDailyGoalsCompleted
         ? LocaleKeys.motivationAllGoalsDone.tr()
         : stats.streakDays > 0
-            ? LocaleKeys.motivationKeepStreak.tr(
-                namedArgs: {'days': '${stats.streakDays}'},
-              )
-            : LocaleKeys.motivationStartToday.tr();
+        ? LocaleKeys.motivationKeepStreak.tr(
+            namedArgs: {'days': '${stats.streakDays}'},
+          )
+        : LocaleKeys.motivationStartToday.tr();
 
     return Container(
       width: double.infinity,
@@ -46,9 +47,7 @@ class GreetingCard extends StatelessWidget {
             AppColors.primary.withValues(alpha: 0.14),
           ],
         ),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -58,9 +57,7 @@ class GreetingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  LocaleKeys.greetingTitle.tr(
-                    namedArgs: {'name': displayName},
-                  ),
+                  LocaleKeys.greetingTitle.tr(namedArgs: {'name': displayName}),
                   style: textTheme.headlineSmall?.copyWith(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.w700,

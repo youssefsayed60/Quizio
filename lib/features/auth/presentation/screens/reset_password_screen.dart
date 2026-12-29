@@ -1,4 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/services/auth_service.dart';
@@ -54,7 +57,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Future<void> _verifyCode(String rawInput) async {
     final code = _authService.extractOobCode(rawInput);
     if (code.isEmpty) {
-      setState(() => _error = 'Please paste the reset link or code from your email.');
+      setState(() => _error = LocaleKeys.authErrPasteLink.tr());
       return;
     }
 
@@ -83,7 +86,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     if (_oldPasswordController.text.isNotEmpty &&
         _oldPasswordController.text == _passwordController.text) {
       setState(() {
-        _error = 'New password cannot be the same as your old password.';
+        _error = LocaleKeys.authErrSamePassword.tr();
       });
       return;
     }
@@ -107,10 +110,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   String? _passwordValidator(String? v) {
-    if (v == null || v.isEmpty) return 'Please enter a new password';
-    if (v.length < 8) return 'Password must be at least 8 characters';
+    if (v == null || v.isEmpty) {
+      return LocaleKeys.authErrNewPasswordRequired.tr();
+    }
+    if (v.length < 8) return LocaleKeys.authErrPasswordShort.tr();
     if (!RegExp(r'[!@#\$&*~_\-+=]|\d').hasMatch(v)) {
-      return 'Password must contain at least 1 symbol or number';
+      return LocaleKeys.authErrPasswordSymbol.tr();
     }
     return null;
   }
@@ -126,10 +131,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary),
+                  icon: Icon(
+                    Icons.arrow_back_ios_new,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -157,18 +165,30 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.border),
           ),
-          child: const Icon(Icons.lock_reset, color: AppColors.primaryLight, size: 56),
+          child: const Icon(
+            Icons.lock_reset,
+            color: AppColors.primaryLight,
+            size: 56,
+          ),
         ),
         const SizedBox(height: 24),
         Text(
-          'Reset Your Password',
-          style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
+          LocaleKeys.authResetTitle.tr(),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Open the reset link we sent to your email, then paste the full link (or the code) here.',
+          LocaleKeys.authResetSubtitle.tr(),
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.4),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 14,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 28),
         TextFormField(
@@ -176,7 +196,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           enabled: !_isVerifying,
           style: TextStyle(color: AppColors.textPrimary),
           decoration: InputDecoration(
-            hintText: 'Paste reset link or code here',
+            hintText: LocaleKeys.authResetLinkHint.tr(),
             prefixIcon: Icon(Icons.link, color: AppColors.textSecondary),
             suffixIcon: _isVerifying
                 ? const Padding(
@@ -184,7 +204,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     child: SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryLight),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primaryLight,
+                      ),
                     ),
                   )
                 : null,
@@ -192,7 +215,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.error, fontSize: 13)),
+          Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.error, fontSize: 13),
+          ),
         ],
         const SizedBox(height: 24),
         SizedBox(
@@ -201,21 +228,29 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               padding: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+              ),
             ),
             onPressed: _isVerifying
                 ? null
                 : () => _verifyCode(_codeController.text),
             child: Ink(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.secondary]),
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, AppColors.secondary],
+                ),
                 borderRadius: BorderRadius.circular(28),
               ),
               child: Container(
                 alignment: Alignment.center,
-                child: const Text(
-                  'Continue',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                child: Text(
+                  LocaleKeys.authContinue.tr(),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -238,16 +273,30 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: AppColors.border),
             ),
-            child: const Icon(Icons.password, color: AppColors.primaryLight, size: 56),
+            child: const Icon(
+              Icons.password,
+              color: AppColors.primaryLight,
+              size: 56,
+            ),
           ),
           const SizedBox(height: 24),
           Text(
-            'Choose a New Password',
-            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
+            LocaleKeys.authChoosePasswordTitle.tr(),
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 22,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Set a new password for ${_email.isNotEmpty ? _email : 'your account'}',
+            LocaleKeys.authChoosePasswordSubtitle.tr(
+              namedArgs: {
+                'account': _email.isNotEmpty
+                    ? _email
+                    : LocaleKeys.authYourAccount.tr(),
+              },
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
@@ -255,8 +304,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
           // Old Password Field
           Align(
-            alignment: Alignment.centerLeft,
-            child: Text('Old Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              LocaleKeys.authOldPassword.tr(),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
           ),
           const SizedBox(height: 6),
           TextFormField(
@@ -265,14 +321,22 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             style: TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: '••••••••••••',
-              prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
+              prefixIcon: Icon(
+                Icons.lock_outline,
+                color: AppColors.textSecondary,
+              ),
               suffixIcon: IconButton(
-                icon: Icon(_obscureOld ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
+                icon: Icon(
+                  _obscureOld ? Icons.visibility_off : Icons.visibility,
+                  color: AppColors.textSecondary,
+                ),
                 onPressed: () => setState(() => _obscureOld = !_obscureOld),
               ),
             ),
             validator: (v) {
-              if (v == null || v.isEmpty) return 'Please enter your old password';
+              if (v == null || v.isEmpty) {
+                return LocaleKeys.authErrOldPasswordRequired.tr();
+              }
               return null;
             },
           ),
@@ -280,12 +344,25 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
           // New Password Field
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('New Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
-                Text('8+ chars & 1 symbol', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                Text(
+                  LocaleKeys.authNewPasswordLabel.tr(),
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+                Text(
+                  LocaleKeys.authPasswordRule.tr(),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                  ),
+                ),
               ],
             ),
           ),
@@ -296,20 +373,31 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             style: TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: '••••••••••••',
-              prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
+              prefixIcon: Icon(
+                Icons.lock_outline,
+                color: AppColors.textSecondary,
+              ),
               suffixIcon: IconButton(
-                icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
-                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
               ),
             ),
             validator: _passwordValidator,
           ),
           const SizedBox(height: 16),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
-              'Confirm Password',
-              style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+              LocaleKeys.authConfirmPassword.tr(),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -319,21 +407,36 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             style: TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: '••••••••••••',
-              prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
+              prefixIcon: Icon(
+                Icons.lock_outline,
+                color: AppColors.textSecondary,
+              ),
               suffixIcon: IconButton(
-                icon: Icon(_obscureConfirm ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
-                onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                icon: Icon(
+                  _obscureConfirm ? Icons.visibility_off : Icons.visibility,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm),
               ),
             ),
             validator: (v) {
-              if (v == null || v.isEmpty) return 'Please confirm your password';
-              if (v != _passwordController.text) return 'Passwords do not match';
+              if (v == null || v.isEmpty) {
+                return LocaleKeys.authErrConfirmRequired.tr();
+              }
+              if (v != _passwordController.text) {
+                return LocaleKeys.authErrPasswordsMismatch.tr();
+              }
               return null;
             },
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.error, fontSize: 13)),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.error, fontSize: 13),
+            ),
           ],
           const SizedBox(height: 24),
           SizedBox(
@@ -342,21 +445,29 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                ),
               ),
               onPressed: _isSubmitting ? null : _submitNewPassword,
               child: Ink(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [AppColors.primary, AppColors.secondary]),
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, AppColors.secondary],
+                  ),
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: Container(
                   alignment: Alignment.center,
                   child: _isSubmitting
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Reset Password',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                      : Text(
+                          LocaleKeys.authResetPasswordBtn.tr(),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                 ),
               ),
@@ -378,18 +489,30 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.border),
           ),
-          child: const Icon(Icons.check_circle_outline, color: AppColors.success, size: 56),
+          child: const Icon(
+            Icons.check_circle_outline,
+            color: AppColors.success,
+            size: 56,
+          ),
         ),
         const SizedBox(height: 24),
         Text(
-          'Password Updated',
-          style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 22),
+          LocaleKeys.authPasswordUpdatedTitle.tr(),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Your password has been changed successfully. You can now log in with your new password.',
+          LocaleKeys.authPasswordUpdatedBody.tr(),
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.5),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 14,
+            height: 1.5,
+          ),
         ),
         const SizedBox(height: 28),
         SizedBox(
@@ -398,19 +521,27 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               padding: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+              ),
             ),
             onPressed: () => AppRouter.goToAuth(context),
             child: Ink(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.primary, AppColors.secondary]),
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, AppColors.secondary],
+                ),
                 borderRadius: BorderRadius.circular(28),
               ),
               child: Container(
                 alignment: Alignment.center,
-                child: const Text(
-                  'Go to Login',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                child: Text(
+                  LocaleKeys.authGoToLogin.tr(),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

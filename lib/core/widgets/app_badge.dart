@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
@@ -38,18 +39,15 @@ class AppBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (leading != null) ...[
-            leading!,
-            const SizedBox(width: 5),
-          ],
+          if (leading != null) ...[leading!, const SizedBox(width: 5)],
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: textColor,
-                  fontSize: fontSize,
-                  fontWeight: fontWeight,
-                  height: 1.1,
-                ),
+              color: textColor,
+              fontSize: fontSize,
+              fontWeight: fontWeight,
+              height: 1.1,
+            ),
           ),
         ],
       ),
@@ -72,10 +70,7 @@ class StatusDot extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

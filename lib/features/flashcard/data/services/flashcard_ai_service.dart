@@ -44,8 +44,7 @@ class FlashcardAiService {
           items: Schema.object(
             properties: {
               'front': Schema.string(
-                description:
-                    'The question, term, or prompt shown on the front of the card.',
+                description: 'The question, term, or prompt shown on the front of the card.',
               ),
               'back': Schema.string(
                 description:
@@ -70,9 +69,10 @@ class FlashcardAiService {
     final dedupBlock = existingFronts.isEmpty
         ? ''
         : '\n- Do NOT create cards similar to these existing fronts:\n'
-            '${existingFronts.take(80).map((f) => '  • $f').join('\n')}';
+              '${existingFronts.take(80).map((f) => '  • $f').join('\n')}';
 
-    final prompt = '''
+    final prompt =
+        '''
 Create exactly $count high-quality study flashcards from the academic content below.
 - Subject: "${subject ?? deckTitle ?? 'General'}"
 - Each card tests ONE concept: definitions, key facts, formulas, processes, comparisons.
@@ -104,9 +104,7 @@ Create exactly $count high-quality study flashcards from the academic content be
       final rawCards = decoded['cards'] as List<dynamic>? ?? const [];
 
       final drafts = <FlashcardDraft>[];
-      final seen = <String>{
-        for (final f in existingFronts) _normalize(f),
-      };
+      final seen = <String>{for (final f in existingFronts) _normalize(f)};
 
       for (final item in rawCards) {
         final map = (item as Map).cast<String, dynamic>();
@@ -115,13 +113,15 @@ Create exactly $count high-quality study flashcards from the academic content be
         if (front.isEmpty || back.isEmpty) continue;
         final key = _normalize(front);
         if (!seen.add(key)) continue; // duplicate -> skip
-        drafts.add(FlashcardDraft(
-          id: _uuid.v4(),
-          front: front,
-          back: back,
-          hint: (map['hint'] as String? ?? '').trim(),
-          topicTag: (map['topicTag'] as String? ?? '').trim(),
-        ));
+        drafts.add(
+          FlashcardDraft(
+            id: _uuid.v4(),
+            front: front,
+            back: back,
+            hint: (map['hint'] as String? ?? '').trim(),
+            topicTag: (map['topicTag'] as String? ?? '').trim(),
+          ),
+        );
         if (drafts.length >= count) break;
       }
 
@@ -162,12 +162,9 @@ Create exactly $count high-quality study flashcards from the academic content be
         'sections': Schema.array(
           items: Schema.object(
             properties: {
-              'heading': Schema.string(
-                description: 'Clear section heading.',
-              ),
+              'heading': Schema.string(description: 'Clear section heading.'),
               'body': Schema.string(
-                description:
-                    'Summary body for this section: key definitions, facts and details. Remove repetition but keep important academic terminology.',
+                description: 'Summary body for this section: key definitions, facts and details. Remove repetition but keep important academic terminology.',
               ),
             },
           ),
@@ -175,7 +172,8 @@ Create exactly $count high-quality study flashcards from the academic content be
       },
     );
 
-    final prompt = '''
+    final prompt =
+        '''
 Summarize the academic content below.
 - Title hint: "${titleHint ?? 'auto'}"
 - Organize into 3-6 clear sections with descriptive headings.
@@ -234,10 +232,7 @@ Summarize the academic content below.
     } on UploadException {
       rethrow;
     } catch (e) {
-      throw QuizGenerationException(
-        'Failed to generate summary: $e',
-        cause: e,
-      );
+      throw QuizGenerationException('Failed to generate summary: $e', cause: e);
     }
   }
 
@@ -258,9 +253,10 @@ Summarize the academic content below.
 
     var hasPayload = false;
     final perDocBudget =
-        (_maxSourceTextChars / documents.length.clamp(1, 999999))
-            .floor()
-            .clamp(1000, _maxSourceTextChars);
+        (_maxSourceTextChars / documents.length.clamp(1, 999999)).floor().clamp(
+          1000,
+          _maxSourceTextChars,
+        );
 
     for (var i = 0; i < documents.length; i++) {
       final doc = documents[i];
@@ -269,9 +265,11 @@ Summarize the academic content below.
         final text = doc.extractedText.length > perDocBudget
             ? doc.extractedText.substring(0, perDocBudget)
             : doc.extractedText;
-        parts.add(TextPart(
-          '\n\n--- STUDY MATERIAL ${i + 1}/${documents.length}: ${doc.fileName} ---\n$text',
-        ));
+        parts.add(
+          TextPart(
+            '\n\n--- STUDY MATERIAL ${i + 1}/${documents.length}: ${doc.fileName} ---\n$text',
+          ),
+        );
       }
       if (doc.requiresMultimodalFallback && doc.rawBytes != null) {
         hasPayload = true;
@@ -301,8 +299,8 @@ Summarize the academic content below.
     }
     final trimmed = rawText.trim();
     if (trimmed.startsWith('{')) return trimmed;
-    final fence =
-        RegExp(r'```(?:json)?\s*([\s\S]*?)\s*```').firstMatch(trimmed);
+    final fence = RegExp(r'```(?:json)?\s*([\s\S]*?)\s*```')
+        .firstMatch(trimmed);
     if (fence != null && fence.group(1) != null) return fence.group(1)!.trim();
     final start = trimmed.indexOf('{');
     final end = trimmed.lastIndexOf('}');

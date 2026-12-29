@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/services/biometric_login_service.dart';
 import '../data/services/account_security_service.dart';
 
@@ -66,18 +67,13 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
       // Keep stored biometric-login credentials in sync with the new password.
       final store = getIt<BiometricLoginService>();
       if (await store.hasCredentials()) {
-        final email =
-            FirebaseAuth.instance.currentUser?.email ?? '';
-        await store.saveCredentials(
-          email: email,
-          password: _newCtrl.text,
-        );
+        final email = FirebaseAuth.instance.currentUser?.email ?? '';
+        await store.saveCredentials(email: email, password: _newCtrl.text);
       }
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocaleKeys.passwordChanged.tr())),
-      );
+      AppSnackBar.showSuccessOn(messenger, LocaleKeys.passwordChanged.tr());
     } else {
       setState(() => _error = error);
     }
@@ -114,9 +110,8 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
               SizedBox(height: 16.h),
               Text(
                 LocaleKeys.changePassword.tr(),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               SizedBox(height: 4.h),
               Text(
@@ -233,9 +228,7 @@ class _PasswordField extends StatelessWidget {
         prefixIcon: const Icon(Icons.lock_outline_rounded),
         suffixIcon: IconButton(
           icon: Icon(
-            obscure
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
+            obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           ),
           onPressed: onToggle,
         ),

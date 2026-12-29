@@ -724,4 +724,92 @@ abstract class LocaleKeys {
   static const String yourTurn = 'arena.your_turn';
   static const String questionTimer = 'arena.question_timer';
   static const String timeUp = 'arena.time_up';
+
+  // Auth (login / sign up / password reset / email verification)
+  static const String authJoinTitle = 'auth.join_title';
+  static const String authTagline = 'auth.tagline';
+  static const String authSignUp = 'auth.sign_up';
+  static const String authLogIn = 'auth.log_in';
+  static const String authGetStarted = 'auth.get_started';
+  static const String authContinueWithEmail = 'auth.continue_with_email';
+  static const String authUsernameLabel = 'auth.username_label';
+  static const String authEmailLabel = 'auth.email_label';
+  static const String authPasswordLabel = 'auth.password_label';
+  static const String authPasswordRule = 'auth.password_rule';
+  static const String authForgotPassword = 'auth.forgot_password';
+  static const String authAgreeTerms = 'auth.agree_terms';
+  static const String authErrUsernameRequired = 'auth.err_username_required';
+  static const String authErrUsernameShort = 'auth.err_username_short';
+  static const String authErrEmailRequiredSignup =
+      'auth.err_email_required_signup';
+  static const String authErrEmailRequiredLogin =
+      'auth.err_email_required_login';
+  static const String authErrEmailInvalid = 'auth.err_email_invalid';
+  static const String authErrPasswordRequired = 'auth.err_password_required';
+  static const String authErrPasswordShort = 'auth.err_password_short';
+  static const String authErrPasswordSymbol = 'auth.err_password_symbol';
+  static const String authValidationTitle = 'auth.validation_title';
+  static const String authValidationIntro = 'auth.validation_intro';
+  static const String authValidationFillIn = 'auth.validation_fill_in';
+  static const String authValidationTerms = 'auth.validation_terms';
+  static const String authGotIt = 'auth.got_it';
+  static const String authSuccessTitle = 'auth.success_title';
+  static const String authLetsGo = 'auth.lets_go';
+  static const String authLoginSuccessGoogle = 'auth.login_success_google';
+  static const String authLoginSuccessApple = 'auth.login_success_apple';
+  static const String authLoginSuccessBack = 'auth.login_success_back';
+  static const String authPasswordResetSent = 'auth.password_reset_sent';
+  static const String authSkip = 'auth.skip';
+  static const String authVerifyTitle = 'auth.verify_title';
+  static const String authVerifySentTo = 'auth.verify_sent_to';
+  static const String authVerifyInstructions = 'auth.verify_instructions';
+  static const String authVerifyButton = 'auth.verify_button';
+  static const String authResendIn = 'auth.resend_in';
+  static const String authResendEmail = 'auth.resend_email';
+  static const String authVerifyResent = 'auth.verify_resent';
+  static const String authVerifyResendFailed = 'auth.verify_resend_failed';
+  static const String authVerifyNotYet = 'auth.verify_not_yet';
+  static const String authVerifyCheckFailed = 'auth.verify_check_failed';
+  static const String authVerifySpamHint = 'auth.verify_spam_hint';
+  static const String authForgotTitle = 'auth.forgot_title';
+  static const String authForgotSubtitle = 'auth.forgot_subtitle';
+  static const String authSendResetLink = 'auth.send_reset_link';
+  static const String authCheckEmailTitle = 'auth.check_email_title';
+  static const String authCheckEmailBody = 'auth.check_email_body';
+  static const String authCheckEmailHint = 'auth.check_email_hint';
+  static const String authBackToLogin = 'auth.back_to_login';
+  static const String authResendEmailBtn = 'auth.resend_email_btn';
+  static const String authErrEmailOrUsernameRequired =
+      'auth.err_email_or_username_required';
+  static const String authResetTitle = 'auth.reset_title';
+  static const String authResetSubtitle = 'auth.reset_subtitle';
+  static const String authResetLinkHint = 'auth.reset_link_hint';
+  static const String authContinue = 'auth.continue';
+  static const String authChoosePasswordTitle = 'auth.choose_password_title';
+  static const String authChoosePasswordSubtitle =
+      'auth.choose_password_subtitle';
+  static const String authYourAccount = 'auth.your_account';
+  static const String authOldPassword = 'auth.old_password';
+  static const String authNewPasswordLabel = 'auth.new_password_label';
+  static const String authConfirmPassword = 'auth.confirm_password';
+  static const String authErrPasteLink = 'auth.err_paste_link';
+  static const String authErrSamePassword = 'auth.err_same_password';
+  static const String authErrNewPasswordRequired =
+      'auth.err_new_password_required';
+  static const String authErrConfirmRequired = 'auth.err_confirm_required';
+  static const String authErrPasswordsMismatch = 'auth.err_passwords_mismatch';
+  static const String authErrOldPasswordRequired =
+      'auth.err_old_password_required';
+  static const String authResetPasswordBtn = 'auth.reset_password_btn';
+  static const String authPasswordUpdatedTitle = 'auth.password_updated_title';
+  static const String authPasswordUpdatedBody = 'auth.password_updated_body';
+  static const String authGoToLogin = 'auth.go_to_login';
+  static const String authDarkMode = 'auth.dark_mode';
+  static const String authLightMode = 'auth.light_mode';
+  static const String authSwitchToEnglish = 'auth.switch_to_english';
+  static const String authSwitchToArabic = 'auth.switch_to_arabic';
+
+  // Learning path view modes
+  static const String learningPathViewList = 'learning_path.view_list';
+  static const String learningPathViewRoadmap = 'learning_path.view_roadmap';
 }

@@ -30,20 +30,19 @@ class DocumentSummaryModel extends Equatable {
     required this.createdAt,
   });
 
-  String get plainText => sections
-      .map((s) => '## ${s.heading}\n\n${s.body}')
-      .join('\n\n');
+  String get plainText =>
+      sections.map((s) => '## ${s.heading}\n\n${s.body}').join('\n\n');
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'userId': userId,
-        'title': title,
-        'sourceFileName': sourceFileName,
-        'sections': sections
-            .map((s) => {'heading': s.heading, 'body': s.body})
-            .toList(),
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'userId': userId,
+    'title': title,
+    'sourceFileName': sourceFileName,
+    'sections': sections
+        .map((s) => {'heading': s.heading, 'body': s.body})
+        .toList(),
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory DocumentSummaryModel.fromMap(Map<String, dynamic> map) {
     final rawSections = (map['sections'] as List?) ?? const [];
@@ -65,6 +64,12 @@ class DocumentSummaryModel extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [id, userId, title, sourceFileName, sections, createdAt];
+  List<Object?> get props => [
+    id,
+    userId,
+    title,
+    sourceFileName,
+    sections,
+    createdAt,
+  ];
 }

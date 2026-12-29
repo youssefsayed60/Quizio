@@ -36,14 +36,30 @@ class _CrossedSwordsPainter extends CustomPainter {
     final h = size.height;
 
     // Blade 1 (bottom-left to top-right)
-    canvas.drawLine(Offset(w * 0.2, h * 0.8), Offset(w * 0.85, h * 0.15), paint);
+    canvas.drawLine(
+      Offset(w * 0.2, h * 0.8),
+      Offset(w * 0.85, h * 0.15),
+      paint,
+    );
     // Guard 1
-    canvas.drawLine(Offset(w * 0.18, h * 0.62), Offset(w * 0.38, h * 0.82), paint);
+    canvas.drawLine(
+      Offset(w * 0.18, h * 0.62),
+      Offset(w * 0.38, h * 0.82),
+      paint,
+    );
 
     // Blade 2 (bottom-right to top-left)
-    canvas.drawLine(Offset(w * 0.8, h * 0.8), Offset(w * 0.15, h * 0.15), paint);
+    canvas.drawLine(
+      Offset(w * 0.8, h * 0.8),
+      Offset(w * 0.15, h * 0.15),
+      paint,
+    );
     // Guard 2
-    canvas.drawLine(Offset(w * 0.82, h * 0.62), Offset(w * 0.62, h * 0.82), paint);
+    canvas.drawLine(
+      Offset(w * 0.82, h * 0.62),
+      Offset(w * 0.62, h * 0.82),
+      paint,
+    );
   }
 
   @override

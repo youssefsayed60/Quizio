@@ -1,7 +1,14 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
 
-void showSuccessDialog(BuildContext context, String message, VoidCallback onDismiss) {
+void showSuccessDialog(
+  BuildContext context,
+  String message,
+  VoidCallback onDismiss,
+) {
   showGeneralDialog(
     context: context,
     barrierDismissible: false,
@@ -42,17 +49,23 @@ void showSuccessDialog(BuildContext context, String message, VoidCallback onDism
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryLight.withValues(alpha: 0.6),
+                            color: AppColors.primaryLight.withValues(
+                              alpha: 0.6,
+                            ),
                             blurRadius: 15,
                             spreadRadius: 3,
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.check, color: Colors.white, size: 36),
+                      child: const Icon(
+                        Icons.check,
+                        color: Colors.white,
+                        size: 36,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Success!',
+                      LocaleKeys.authSuccessTitle.tr(),
                       style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 22,
@@ -93,9 +106,9 @@ void showSuccessDialog(BuildContext context, String message, VoidCallback onDism
                           ),
                           child: Container(
                             alignment: Alignment.center,
-                            child: const Text(
-                              'Let\'s Go ',
-                              style: TextStyle(
+                            child: Text(
+                              LocaleKeys.authLetsGo.tr(),
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,

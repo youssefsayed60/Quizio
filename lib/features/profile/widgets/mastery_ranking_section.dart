@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
@@ -11,10 +12,7 @@ import '../models/user_profile_model.dart';
 class MasteryRankingSection extends StatelessWidget {
   final UserProfileModel profile;
 
-  const MasteryRankingSection({
-    super.key,
-    required this.profile,
-  });
+  const MasteryRankingSection({super.key, required this.profile});
 
   @override
   Widget build(BuildContext context) {
@@ -65,8 +63,7 @@ class MasteryRankingSection extends StatelessWidget {
                     ),
                     backgroundColor: AppColors.primary.withValues(alpha: 0.2),
                     textColor: AppColors.primaryContainer,
-                    borderColor:
-                        AppColors.primaryLight.withValues(alpha: 0.35),
+                    borderColor: AppColors.primaryLight.withValues(alpha: 0.35),
                     fontSize: 10.sp,
                   ),
                   valueWidget: Text(
@@ -214,8 +211,9 @@ class MasteryRankingSection extends StatelessWidget {
                     ),
                     backgroundColor: AppColors.secondary.withValues(alpha: 0.2),
                     textColor: AppColors.secondaryContainer,
-                    borderColor:
-                        AppColors.secondaryLight.withValues(alpha: 0.35),
+                    borderColor: AppColors.secondaryLight.withValues(
+                      alpha: 0.35,
+                    ),
                     fontSize: 10.sp,
                   ),
                   valueWidget: Text(
@@ -315,9 +313,7 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(AppConstants.cardRadius.r),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,10 +330,8 @@ class _StatCard extends StatelessWidget {
           SizedBox(height: 3.h),
           Text(
             subtitle,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 11.5.sp,
-                  color: AppColors.textSecondary,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(fontSize: 11.5.sp, color: AppColors.textSecondary),
           ),
           const Spacer(),
           SizedBox(height: 12.h),
@@ -364,10 +358,7 @@ class _CircleIcon extends StatelessWidget {
     return Container(
       width: 32.w,
       height: 32.w,
-      decoration: BoxDecoration(
-        color: bgColor,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
       child: Icon(icon, size: 17.sp, color: color),
     );
   }

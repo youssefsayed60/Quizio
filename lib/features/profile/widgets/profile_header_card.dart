@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../models/user_profile_model.dart';
@@ -24,7 +25,12 @@ class ProfileHeaderCard extends StatelessWidget {
     final trackText = profile.academicTrackKey != null
         ? profile.academicTrackKey!.tr()
         : profile.academicTrack;
-    final bioText = profile.bioKey != null ? profile.bioKey!.tr() : profile.bio;
+    final eduRows = _educationRows(context, profile.education);
+    final trackParts = trackText
+        .split('•')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
 
     return Container(
       width: double.infinity,
@@ -78,25 +84,14 @@ class ProfileHeaderCard extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 2.h),
-
-                    SizedBox(height: 8.h),
-                    AppBadge(
-                      label: trackText,
-                      backgroundColor: AppColors.background.withValues(
-                        alpha: 0.55,
+                    Text(
+                      profile.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5.sp,
+                        color: AppColors.textSecondary,
                       ),
-                      textColor: AppColors.textSecondary,
-                      borderColor: AppColors.border.withValues(alpha: 0.6),
-                      leading: Icon(
-                        Icons.school_outlined,
-                        size: 13.sp,
-                        color: AppColors.primaryLight,
-                      ),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 5.h,
-                      ),
-                      fontSize: 11.sp,
                     ),
                   ],
                 ),
@@ -124,44 +119,178 @@ class ProfileHeaderCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 14.h),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-            decoration: BoxDecoration(
-              color: AppColors.background.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(
-                AppConstants.innerCardRadius.r,
-              ),
-              border: Border.all(
-                color: AppColors.border.withValues(alpha: 0.45),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.lightbulb_outline_rounded,
-                  size: 16.sp,
-                  color: AppColors.tertiaryLight,
+          if (eduRows.isNotEmpty || trackParts.isNotEmpty) ...[
+            SizedBox(height: 14.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: AppColors.background.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(
+                  AppConstants.innerCardRadius.r,
                 ),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: Text(
-                    bioText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
-                      fontSize: 12.sp,
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.textSecondary,
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.45),
+                ),
+              ),
+              child: eduRows.isNotEmpty
+                  ? Column(
+                      children: [
+                        for (var i = 0; i < eduRows.length; i++) ...[
+                          if (i > 0) SizedBox(height: 7.h),
+                          _educationRow(textTheme, eduRows[i]),
+                        ],
+                      ],
+                    )
+                  : Wrap(
+                      spacing: 8.w,
+                      runSpacing: 6.h,
+                      children: [
+                        for (final part in trackParts)
+                          AppBadge(
+                            label: part,
+                            backgroundColor: AppColors.primary.withValues(
+                              alpha: 0.14,
+                            ),
+                            textColor: AppColors.primaryLight,
+                            borderColor: AppColors.primaryLight.withValues(
+                              alpha: 0.3,
+                            ),
+                            leading: Icon(
+                              Icons.school_outlined,
+                              size: 12.sp,
+                              color: AppColors.primaryLight,
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 9.w,
+                              vertical: 4.h,
+                            ),
+                            fontSize: 10.5.sp,
+                          ),
+                      ],
                     ),
-                  ),
-                ),
-              ],
             ),
-          ),
+          ],
         ],
       ),
+    );
+  }
+
+  List<({IconData icon, String label, String value})> _educationRows(
+    BuildContext context,
+    ProfileEducation edu,
+  ) {
+    if (edu.isEmpty) return const [];
+
+    String t(String key) => key.tr();
+    final rows = <({IconData icon, String label, String value})>[];
+
+    void add(IconData icon, String label, String value) {
+      if (value.trim().isNotEmpty) {
+        rows.add((icon: icon, label: label, value: value.trim()));
+      }
+    }
+
+    switch (edu.status) {
+      case 'school_student':
+        add(Icons.school_outlined, t(LocaleKeys.eduSchoolLabel), edu.school);
+        add(Icons.class_outlined, t(LocaleKeys.eduGradeLabel), edu.grade);
+      case 'university_student':
+        add(
+          Icons.account_balance_outlined,
+          t(LocaleKeys.eduUniversityLabel),
+          edu.university,
+        );
+        add(Icons.domain_outlined, t(LocaleKeys.eduFacultyLabel), edu.faculty);
+        add(
+          Icons.menu_book_outlined,
+          t(LocaleKeys.eduDepartmentLabel),
+          edu.department,
+        );
+        add(
+          Icons.event_outlined,
+          t(LocaleKeys.eduAcademicYearLabel),
+          edu.year,
+        );
+      case 'graduated':
+        add(
+          Icons.account_balance_outlined,
+          t(LocaleKeys.eduUniversityLabel),
+          edu.university,
+        );
+        add(Icons.domain_outlined, t(LocaleKeys.eduFacultyLabel), edu.faculty);
+        add(
+          Icons.menu_book_outlined,
+          t(LocaleKeys.eduDepartmentLabel),
+          edu.department,
+        );
+        if (edu.graduationYear != null) {
+          add(
+            Icons.workspace_premium_outlined,
+            t(LocaleKeys.eduGraduationYearLabel),
+            '${edu.graduationYear}',
+          );
+        }
+      default:
+        add(
+          Icons.account_balance_outlined,
+          t(LocaleKeys.eduUniversityLabel),
+          edu.university,
+        );
+        add(Icons.domain_outlined, t(LocaleKeys.eduFacultyLabel), edu.faculty);
+        add(
+          Icons.menu_book_outlined,
+          t(LocaleKeys.eduDepartmentLabel),
+          edu.department,
+        );
+        add(
+          Icons.event_outlined,
+          t(LocaleKeys.eduAcademicYearLabel),
+          edu.year,
+        );
+        if (edu.graduationYear != null) {
+          add(
+            Icons.workspace_premium_outlined,
+            t(LocaleKeys.eduGraduationYearLabel),
+            '${edu.graduationYear}',
+          );
+        }
+    }
+
+    return rows;
+  }
+
+  Widget _educationRow(
+    TextTheme textTheme,
+    ({IconData icon, String label, String value}) row,
+  ) {
+    return Row(
+      children: [
+        Icon(row.icon, size: 14.sp, color: AppColors.primaryLight),
+        SizedBox(width: 8.w),
+        Text(
+          row.label,
+          style: textTheme.labelSmall?.copyWith(
+            fontSize: 10.5.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textMuted,
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Expanded(
+          child: Text(
+            row.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: textTheme.bodySmall?.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

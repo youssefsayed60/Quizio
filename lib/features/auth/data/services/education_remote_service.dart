@@ -8,11 +8,9 @@ class EducationRemoteService {
   final FirebaseFirestore? _injectedFirestore;
   final FirebaseAuth? _injectedAuth;
 
-  EducationRemoteService({
-    FirebaseFirestore? firestore,
-    FirebaseAuth? auth,
-  })  : _injectedFirestore = firestore,
-        _injectedAuth = auth;
+  EducationRemoteService({FirebaseFirestore? firestore, FirebaseAuth? auth})
+    : _injectedFirestore = firestore,
+      _injectedAuth = auth;
 
   FirebaseFirestore get _firestore =>
       _injectedFirestore ?? FirebaseFirestore.instance;
@@ -37,7 +35,10 @@ class EducationRemoteService {
   static const String metaCollection = 'education_meta';
 
   Future<Map<String, dynamic>?> fetchCatalogMeta() async {
-    final doc = await _firestore.collection(metaCollection).doc('catalog').get();
+    final doc = await _firestore
+        .collection(metaCollection)
+        .doc('catalog')
+        .get();
     return doc.data();
   }
 
@@ -257,7 +258,9 @@ class EducationRemoteService {
       entityId: university.id,
       payload: university.toFirestoreMap(),
     );
-    debugPrint('[EDUCATION_REMOTE] Submitted custom university: ${university.id}');
+    debugPrint(
+      '[EDUCATION_REMOTE] Submitted custom university: ${university.id}',
+    );
   }
 
   Future<void> submitFaculty(EducationFaculty faculty) async {
@@ -283,7 +286,9 @@ class EducationRemoteService {
       entityId: department.id,
       payload: department.toFirestoreMap(),
     );
-    debugPrint('[EDUCATION_REMOTE] Submitted custom department: ${department.id}');
+    debugPrint(
+      '[EDUCATION_REMOTE] Submitted custom department: ${department.id}',
+    );
   }
 
   Future<void> _recordSubmission({
@@ -313,7 +318,9 @@ class EducationRemoteService {
         .toList();
   }
 
-  Future<List<EducationUniversity>> fetchUserPendingUniversities(String uid) async {
+  Future<List<EducationUniversity>> fetchUserPendingUniversities(
+    String uid,
+  ) async {
     if (uid.isEmpty) return const [];
     final snap = await _firestore
         .collection(universitiesCollection)

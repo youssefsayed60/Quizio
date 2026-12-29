@@ -1,11 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/security/biometric_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/models/education_models.dart';
 import '../widgets/auth/sign_up_education_section.dart';
 import '../../data/services/biometric_login_service.dart';
@@ -13,13 +15,13 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../widgets/auth/auth_header.dart';
+import '../widgets/auth/auth_system_buttons.dart';
 import '../widgets/auth/auth_toggle_tabs.dart';
 import '../widgets/auth/social_login_buttons.dart';
 import '../widgets/auth/auth_submit_button.dart';
 import '../widgets/auth/success_dialog.dart';
 import '../widgets/auth/verification_dialog.dart';
 import '../widgets/auth/validation_dialog.dart';
-
 
 class AuthScreen extends StatelessWidget {
   const AuthScreen({super.key});
@@ -82,15 +84,11 @@ class _AuthViewState extends State<AuthView> {
         reason: LocaleKeys.biometricSignInReason.tr(),
       );
       if (!ok) return;
-      final creds =
-          await getIt<BiometricLoginService>().readCredentials();
+      final creds = await getIt<BiometricLoginService>().readCredentials();
       if (creds == null || !mounted) return;
       context.read<AuthBloc>().add(
-            AuthLoginRequested(
-              email: creds.email,
-              password: creds.password,
-            ),
-          );
+        AuthLoginRequested(email: creds.email, password: creds.password),
+      );
     } finally {
       if (mounted) setState(() => _biometricLoading = false);
     }
@@ -142,19 +140,26 @@ class _AuthViewState extends State<AuthView> {
       setState(() => _showEducationErrors = true);
       final missingEdu = _missingEducationFields();
       final missing = <String>[
-        if (_usernameController.text.trim().isEmpty) 'Username',
+        if (_usernameController.text.trim().isEmpty)
+          LocaleKeys.authUsernameLabel.tr(),
         ...missingEdu,
-        if (_emailController.text.trim().isEmpty) 'Email Address',
-        if (_passwordController.text.isEmpty) 'Password',
+        if (_emailController.text.trim().isEmpty)
+          LocaleKeys.authEmailLabel.tr(),
+        if (_passwordController.text.isEmpty)
+          LocaleKeys.authPasswordLabel.tr(),
       ];
 
       if (missing.isNotEmpty || !_agreeToTerms) {
-        final buffer = StringBuffer('Please complete the following before continuing:\n');
+        final buffer = StringBuffer(
+          '${LocaleKeys.authValidationIntro.tr()}\n',
+        );
         if (missing.isNotEmpty) {
-          buffer.write('• Fill in: ${missing.join(', ')}\n');
+          buffer.write(
+            '• ${LocaleKeys.authValidationFillIn.tr(namedArgs: {'fields': missing.join(', ')})}\n',
+          );
         }
         if (!_agreeToTerms) {
-          buffer.write('• Check the "I agree to the Terms of Service & Privacy Policy" box');
+          buffer.write('• ${LocaleKeys.authValidationTerms.tr()}');
         }
         showValidationDialog(context, buffer.toString());
         return;
@@ -164,26 +169,34 @@ class _AuthViewState extends State<AuthView> {
     if (!_formKey.currentState!.validate()) return;
 
     final authBloc = context.read<AuthBloc>();
-    debugPrint('[UI] submit: isSignUp=$isSignUp, email=${_emailController.text}, username=${_usernameController.text}, status=${_educationSelection.status.code}');
+    debugPrint(
+      '[UI] submit: isSignUp=$isSignUp, email=${_emailController.text}, username=${_usernameController.text}, status=${_educationSelection.status.code}',
+    );
 
     if (isSignUp) {
       String academicField = '';
       String academicYear = '';
       switch (_educationSelection.status) {
         case EducationStatus.schoolStudent:
-          academicField = _educationSelection.school?.localizedName(isArabic) ?? '';
-          academicYear = _educationSelection.grade?.localizedName(isArabic) ?? '';
+          academicField =
+              _educationSelection.school?.localizedName(isArabic) ?? '';
+          academicYear =
+              _educationSelection.grade?.localizedName(isArabic) ?? '';
           break;
         case EducationStatus.universityStudent:
-          final fac = _educationSelection.faculty?.localizedName(isArabic) ?? '';
-          final dep = _educationSelection.department?.localizedName(isArabic) ?? '';
+          final fac =
+              _educationSelection.faculty?.localizedName(isArabic) ?? '';
+          final dep =
+              _educationSelection.department?.localizedName(isArabic) ?? '';
           academicField = [fac, dep].where((e) => e.isNotEmpty).join(' • ');
           academicYear =
               _educationSelection.academicYear?.localizedName(isArabic) ?? '';
           break;
         case EducationStatus.graduated:
-          final fac = _educationSelection.faculty?.localizedName(isArabic) ?? '';
-          final dep = _educationSelection.department?.localizedName(isArabic) ?? '';
+          final fac =
+              _educationSelection.faculty?.localizedName(isArabic) ?? '';
+          final dep =
+              _educationSelection.department?.localizedName(isArabic) ?? '';
           academicField = [fac, dep].where((e) => e.isNotEmpty).join(' • ');
           academicYear = _educationSelection.graduationYear != null
               ? '${_educationSelection.graduationYear}'
@@ -196,8 +209,9 @@ class _AuthViewState extends State<AuthView> {
           email: _emailController.text,
           password: _passwordController.text,
           username: _usernameController.text,
-          universityName:
-              _educationSelection.resolvedUniversityOrSchoolName(isArabic),
+          universityName: _educationSelection.resolvedUniversityOrSchoolName(
+            isArabic,
+          ),
           educationalLevel: _educationSelection.educationalLevelLabel,
           academicField: academicField,
           academicYear: academicYear,
@@ -215,10 +229,12 @@ class _AuthViewState extends State<AuthView> {
     }
   }
 
-  void _showMessage(BuildContext context, String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: AppColors.surface),
-    );
+  void _showMessage(BuildContext context, String msg, {bool isError = false}) {
+    if (isError) {
+      AppSnackBar.showError(context, msg);
+    } else {
+      AppSnackBar.showSuccess(context, msg);
+    }
   }
 
   @override
@@ -235,8 +251,8 @@ class _AuthViewState extends State<AuthView> {
             showSuccessDialog(
               context,
               state.provider == 'google'
-                  ? 'Welcome! Logged in with Google.\nYour account is ready 🎉'
-                  : 'Welcome! Logged in with Apple.\nYour account is ready 🎉',
+                  ? LocaleKeys.authLoginSuccessGoogle.tr()
+                  : LocaleKeys.authLoginSuccessApple.tr(),
               goToApp,
             );
           } else if (state.provider == 'email_signup') {
@@ -249,7 +265,7 @@ class _AuthViewState extends State<AuthView> {
           } else {
             showSuccessDialog(
               context,
-              'Welcome back! Successfully logged in.',
+              LocaleKeys.authLoginSuccessBack.tr(),
               goToApp,
             );
           }
@@ -261,9 +277,9 @@ class _AuthViewState extends State<AuthView> {
             onVerified: () => AppRouter.goHome(context),
           );
         } else if (state is AuthPasswordResetSent) {
-          _showMessage(context, 'Password reset email sent!');
+          _showMessage(context, LocaleKeys.authPasswordResetSent.tr());
         } else if (state is AuthError) {
-          _showMessage(context, state.message);
+          _showMessage(context, state.message, isError: true);
         }
       },
       builder: (context, state) {
@@ -279,6 +295,11 @@ class _AuthViewState extends State<AuthView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    const Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: AuthSystemButtons(),
+                    ),
+                    const SizedBox(height: 8),
                     const AuthHeader(),
                     const SizedBox(height: 20),
                     AuthToggleTabs(
@@ -296,9 +317,13 @@ class _AuthViewState extends State<AuthView> {
                       onSocialLogin: (provider) {
                         debugPrint('[UI] social login tapped: $provider');
                         if (provider == 'Google') {
-                          context.read<AuthBloc>().add(const AuthGoogleSignInRequested());
+                          context.read<AuthBloc>().add(
+                            const AuthGoogleSignInRequested(),
+                          );
                         } else {
-                          context.read<AuthBloc>().add(const AuthAppleSignInRequested());
+                          context.read<AuthBloc>().add(
+                            const AuthAppleSignInRequested(),
+                          );
                         }
                       },
                     ),
@@ -314,7 +339,14 @@ class _AuthViewState extends State<AuthView> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Username ', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text(
+                                LocaleKeys.authUsernameLabel.tr(),
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -323,14 +355,19 @@ class _AuthViewState extends State<AuthView> {
                             style: TextStyle(color: AppColors.textPrimary),
                             decoration: InputDecoration(
                               hintText: 'alex_morgan',
-                              prefixIcon: Icon(Icons.alternate_email, color: AppColors.textSecondary),
+                              prefixIcon: Icon(
+                                Icons.alternate_email,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                             validator: (v) {
                               if (isSignUp && (v == null || v.trim().isEmpty)) {
-                                return 'Please enter a username';
+                                return LocaleKeys.authErrUsernameRequired.tr();
                               }
-                              if (v != null && v.trim().isNotEmpty && v.trim().length < 3) {
-                                return 'Username must be at least 3 characters';
+                              if (v != null &&
+                                  v.trim().isNotEmpty &&
+                                  v.trim().length < 3) {
+                                return LocaleKeys.authErrUsernameShort.tr();
                               }
                               return null;
                             },
@@ -342,15 +379,18 @@ class _AuthViewState extends State<AuthView> {
 
                     // Email / Account Input Field
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Email Address',
-                            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                            LocaleKeys.authEmailLabel.tr(),
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
                           ),
-
                         ],
                       ),
                     ),
@@ -361,14 +401,19 @@ class _AuthViewState extends State<AuthView> {
                       style: TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'alex@university.edu',
-                        prefixIcon: Icon(Icons.mail_outline, color: AppColors.textSecondary),
+                        prefixIcon: Icon(
+                          Icons.mail_outline,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       validator: (v) {
                         if (v == null || v.isEmpty) {
-                          return isSignUp ? 'Please enter your university email' : 'Please enter your email or username';
+                          return isSignUp
+                              ? LocaleKeys.authErrEmailRequiredSignup.tr()
+                              : LocaleKeys.authErrEmailRequiredLogin.tr();
                         }
                         if (isSignUp && !v.contains('@')) {
-                          return 'Please enter a valid email';
+                          return LocaleKeys.authErrEmailInvalid.tr();
                         }
                         return null;
                       },
@@ -377,12 +422,25 @@ class _AuthViewState extends State<AuthView> {
 
                     // Password Field
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Password', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('8+ chars & 1 symbol', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                          Text(
+                            LocaleKeys.authPasswordLabel.tr(),
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            LocaleKeys.authPasswordRule.tr(),
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -393,16 +451,32 @@ class _AuthViewState extends State<AuthView> {
                       style: TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: '••••••••••••',
-                        prefixIcon: Icon(Icons.lock_outline, color: AppColors.textSecondary),
+                        prefixIcon: Icon(
+                          Icons.lock_outline,
+                          color: AppColors.textSecondary,
+                        ),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, color: AppColors.textSecondary),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
                         ),
                       ),
                       validator: (v) {
-                        if (v == null || v.isEmpty) return 'Please enter your password';
-                        if (v.length < 8) return 'Password must be at least 8 characters';
-                        if (!RegExp(r'[!@#\$&*~_\-+=]|\d').hasMatch(v)) return 'Password must contain at least 1 symbol or number';
+                        if (v == null || v.isEmpty) {
+                          return LocaleKeys.authErrPasswordRequired.tr();
+                        }
+                        if (v.length < 8) {
+                          return LocaleKeys.authErrPasswordShort.tr();
+                        }
+                        if (!RegExp(r'[!@#\$&*~_\-+=]|\d').hasMatch(v)) {
+                          return LocaleKeys.authErrPasswordSymbol.tr();
+                        }
                         return null;
                       },
                     ),
@@ -425,18 +499,21 @@ class _AuthViewState extends State<AuthView> {
                             },
                           ),
 
-
                           Row(
                             children: [
                               Checkbox(
                                 value: _agreeToTerms,
                                 activeColor: AppColors.primary,
-                                onChanged: (v) => setState(() => _agreeToTerms = v ?? true),
+                                onChanged: (v) =>
+                                    setState(() => _agreeToTerms = v ?? true),
                               ),
-                               Expanded(
+                              Expanded(
                                 child: Text(
-                                  'I agree to the Terms of Service & Privacy Policy',
-                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                                  LocaleKeys.authAgreeTerms.tr(),
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
                             ],
@@ -456,11 +533,16 @@ class _AuthViewState extends State<AuthView> {
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () {
-                          Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
+                          Navigator.of(context)
+                              .pushNamed(AppRoutes.forgotPassword);
                         },
                         child: Text(
-                          'Forgot Password?',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13, decoration: TextDecoration.underline),
+                          LocaleKeys.authForgotPassword.tr(),
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
                       if (_biometricReady) ...[
@@ -469,10 +551,15 @@ class _AuthViewState extends State<AuthView> {
                           children: [
                             Expanded(child: Divider(color: AppColors.border)),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
                               child: Text(
                                 LocaleKeys.orSignInWith.tr(),
-                                style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                                style: TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 11.5,
+                                ),
                               ),
                             ),
                             Expanded(child: Divider(color: AppColors.border)),
@@ -512,7 +599,10 @@ class _AuthViewState extends State<AuthView> {
                         Center(
                           child: Text(
                             LocaleKeys.biometricSignIn.tr(),
-                            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],

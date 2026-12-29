@@ -88,16 +88,18 @@ class _RecentChatsSheetState extends State<RecentChatsSheet> {
               padding: EdgeInsets.fromLTRB(18.w, 14.h, 18.w, 10.h),
               child: Row(
                 children: [
-                  Icon(Icons.history_rounded,
-                      size: 20.sp, color: AppColors.primaryLight),
+                  Icon(
+                    Icons.history_rounded,
+                    size: 20.sp,
+                    color: AppColors.primaryLight,
+                  ),
                   SizedBox(width: 8.w),
                   Text(
                     LocaleKeys.assistantRecentChats.tr(),
-                    style:
-                        Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
-                            ),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -154,10 +156,7 @@ class _RecentChatsSheetState extends State<RecentChatsSheet> {
             borderRadius: BorderRadius.circular(14.r),
             onTap: () => Navigator.of(context).pop(chat.id),
             child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 10.h,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
@@ -209,15 +208,19 @@ class _RecentChatsSheetState extends State<RecentChatsSheet> {
                   ),
                   SizedBox(width: 8.w),
                   Text(
-                    DateFormat('MMM d, h:mm a').format(chat.updatedAt.toLocal()),
+                    DateFormat('MMM d, h:mm a')
+                        .format(chat.updatedAt.toLocal()),
                     style: TextStyle(
                       fontSize: 10.sp,
                       color: AppColors.textMuted,
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.delete_outline_rounded,
-                        size: 18.sp, color: AppColors.textMuted),
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18.sp,
+                      color: AppColors.textMuted,
+                    ),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _delete(chat),
                   ),
@@ -256,9 +259,8 @@ class _SheetMessage extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.textSecondary),
           ),
           if (actionLabel != null && onAction != null) ...[
             SizedBox(height: 12.h),

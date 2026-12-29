@@ -21,10 +21,10 @@ class ChatMessage extends Equatable {
   bool get isUser => role == ChatRole.user;
 
   Map<String, dynamic> toMap() => {
-        'role': role == ChatRole.user ? 'user' : 'assistant',
-        'text': text,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'role': role == ChatRole.user ? 'user' : 'assistant',
+    'text': text,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory ChatMessage.fromMap(Map<String, dynamic> map) {
     return ChatMessage(
@@ -59,8 +59,13 @@ class AssistantChatSummary extends Equatable {
   });
 
   @override
-  List<Object?> get props =>
-      [id, title, messageCount, lastMessagePreview, updatedAt];
+  List<Object?> get props => [
+    id,
+    title,
+    messageCount,
+    lastMessagePreview,
+    updatedAt,
+  ];
 }
 
 /// A fully loaded chat document ready to be resumed.
@@ -115,14 +120,14 @@ class TopicStat extends Equatable {
 
   @override
   List<Object?> get props => [
-        topic,
-        knowledgeDomain,
-        answered,
-        correct,
-        incorrect,
-        lastIncorrectAt,
-        lastActivityAt,
-      ];
+    topic,
+    knowledgeDomain,
+    answered,
+    correct,
+    incorrect,
+    lastIncorrectAt,
+    lastActivityAt,
+  ];
 }
 
 /// Aggregated spaced-repetition stats for a single flashcard deck.
@@ -159,16 +164,16 @@ class DeckStat extends Equatable {
 
   @override
   List<Object?> get props => [
-        deckId,
-        title,
-        subject,
-        totalCards,
-        reviewedCards,
-        dueCount,
-        masteredCount,
-        totalReviews,
-        successfulReviews,
-      ];
+    deckId,
+    title,
+    subject,
+    totalCards,
+    reviewedCards,
+    dueCount,
+    masteredCount,
+    totalReviews,
+    successfulReviews,
+  ];
 }
 
 /// Kind of learning activity the assistant can recommend.
@@ -223,18 +228,18 @@ class LearningActivity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        type,
-        title,
-        subtitle,
-        topicTag,
-        knowledgeDomain,
-        priority,
-        quiz?.id,
-        deckId,
-        deckTitle,
-        prompt,
-      ];
+    id,
+    type,
+    title,
+    subtitle,
+    topicTag,
+    knowledgeDomain,
+    priority,
+    quiz?.id,
+    deckId,
+    deckTitle,
+    prompt,
+  ];
 }
 
 /// Complete output of [PerformanceAnalyticsService.analyze].
@@ -269,16 +274,16 @@ class PerformanceReport extends Equatable {
 
   @override
   List<Object?> get props => [
-        topicStats,
-        weakTopics,
-        deckStats,
-        recommendations,
-        revisionCount,
-        dueFlashcardCount,
-        totalAttempts,
-        savedQuizCount,
-        overallAccuracy,
-      ];
+    topicStats,
+    weakTopics,
+    deckStats,
+    recommendations,
+    revisionCount,
+    dueFlashcardCount,
+    totalAttempts,
+    savedQuizCount,
+    overallAccuracy,
+  ];
 }
 
 /// Lifecycle status of a single step inside the learning path.
@@ -331,14 +336,14 @@ class LearningPathStep extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        type,
-        title,
-        subtitle,
-        status,
-        masteryPercent,
-        activity,
-      ];
+    id,
+    type,
+    title,
+    subtitle,
+    status,
+    masteryPercent,
+    activity,
+  ];
 }
 
 /// A themed group of learning steps (one per academic domain/topic area).
@@ -362,8 +367,7 @@ class LearningPathSection extends Equatable {
   int get doneCount =>
       steps.where((s) => s.status == PathStepStatus.done).length;
   int get totalCount => steps.length;
-  double get progress =>
-      totalCount == 0 ? 0 : doneCount / totalCount;
+  double get progress => totalCount == 0 ? 0 : doneCount / totalCount;
 
   @override
   List<Object?> get props => [id, title, knowledgeDomain, steps, priority];
@@ -383,14 +387,17 @@ class LearningPath extends Equatable {
     required this.generatedAt,
   });
 
-  int get totalSteps =>
-      sections.fold<int>(0, (sum, s) => sum + s.totalCount);
+  int get totalSteps => sections.fold<int>(0, (sum, s) => sum + s.totalCount);
   int get completedSteps =>
       sections.fold<int>(0, (sum, s) => sum + s.doneCount);
 
   bool get isEmpty => sections.isEmpty;
 
   @override
-  List<Object?> get props =>
-      [sections, nextActivity, overallProgress, generatedAt];
+  List<Object?> get props => [
+    sections,
+    nextActivity,
+    overallProgress,
+    generatedAt,
+  ];
 }

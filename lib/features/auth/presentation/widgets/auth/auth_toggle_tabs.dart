@@ -1,4 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
 
 class AuthToggleTabs extends StatelessWidget {
@@ -35,9 +38,21 @@ class AuthToggleTabs extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.person_add_outlined, size: 16, color: isSignUp ? Colors.white : AppColors.textSecondary),
+                    Icon(
+                      Icons.person_add_outlined,
+                      size: 16,
+                      color: isSignUp ? Colors.white : AppColors.textSecondary,
+                    ),
                     const SizedBox(width: 6),
-                    Text('Sign Up', style: TextStyle(color: isSignUp ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold)),
+                    Text(
+                      LocaleKeys.authSignUp.tr(),
+                      style: TextStyle(
+                        color: isSignUp
+                            ? Colors.white
+                            : AppColors.textSecondary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -56,9 +71,21 @@ class AuthToggleTabs extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.login, size: 16, color: !isSignUp ? Colors.white : AppColors.textSecondary),
+                    Icon(
+                      Icons.login,
+                      size: 16,
+                      color: !isSignUp ? Colors.white : AppColors.textSecondary,
+                    ),
                     const SizedBox(width: 6),
-                    Text('Log In', style: TextStyle(color: !isSignUp ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold)),
+                    Text(
+                      LocaleKeys.authLogIn.tr(),
+                      style: TextStyle(
+                        color: !isSignUp
+                            ? Colors.white
+                            : AppColors.textSecondary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ),

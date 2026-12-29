@@ -47,10 +47,10 @@ class _AssistantEntryCardState extends State<AssistantEntryCard> {
     final subtitle = !_loaded
         ? LocaleKeys.assistantEntryLoading.tr()
         : _weakTopicCount > 0
-            ? LocaleKeys.assistantEntryWeakTopics.tr(
-                namedArgs: {'count': '$_weakTopicCount'},
-              )
-            : LocaleKeys.assistantEntrySubtitle.tr();
+        ? LocaleKeys.assistantEntryWeakTopics.tr(
+            namedArgs: {'count': '$_weakTopicCount'},
+          )
+        : LocaleKeys.assistantEntrySubtitle.tr();
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -95,22 +95,20 @@ class _AssistantEntryCardState extends State<AssistantEntryCard> {
                   children: [
                     Text(
                       LocaleKeys.assistantEntryTitle.tr(),
-                      style:
-                          Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
-                              ),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style:
-                          Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppColors.textSecondary,
-                                fontSize: 11.5.sp,
-                              ),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5.sp,
+                      ),
                     ),
                   ],
                 ),
@@ -168,9 +166,7 @@ class _EntryButton extends StatelessWidget {
           padding: EdgeInsets.symmetric(vertical: 9.h),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.55),
-            ),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.55)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

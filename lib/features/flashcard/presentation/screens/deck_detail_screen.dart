@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../data/models/flashcard_deck_model.dart';
 import '../../data/models/flashcard_model.dart';
 import '../../domain/repositories/flashcard_repository.dart';
@@ -63,10 +64,12 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
     if (_query.trim().isEmpty) return _cards;
     final q = _query.toLowerCase();
     return _cards
-        .where((c) =>
-            c.front.toLowerCase().contains(q) ||
-            c.back.toLowerCase().contains(q) ||
-            c.topicTag.toLowerCase().contains(q))
+        .where(
+          (c) =>
+              c.front.toLowerCase().contains(q) ||
+              c.back.toLowerCase().contains(q) ||
+              c.topicTag.toLowerCase().contains(q),
+        )
         .toList();
   }
 
@@ -83,8 +86,8 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                 child: CircularProgressIndicator(color: AppColors.primaryLight),
               )
             : _deck == null
-                ? _MissingDeck()
-                : _buildBody(context),
+            ? _MissingDeck()
+            : _buildBody(context),
       ),
     );
   }
@@ -100,8 +103,11 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
             children: [
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.textPrimary, size: 20.sp),
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: AppColors.textPrimary,
+                  size: 20.sp,
+                ),
               ),
               Expanded(
                 child: Column(
@@ -112,25 +118,27 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     Text(
                       deck.subject.isEmpty
                           ? 'flashcards.general'.tr()
                           : deck.subject,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.sp,
-                          ),
+                        color: AppColors.textSecondary,
+                        fontSize: 12.sp,
+                      ),
                     ),
                   ],
                 ),
               ),
               PopupMenuButton<String>(
-                icon: Icon(Icons.more_vert_rounded,
-                    color: AppColors.textSecondary),
+                icon: Icon(
+                  Icons.more_vert_rounded,
+                  color: AppColors.textSecondary,
+                ),
                 color: AppColors.surface,
                 onSelected: (v) => _onMenu(v),
                 itemBuilder: (_) => [
@@ -162,11 +170,23 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
             children: [
               Row(
                 children: [
-                  _MiniStat(label: 'flashcards.stat_cards'.tr(), value: '${_cards.length}', color: AppColors.primaryLight),
+                  _MiniStat(
+                    label: 'flashcards.stat_cards'.tr(),
+                    value: '${_cards.length}',
+                    color: AppColors.primaryLight,
+                  ),
                   SizedBox(width: 8.w),
-                  _MiniStat(label: 'flashcards.stat_due'.tr(), value: '$_dueCount', color: AppColors.tertiaryLight),
+                  _MiniStat(
+                    label: 'flashcards.stat_due'.tr(),
+                    value: '$_dueCount',
+                    color: AppColors.tertiaryLight,
+                  ),
                   SizedBox(width: 8.w),
-                  _MiniStat(label: 'flashcards.stat_mastered'.tr(), value: '$_masteredCount', color: AppColors.success),
+                  _MiniStat(
+                    label: 'flashcards.stat_mastered'.tr(),
+                    value: '$_masteredCount',
+                    color: AppColors.success,
+                  ),
                 ],
               ),
               SizedBox(height: 14.h),
@@ -178,8 +198,9 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: Text(
                         _dueCount > 0
-                            ? 'flashcards.study_due'
-                                .tr(namedArgs: {'count': '$_dueCount'})
+                            ? 'flashcards.study_due'.tr(
+                                namedArgs: {'count': '$_dueCount'},
+                              )
                             : 'flashcards.study_all'.tr(),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -220,8 +241,11 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
             decoration: InputDecoration(
               hintText: 'flashcards.search_cards'.tr(),
               hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13.sp),
-              prefixIcon: Icon(Icons.search_rounded,
-                  color: AppColors.textMuted, size: 20.sp),
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                color: AppColors.textMuted,
+                size: 20.sp,
+              ),
               filled: true,
               fillColor: AppColors.surfaceCard,
               contentPadding: EdgeInsets.symmetric(vertical: 10.h),
@@ -240,17 +264,18 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
               ? Center(
                   child: Text(
                     'flashcards.no_cards_match'.tr(),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.textSecondary),
                   ),
                 )
               : ListView.separated(
                   padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h),
                   itemCount: _filtered.length,
                   separatorBuilder: (_, _) => SizedBox(height: 10.h),
-                  itemBuilder: (context, i) =>
-                      _CardTile(card: _filtered[i], onTap: () => _editCard(_filtered[i])),
+                  itemBuilder: (context, i) => _CardTile(
+                    card: _filtered[i],
+                    onTap: () => _editCard(_filtered[i]),
+                  ),
                 ),
         ),
       ],
@@ -280,8 +305,10 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
       case 'rename':
         _renameDeck();
       case 'generate':
-        AppRouter.goToGenerateFlashcards(context, initialDeckId: widget.deckId)
-            .then((_) => _load(silent: true));
+        AppRouter.goToGenerateFlashcards(
+          context,
+          initialDeckId: widget.deckId,
+        ).then((_) => _load(silent: true));
       case 'delete':
         _deleteDeck();
     }
@@ -293,40 +320,26 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
       builder: (ctx) => _RenameDeckDialog(
         initialTitle: _deck?.title ?? '',
         initialSubject: _deck?.subject ?? '',
-        onSave: (title, subject) => _repo.renameDeck(widget.deckId, title, subject: subject),
+        onSave: (title, subject) =>
+            _repo.renameDeck(widget.deckId, title, subject: subject),
       ),
     );
     if (saved == true) _load(silent: true);
   }
 
   Future<void> _deleteDeck() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          'flashcards.delete_deck_title'.tr(),
-          style: TextStyle(color: AppColors.textPrimary),
-        ),
-        content: Text(
-          'flashcards.delete_deck_message'
-              .tr(namedArgs: {'name': _deck?.title ?? ''}),
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('common.cancel'.tr()),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text('flashcards.delete'.tr()),
-          ),
-        ],
+    final confirmed = await AppDialogs.showConfirm(
+      context,
+      title: 'flashcards.delete_deck_title'.tr(),
+      message: 'flashcards.delete_deck_message'.tr(
+        namedArgs: {'name': _deck?.title ?? ''},
       ),
+      confirmLabel: 'flashcards.delete'.tr(),
+      cancelLabel: 'common.cancel'.tr(),
+      icon: Icons.delete_outline_rounded,
+      isDestructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await _repo.deleteDeck(widget.deckId);
       if (mounted) Navigator.of(context).pop();
     }
@@ -438,23 +451,33 @@ class _CardTile extends StatelessWidget {
               SizedBox(height: 8.h),
               Row(
                 children: [
-                  Icon(Icons.event_repeat_rounded,
-                      size: 13.sp, color: AppColors.textMuted),
+                  Icon(
+                    Icons.event_repeat_rounded,
+                    size: 13.sp,
+                    color: AppColors.textMuted,
+                  ),
                   SizedBox(width: 4.w),
                   Text(
                     card.isNew
                         ? 'flashcards.status_new'.tr()
                         : card.isMastered
-                            ? 'flashcards.status_mastered'.tr()
-                            : 'flashcards.status_learning'.tr(),
-                    style: TextStyle(fontSize: 10.5.sp, color: AppColors.textMuted),
+                        ? 'flashcards.status_mastered'.tr()
+                        : 'flashcards.status_learning'.tr(),
+                    style: TextStyle(
+                      fontSize: 10.5.sp,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                   const Spacer(),
                   if (card.intervalDays > 0)
                     Text(
-                      'flashcards.interval_days'
-                          .tr(namedArgs: {'days': '${card.intervalDays}'}),
-                      style: TextStyle(fontSize: 10.5.sp, color: AppColors.textMuted),
+                      'flashcards.interval_days'.tr(
+                        namedArgs: {'days': '${card.intervalDays}'},
+                      ),
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                 ],
               ),
@@ -475,10 +498,10 @@ class _StatusChip extends StatelessWidget {
     final (label, color) = card.isNew
         ? ('flashcards.status_new'.tr(), AppColors.primaryLight)
         : card.isMastered
-            ? ('flashcards.status_mastered'.tr(), AppColors.success)
-            : card.isDue
-                ? ('flashcards.status_due'.tr(), AppColors.tertiaryLight)
-                : ('flashcards.status_scheduled'.tr(), AppColors.textSecondary);
+        ? ('flashcards.status_mastered'.tr(), AppColors.success)
+        : card.isDue
+        ? ('flashcards.status_due'.tr(), AppColors.tertiaryLight)
+        : ('flashcards.status_scheduled'.tr(), AppColors.textSecondary);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
@@ -513,8 +536,12 @@ class _RenameDeckDialog extends StatefulWidget {
 }
 
 class _RenameDeckDialogState extends State<_RenameDeckDialog> {
-  late final _titleController = TextEditingController(text: widget.initialTitle);
-  late final _subjectController = TextEditingController(text: widget.initialSubject);
+  late final _titleController = TextEditingController(
+    text: widget.initialTitle,
+  );
+  late final _subjectController = TextEditingController(
+    text: widget.initialSubject,
+  );
 
   @override
   void dispose() {

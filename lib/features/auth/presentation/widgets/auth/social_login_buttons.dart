@@ -1,4 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../../core/localization/locale_keys.dart';
 import '../../../../../core/theme/app_colors.dart';
 
 class SocialLoginButtons extends StatelessWidget {
@@ -19,8 +22,18 @@ class SocialLoginButtons extends StatelessWidget {
                   backgroundColor: AppColors.surface,
                 ),
                 onPressed: () => onSocialLogin('Google'),
-                icon: Icon(Icons.g_mobiledata, color: AppColors.textPrimary, size: 24),
-                label: Text('Google', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                icon: Icon(
+                  Icons.g_mobiledata,
+                  color: AppColors.textPrimary,
+                  size: 24,
+                ),
+                label: Text(
+                  'Google',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ],
@@ -31,7 +44,14 @@ class SocialLoginButtons extends StatelessWidget {
             Expanded(child: Divider(color: AppColors.border)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('OR CONTINUE WITH EMAIL', style: TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.bold)),
+              child: Text(
+                LocaleKeys.authContinueWithEmail.tr(),
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
             Expanded(child: Divider(color: AppColors.border)),
           ],
