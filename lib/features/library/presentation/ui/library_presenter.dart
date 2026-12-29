@@ -108,6 +108,14 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                       state.status == LibraryStatus.renaming ||
                       state.status == LibraryStatus.replacing;
 
+                  final totalBytes = state.materials.fold<int>(
+                    0,
+                        (total, item) => total + item.fileSizeBytes,
+                  );
+                  final totalFormattedSize = totalBytes > 0
+                      ? LibraryHelpers.formatFileSize(totalBytes)
+                      : '0 KB';
+
                   return Column(
                     children: [
                       if (showMutationProgress)
@@ -124,9 +132,82 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
                               const LoadMaterialsRequested(),
                             );
                           },
-                          child: state.materials.isEmpty
-                              ? _buildEmptyState(context)
-                              : _buildMaterialsList(context, state),
+                          child: Column(children: [
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                AppConstants.horizontalPadding.w,
+                                20.h,
+                                AppConstants.horizontalPadding.w,
+                                state.materials.isEmpty ? 140.h : 10.h,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          LocaleKeys.libraryTitle.tr(),
+                                          style: TextStyle(
+                                            color: AppColors.textPrimary,
+                                            fontSize: 21.sp,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        SizedBox(height: 2.h),
+                                        Text(
+                                          '${state.materials.length.trNum(context)} ${state.materials.length == 1 ? 'material' : 'materials'} • ${totalFormattedSize.trNum(context)}',
+                                          style: TextStyle(
+                                            color: AppColors.textSecondary,
+                                            fontSize: 12.sp,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.h),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: AppColors.primaryLight.withValues(alpha: 0.35),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.auto_stories_rounded,
+                                          color: AppColors.primaryLight,
+                                          size: 14.sp,
+                                        ),
+                                        SizedBox(width: 5.w),
+                                        Text(
+                                          LocaleKeys.libraryCountShown.tr(
+                                            namedArgs: {
+                                              'count': state.filteredMaterials.length.trNum(
+                                                context,
+                                              ),
+                                            },
+                                          ),
+                                          style: TextStyle(
+                                            color: AppColors.primaryLight,
+                                            fontSize: 11.sp,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            state.materials.isEmpty
+                                ? _buildEmptyState(context, state)
+                                : _buildMaterialsList(context, state)
+                          ],),
                         ),
                       ),
                     ],
@@ -235,24 +316,32 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
           : null,
       floatingActionButton: widget.selectionMode
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _openUploadBottomSheet(context),
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              elevation: 4,
-              icon: Icon(Icons.cloud_upload_outlined, size: 20.sp),
-              label: Text(
-                LocaleKeys.libraryUploadFab.tr(),
-                style: TextStyle(
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+          : BlocBuilder<LibraryBloc, LibraryState>(
+    builder: (context, state) {
+      if (state.materials.isEmpty) {
+        return const SizedBox.shrink();
+      }
+
+      return FloatingActionButton.extended(
+        onPressed: () => _openUploadBottomSheet(context),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 4,
+        icon: Icon(Icons.cloud_upload_outlined, size: 20.sp),
+        label: Text(
+          LocaleKeys.libraryUploadFab.tr(),
+          style: TextStyle(
+            fontSize: 13.5.sp,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    },
+      )
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildEmptyState(BuildContext context, LibraryState state) {
     return Center(
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -417,13 +506,7 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
   }
 
   Widget _buildMaterialsList(BuildContext context, LibraryState state) {
-    final totalBytes = state.materials.fold<int>(
-      0,
-      (total, item) => total + item.fileSizeBytes,
-    );
-    final totalFormattedSize = totalBytes > 0
-        ? LibraryHelpers.formatFileSize(totalBytes)
-        : '0 KB';
+
     final filterOptions = _buildFilterOptions(state);
 
     return SingleChildScrollView(
@@ -437,72 +520,6 @@ class _LibraryPresenterBodyState extends State<_LibraryPresenterBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row with count & total size pill
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      LocaleKeys.libraryTitle.tr(),
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 21.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      '${state.materials.length.trNum(context)} ${state.materials.length == 1 ? 'material' : 'materials'} • ${totalFormattedSize.trNum(context)}',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: AppColors.primaryLight.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.auto_stories_rounded,
-                      color: AppColors.primaryLight,
-                      size: 14.sp,
-                    ),
-                    SizedBox(width: 5.w),
-                    Text(
-                      LocaleKeys.libraryCountShown.tr(
-                        namedArgs: {
-                          'count': state.filteredMaterials.length.trNum(
-                            context,
-                          ),
-                        },
-                      ),
-                      style: TextStyle(
-                        color: AppColors.primaryLight,
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 14.h),
-
           // Search Box
           Container(
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
