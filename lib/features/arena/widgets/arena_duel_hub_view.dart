@@ -56,7 +56,7 @@ class DuelHubView extends StatelessWidget {
               Row(
                 children: [
                   AppBadge(
-                    label: 'ROOM: 1V1 ARENA',
+                    label: LocaleKeys.roomBadge.tr(),
                     leading: Icon(
                       Icons.vpn_key_outlined,
                       size: 13.sp,
@@ -105,7 +105,7 @@ class DuelHubView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Create Custom 1v1 Room',
+                          LocaleKeys.createCustomRoom.tr(),
                           style: textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary,
@@ -113,7 +113,7 @@ class DuelHubView extends StatelessWidget {
                         ),
                         SizedBox(height: 3.h),
                         Text(
-                          '5-10 Questions • Custom Difficulty • +150 XP',
+                          LocaleKeys.createCustomRoomDesc.tr(),
                           style: textTheme.bodySmall?.copyWith(
                             fontSize: 11.5.sp,
                             color: AppColors.textSecondary,
@@ -166,7 +166,7 @@ class DuelHubView extends StatelessWidget {
                   ),
                   const Spacer(),
                   AppBadge(
-                    label: 'Syncing Live',
+                    label: LocaleKeys.syncingLive.tr(),
                     backgroundColor:
                         AppColors.tertiary.withValues(alpha: 0.18),
                     textColor: AppColors.tertiaryLight,
@@ -181,8 +181,11 @@ class DuelHubView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: ArenaFighterCard(
-                      name: '${me?.displayName ?? 'You'} (You)',
-                      levelText: 'Level ${me?.level ?? 1}',
+                      name:
+                          '${me?.displayName ?? LocaleKeys.you.tr()} (${LocaleKeys.you.tr()})',
+                      levelText: LocaleKeys.levelLong.tr(
+                        namedArgs: {'level': '${me?.level ?? 1}'},
+                      ),
                       photoUrl: me?.photoUrl ?? '',
                       statLabel: '${me?.totalXp ?? 0}',
                       statUnit: 'XP',
@@ -191,7 +194,7 @@ class DuelHubView extends StatelessWidget {
                                   ? 1
                                   : me!.battlesPlayed))
                           .clamp(0.15, 1.0),
-                      statusText: 'Ready!',
+                      statusText: LocaleKeys.readyStatus.tr(),
                       statusColor: AppColors.primaryLight,
                     ),
                   ),
@@ -236,13 +239,13 @@ class DuelHubView extends StatelessWidget {
                         onTap: onViewPublicRooms,
                         borderRadius: BorderRadius.circular(14.r),
                         child: ArenaFighterCard(
-                          name: 'Public Rooms',
-                          levelText: 'Browse & Join',
+                          name: LocaleKeys.publicRooms.tr(),
+                          levelText: LocaleKeys.browseAndJoin.tr(),
                           photoUrl: '',
-                          statLabel: 'Open',
-                          statUnit: 'Battles',
+                          statLabel: LocaleKeys.openStat.tr(),
+                          statUnit: LocaleKeys.battlesStat.tr(),
                           progress: 0.5,
-                          statusText: 'Tap to view',
+                          statusText: LocaleKeys.tapToView.tr(),
                           statusColor: AppColors.primaryLight,
                         ),
                       ),
@@ -272,8 +275,13 @@ class DuelHubView extends StatelessWidget {
                     Expanded(
                       child: Text(
                         state.pendingInvitations.isNotEmpty
-                            ? '${state.pendingInvitations.length} battle invitation(s) waiting!'
-                            : 'Tap Quick Match or Start Battle Now to begin.',
+                            ? LocaleKeys.pendingInvitesWaiting.tr(
+                                namedArgs: {
+                                  'count':
+                                      '${state.pendingInvitations.length}',
+                                },
+                              )
+                            : LocaleKeys.tapToBegin.tr(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall?.copyWith(
@@ -283,7 +291,9 @@ class DuelHubView extends StatelessWidget {
                       ),
                     ),
                     AppBadge(
-                      label: '20s / Q',
+                      label: LocaleKeys.timerPerQuestion.tr(
+                        namedArgs: {'seconds': '20'},
+                      ),
                       backgroundColor:
                           AppColors.primary.withValues(alpha: 0.2),
                       textColor: AppColors.primaryLight,
@@ -350,7 +360,7 @@ class DuelHubView extends StatelessWidget {
                         ),
                         SizedBox(height: 2.h),
                         Text(
-                          'Auto-pair with an open 1v1 battle room in real time',
+                          LocaleKeys.quickMatchDesc.tr(),
                           style: textTheme.bodySmall?.copyWith(
                             fontSize: 11.5.sp,
                             color: AppColors.textSecondary,
@@ -424,17 +434,20 @@ class DuelHubView extends StatelessWidget {
           ...recentTwo.map((battle) {
             final uid = me?.uid ?? '';
             final isHost = battle.hostUid == uid;
-            final oppName =
-                isHost ? (battle.guestName ?? 'Opponent') : battle.hostName;
+            final oppName = isHost
+                ? (battle.guestName ?? LocaleKeys.opponent.tr())
+                : battle.hostName;
             final oppPhoto =
                 isHost ? (battle.guestPhotoUrl ?? '') : battle.hostPhotoUrl;
             final myScore = isHost ? battle.hostScore : battle.guestScore;
             final oppScore = isHost ? battle.guestScore : battle.hostScore;
             final outcome = battle.outcomeFor(uid);
             final (tag, tagColor) = switch (outcome) {
-              BattleOutcome.win => ('WON', AppColors.success),
-              BattleOutcome.loss => ('LOST', AppColors.error),
-              BattleOutcome.draw => ('DRAW', AppColors.tertiaryLight),
+              BattleOutcome.win => (LocaleKeys.tagWon.tr(), AppColors.success),
+              BattleOutcome.loss =>
+                (LocaleKeys.tagLost.tr(), AppColors.error),
+              BattleOutcome.draw =>
+                (LocaleKeys.tagDraw.tr(), AppColors.tertiaryLight),
             };
             return Container(
               margin: EdgeInsets.only(bottom: 10.h),
@@ -504,7 +517,7 @@ class DuelHubView extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onRematch,
                     icon: Icon(Icons.refresh_rounded, size: 15.sp),
-                    label: const Text('Rematch'),
+                    label: Text(LocaleKeys.rematch.tr()),
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.symmetric(
                         horizontal: 10.w,
@@ -531,7 +544,7 @@ class DuelHubView extends StatelessWidget {
             onPressed: onCreateBattle,
             icon: CrossedSwordsIcon(size: 18.sp, color: Colors.white),
             label: Text(
-              'Start Battle Now',
+              LocaleKeys.startBattleNow.tr(),
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w700,

@@ -73,6 +73,7 @@ class MyApp extends StatelessWidget {
             final isArabic = languageCode == 'ar';
 
             return MaterialApp(
+              navigatorKey: AppRouter.navigatorKey,
               title: 'Quizio',
               debugShowCheckedModeBanner: false,
               theme: AppTheme.build(

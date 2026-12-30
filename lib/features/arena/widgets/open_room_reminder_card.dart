@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/battle_models.dart';
 
@@ -86,7 +88,7 @@ class _OpenRoomReminderCardState extends State<OpenRoomReminderCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Your room is still open',
+                      LocaleKeys.openRoomTitle.tr(),
                       style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
@@ -95,7 +97,13 @@ class _OpenRoomReminderCardState extends State<OpenRoomReminderCard> {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      '${room.category} • ${room.questionCount} Qs • Code ${room.roomCode}',
+                      LocaleKeys.openRoomMeta.tr(
+                        namedArgs: {
+                          'category': room.category,
+                          'count': '${room.questionCount}',
+                          'code': room.roomCode,
+                        },
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
@@ -145,7 +153,7 @@ class _OpenRoomReminderCardState extends State<OpenRoomReminderCard> {
                 child: ElevatedButton.icon(
                   onPressed: widget.onReenter,
                   icon: Icon(Icons.login_rounded, size: 16.sp),
-                  label: const Text('Re-enter Room'),
+                  label: Text(LocaleKeys.reenterRoom.tr()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -168,7 +176,7 @@ class _OpenRoomReminderCardState extends State<OpenRoomReminderCard> {
                   ),
                 ),
                 child: Text(
-                  'Close',
+                  LocaleKeys.close.tr(),
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w700,

@@ -90,6 +90,54 @@ class _NotificationRow extends StatelessWidget {
   final ArenaNotificationModel notification;
   const _NotificationRow({required this.notification});
 
+  String _localizedTitle(ArenaNotificationModel n) {
+    return switch (n.type) {
+      'battle_invite' => LocaleKeys.notifInviteTitle.tr(),
+      'battle_invite_expired' => LocaleKeys.notifExpiredTitle.tr(),
+      'battle_accepted' => LocaleKeys.notifAcceptedTitle.tr(),
+      'battle_rejected' => LocaleKeys.notifDeclinedTitle.tr(),
+      _ => n.title,
+    };
+  }
+
+  String _localizedBody(ArenaNotificationModel n) {
+    switch (n.type) {
+      case 'battle_invite':
+        return LocaleKeys.notifInviteBody.tr(
+          namedArgs: {
+            'name': n.inviterName ?? '',
+            'username': n.inviterUsername ?? '',
+            'category': n.category ?? '',
+            'difficulty': n.difficulty ?? '',
+            'roomCode': n.roomCode ?? '',
+          },
+        );
+      case 'battle_invite_expired':
+        return LocaleKeys.notifExpiredBody.tr(
+          namedArgs: {
+            'name': n.inviterName ?? '',
+            'category': n.category ?? '',
+          },
+        );
+      case 'battle_accepted':
+        return LocaleKeys.notifAcceptedBody.tr(
+          namedArgs: {
+            'name': n.actorName ?? '',
+            'category': n.category ?? '',
+          },
+        );
+      case 'battle_rejected':
+        return LocaleKeys.notifDeclinedBody.tr(
+          namedArgs: {
+            'name': n.actorName ?? '',
+            'category': n.category ?? '',
+          },
+        );
+      default:
+        return n.body;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -123,7 +171,7 @@ class _NotificationRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  notification.title,
+                  _localizedTitle(notification),
                   style: textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
@@ -134,7 +182,7 @@ class _NotificationRow extends StatelessWidget {
                 ),
                 SizedBox(height: 3.h),
                 Text(
-                  notification.body,
+                  _localizedBody(notification),
                   style: textTheme.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
                     fontSize: 11.5.sp,
@@ -174,7 +222,7 @@ class _NotificationsEmpty extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           Text(
-            'No arena notifications yet.',
+            LocaleKeys.notifEmpty.tr(),
             style: textTheme.bodySmall?.copyWith(
               color: AppColors.textSecondary,
               fontSize: 12.sp,

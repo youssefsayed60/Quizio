@@ -125,7 +125,7 @@ class FriendsAndSearchSection extends StatelessWidget {
           else ...[
             _SectionHeader(
               icon: Icons.people_alt_rounded,
-              title: 'Search Results',
+              title: LocaleKeys.searchResults.tr(),
               count: state.searchResults.length,
             ),
             SizedBox(height: 8.h),
@@ -137,7 +137,7 @@ class FriendsAndSearchSection extends StatelessWidget {
                 player: player,
                 trailing: isFriend
                     ? AppBadge(
-                  label: 'Friend',
+                  label: LocaleKeys.friendBadge.tr(),
                   backgroundColor: AppColors.surface,
                   textColor: AppColors.success,
                   borderColor: AppColors.success,
@@ -290,7 +290,9 @@ class FriendsAndSearchSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Sent to ${req.otherName}',
+                          LocaleKeys.sentTo.tr(
+                            namedArgs: {'name': req.otherName},
+                          ),
                           style: textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,

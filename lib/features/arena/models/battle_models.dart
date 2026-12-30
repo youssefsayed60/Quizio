@@ -1,5 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:equatable/equatable.dart';
 import '../../../core/supabase/supabase_db.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../upload/data/models/generated_quiz_model.dart';
 import '../../upload/data/models/quiz_config_model.dart';
 
@@ -54,15 +56,14 @@ enum BattleScoringMode {
       };
 
   String get label => switch (this) {
-        BattleScoringMode.steal => 'Steal',
-        BattleScoringMode.independent => 'Independent',
+        BattleScoringMode.steal => LocaleKeys.modeSteal.tr(),
+        BattleScoringMode.independent => LocaleKeys.modeIndependent.tr(),
       };
 
   String get description => switch (this) {
-        BattleScoringMode.steal =>
-          'First answer ends the question. A wrong answer gives the points to your opponent.',
+        BattleScoringMode.steal => LocaleKeys.modeStealDesc.tr(),
         BattleScoringMode.independent =>
-          'Both players answer every question. Points are only awarded for correct answers.',
+          LocaleKeys.modeIndependentDesc.tr(),
       };
 
   static BattleScoringMode fromString(String? raw) {
@@ -611,6 +612,12 @@ class ArenaNotificationModel extends Equatable {
   final String? battleId;
   final bool isRead;
   final DateTime createdAt;
+  final String? inviterName;
+  final String? inviterUsername;
+  final String? category;
+  final String? difficulty;
+  final String? roomCode;
+  final String? actorName;
 
   const ArenaNotificationModel({
     required this.id,
@@ -620,6 +627,12 @@ class ArenaNotificationModel extends Equatable {
     this.battleId,
     this.isRead = false,
     required this.createdAt,
+    this.inviterName,
+    this.inviterUsername,
+    this.category,
+    this.difficulty,
+    this.roomCode,
+    this.actorName,
   });
 
   factory ArenaNotificationModel.fromMap(
@@ -636,11 +649,18 @@ class ArenaNotificationModel extends Equatable {
       battleId: map['battleId'] as String?,
       isRead: map['isRead'] as bool? ?? false,
       createdAt: _parseTimestamp(map['createdAt']) ?? DateTime.now(),
+      inviterName: map['inviterName'] as String?,
+      inviterUsername: map['inviterUsername'] as String?,
+      category: map['category'] as String?,
+      difficulty: map['difficulty'] as String?,
+      roomCode: map['roomCode'] as String?,
+      actorName: map['actorName'] as String?,
     );
   }
 
   @override
-  List<Object?> get props => [id, title, body, type, battleId, isRead];
+  List<Object?> get props =>
+      [id, title, body, type, battleId, isRead, inviterName];
 }
 
 String _cleanPhotoUrl(dynamic raw) {
@@ -650,4 +670,12 @@ String _cleanPhotoUrl(dynamic raw) {
 
 DateTime? _parseTimestamp(dynamic raw) {
   return SupabaseDb.parseDateTime(raw);
+}
+
+extension QuizDifficultyLocalized on QuizDifficulty {
+  String get localizedLabel => switch (this) {
+        QuizDifficulty.easy => LocaleKeys.uploadRigorEasy.tr(),
+        QuizDifficulty.medium => LocaleKeys.uploadRigorMedium.tr(),
+        QuizDifficulty.hard => LocaleKeys.uploadRigorHard.tr(),
+      };
 }

@@ -41,7 +41,7 @@ class CountdownView extends StatelessWidget {
                   ),
                 ),
                 PlayerVersusTile(
-                  name: room.guestName ?? 'Opponent',
+                  name: room.guestName ?? LocaleKeys.opponent.tr(),
                   photoUrl: room.guestPhotoUrl ?? '',
                   level: room.guestLevel ?? 1,
                 ),

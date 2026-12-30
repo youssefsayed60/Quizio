@@ -76,7 +76,13 @@ class BattleResultsView extends StatelessWidget {
                 if (room.winnerUid != null && !room.isDraw) ...[
                   SizedBox(height: 4.h),
                   Text(
-                    'Winner: ${room.winnerUid == room.hostUid ? room.hostName : (room.guestName ?? 'Opponent')}',
+                    LocaleKeys.winnerLabel.tr(
+                      namedArgs: {
+                        'name': room.winnerUid == room.hostUid
+                            ? room.hostName
+                            : (room.guestName ?? LocaleKeys.opponent.tr()),
+                      },
+                    ),
                     style: textTheme.bodyMedium?.copyWith(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
@@ -110,7 +116,7 @@ class BattleResultsView extends StatelessWidget {
                     SizedBox(width: 12.w),
                     Expanded(
                       child: ResultPlayerCard(
-                        name: room.guestName ?? 'Opponent',
+                        name: room.guestName ?? LocaleKeys.opponent.tr(),
                         photoUrl: room.guestPhotoUrl ?? '',
                         score: room.guestScore,
                         correct: room.guestCorrectCount,
@@ -151,7 +157,7 @@ class BattleResultsView extends StatelessWidget {
           SizedBox(height: 10.h),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Back to Arena'),
+            child: Text(LocaleKeys.backToArena.tr()),
           ),
         ],
       ),
@@ -200,7 +206,7 @@ class ResultPlayerCard extends StatelessWidget {
           ),
           SizedBox(height: 4.h),
           Text(
-            '$score pts',
+            LocaleKeys.pointsShort.tr(namedArgs: {'score': '$score'}),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 16.sp,

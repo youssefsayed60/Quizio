@@ -124,7 +124,7 @@ class _BattleRoomView extends StatelessWidget {
                   color: AppColors.error.withValues(alpha: 0.2),
                   padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 16.w),
                   child: Text(
-                    'Temporary connection interruption. Reconnecting...',
+                    LocaleKeys.reconnectBanner.tr(),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.error,
@@ -172,7 +172,7 @@ class _BattleRoomView extends StatelessWidget {
                             SizedBox(height: 16.h),
                             ElevatedButton(
                               onPressed: () => Navigator.of(context).pop(),
-                              child: const Text('Back to Arena'),
+                              child: Text(LocaleKeys.backToArena.tr()),
                             ),
                           ],
                         ),

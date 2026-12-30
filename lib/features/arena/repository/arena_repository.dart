@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -8,7 +10,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/supabase/supabase_db.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/utils/Gemini/gemini_service.dart';
+import '../../../core/utils/notifications/FCM_service.dart';
 import '../../upload/data/models/generated_quiz_model.dart';
 import '../../upload/data/models/quiz_config_model.dart';
 import '../models/battle_models.dart';
@@ -137,7 +142,7 @@ class SupabaseArenaRepository implements ArenaRepository {
   Future<ArenaPlayerModel> getCurrentPlayer() async {
     final user = _auth.currentUser;
     if (user == null) {
-      throw Exception('Please sign in to access the Battle Arena.');
+      throw Exception(LocaleKeys.errSignInArena.tr());
     }
     final row = await _db
         .from(SupabaseTables.users)
@@ -283,12 +288,12 @@ class SupabaseArenaRepository implements ArenaRepository {
   Future<BattleRoomModel> validateRoomByCodeOrLink(String rawInput) async {
     final uid = currentUid;
     if (uid == null) {
-      throw Exception('Please sign in to join a battle.');
+      throw Exception(LocaleKeys.errSignInJoin.tr());
     }
 
     final code = parseRoomCode(rawInput);
     if (code.length < 4) {
-      throw Exception('Invalid room code or invitation link.');
+      throw Exception(LocaleKeys.invalidRoomCode.tr());
     }
 
     final row = await _db
@@ -312,22 +317,22 @@ class SupabaseArenaRepository implements ArenaRepository {
       if (room.isExpired) {
         await _db.from(SupabaseTables.battles).delete().eq('id', room.id);
       }
-      throw Exception('This battle room has expired or been cancelled.');
+      throw Exception(LocaleKeys.roomExpired.tr());
     }
 
     if (room.status == BattleStatus.completed) {
-      throw Exception('This battle has already ended.');
+      throw Exception(LocaleKeys.errBattleEnded.tr());
     }
 
     if (room.hasGuest && room.guestUid != uid && room.hostUid != uid) {
-      throw Exception('This battle room is already full.');
+      throw Exception(LocaleKeys.roomFull.tr());
     }
 
     if (room.isPrivate &&
         room.hostUid != uid &&
         room.allowedGuestUids.isNotEmpty &&
         !room.allowedGuestUids.contains(uid)) {
-      throw Exception('This is a private battle. You are not invited.');
+      throw Exception(LocaleKeys.errPrivateBattle.tr());
     }
 
     return room;
@@ -510,7 +515,7 @@ class SupabaseArenaRepository implements ArenaRepository {
   }) async {
     final uid = currentUid;
     if (uid == null) {
-      throw Exception('Please sign in to play Quick Match.');
+      throw Exception(LocaleKeys.errSignInQuickMatch.tr());
     }
 
     final rows = await _db
@@ -1224,7 +1229,7 @@ class SupabaseArenaRepository implements ArenaRepository {
       'user_id': friend.uid,
       'title': 'Battle invitation',
       'body':
-          '${me.displayName} (@${me.username}) invited you to a ${battle.category} ${battle.difficulty.value} battle. Room ${battle.roomCode}.',
+      '${me.displayName} (@${me.username}) invited you to a ${battle.category} ${battle.difficulty.value} battle. Room ${battle.roomCode}.',
       'type': 'battle_invite',
       'battle_id': battle.id,
       'room_code': battle.roomCode,
@@ -1322,6 +1327,8 @@ class SupabaseArenaRepository implements ArenaRepository {
       'type': accept ? 'battle_accepted' : 'battle_rejected',
       'battle_id': invitation.battleId,
       'is_read': false,
+      'actorName': me.displayName,
+      'category': invitation.category,
       'created_at': DateTime.now().toUtc().toIso8601String(),
     });
 

@@ -161,7 +161,7 @@ class _JoinBattleSheetState extends State<JoinBattleSheet> {
                         ),
                         SizedBox(height: 2.h),
                         Text(
-                          'Enter a 6-character room code or paste an invitation link.',
+                          LocaleKeys.joinSheetSubtitle.tr(),
                           style: textTheme.bodySmall?.copyWith(
                             color: AppColors.textMuted,
                             fontSize: 12.sp,
@@ -192,7 +192,7 @@ class _JoinBattleSheetState extends State<JoinBattleSheet> {
                         fontSize: 15.sp,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'e.g. QZ4K9M or quizio://...',
+                        hintText: LocaleKeys.codeInputHint.tr(),
                         hintStyle: textTheme.bodyMedium?.copyWith(
                           color: AppColors.textMuted,
                           fontWeight: FontWeight.w500,
@@ -220,7 +220,7 @@ class _JoinBattleSheetState extends State<JoinBattleSheet> {
                             size: 18.sp,
                             color: AppColors.textSecondary,
                           ),
-                          tooltip: 'Paste',
+                          tooltip: LocaleKeys.paste.tr(),
                           onPressed: _pasteFromClipboard,
                         ),
                         filled: true,

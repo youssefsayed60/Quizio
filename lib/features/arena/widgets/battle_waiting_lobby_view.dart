@@ -80,12 +80,14 @@ class WaitingLobbyView extends StatelessWidget {
                     ),
                     _MetaPill(
                       icon: Icons.speed_rounded,
-                      label: room.difficulty.value.toUpperCase(),
+                      label: room.difficulty.localizedLabel.toUpperCase(),
                       color: AppColors.tertiary,
                     ),
                     _MetaPill(
                       icon: Icons.help_outline_rounded,
-                      label: '${room.questionCount} Qs',
+                      label: LocaleKeys.questionsShort.tr(
+                        namedArgs: {'count': '${room.questionCount}'},
+                      ),
                       color: AppColors.secondaryLight,
                     ),
                     _MetaPill(
@@ -164,7 +166,7 @@ class WaitingLobbyView extends StatelessWidget {
                           Clipboard.setData(ClipboardData(text: room.roomCode));
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: const Text('Room code copied!'),
+                              content: Text(LocaleKeys.roomCodeCopied.tr()),
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12.r),
@@ -181,12 +183,16 @@ class WaitingLobbyView extends StatelessWidget {
                         icon: Icons.share_rounded,
                         label: LocaleKeys.shareCode.tr(),
                         onTap: () async {
-                          final text =
-                              'Join my QuiZio 1v1 Battle! Code: ${room.roomCode}\nLink: ${room.inviteLink}';
+                          final text = LocaleKeys.shareBattleText.tr(
+                            namedArgs: {
+                              'code': room.roomCode,
+                              'link': room.inviteLink,
+                            },
+                          );
                           await SharePlus.instance.share(
                             ShareParams(
                               text: text,
-                              subject: 'QuiZio 1v1 Battle Invitation',
+                              subject: LocaleKeys.shareBattleSubject.tr(),
                             ),
                           );
                         },
@@ -297,7 +303,9 @@ class WaitingLobbyView extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(99.r),
                                 ),
                                 child: Text(
-                                  'Lvl ${friend.level}',
+                                  LocaleKeys.levelShort.tr(
+                                    namedArgs: {'level': '${friend.level}'},
+                                  ),
                                   style: TextStyle(
                                     fontSize: 9.5.sp,
                                     fontWeight: FontWeight.w700,
@@ -346,7 +354,7 @@ class WaitingLobbyView extends StatelessWidget {
               ),
               icon: Icon(Icons.close_rounded, size: 16.sp),
               label: Text(
-                'Cancel Battle',
+                LocaleKeys.cancelBattle.tr(),
                 style: TextStyle(
                   color: AppColors.error,
                   fontWeight: FontWeight.w600,
@@ -556,7 +564,7 @@ class _InviteButton extends StatelessWidget {
               ),
               SizedBox(width: 4.w),
               Text(
-                'Invite',
+                LocaleKeys.invite.tr(),
                 style: TextStyle(
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w700,
