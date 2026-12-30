@@ -88,11 +88,15 @@ class EducationRepository {
     required String nameEn,
     required String nameAr,
     required String gradeSystemId,
+    String? schoolDomain,
     String category = 'custom',
     String governorate = '',
   }) async {
     final cleanEn = nameEn.trim();
     final cleanAr = nameAr.trim();
+    final cleanDomain = schoolDomain?.trim();
+    final resolvedDomain =
+        (cleanDomain != null && cleanDomain.isNotEmpty) ? cleanDomain : null;
     final resolvedEn = cleanEn.isNotEmpty ? cleanEn : cleanAr;
     final resolvedAr = cleanAr.isNotEmpty ? cleanAr : cleanEn;
 
@@ -127,6 +131,7 @@ class EducationRepository {
       id: 'custom_school_${_uuid.v4()}',
       nameEn: resolvedEn,
       nameAr: resolvedAr,
+      schoolDomain: resolvedDomain,
       category: category,
       systemType: gradeSystemId,
       governorate: governorate.trim(),
@@ -151,6 +156,7 @@ class EducationRepository {
         id: school.id,
         nameEn: school.nameEn,
         nameAr: school.nameAr,
+        schoolDomain: school.schoolDomain,
         category: school.category,
         systemType: school.systemType,
         governorate: school.governorate,

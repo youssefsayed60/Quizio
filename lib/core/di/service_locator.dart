@@ -263,7 +263,9 @@ Future<void> setupServiceLocator() async {
 
   if (!getIt.isRegistered<ProfileRepository>()) {
     getIt.registerLazySingleton<ProfileRepository>(
-      () => FirestoreProfileRepository(),
+      () => FirestoreProfileRepository(
+        educationRepository: getIt<EducationRepository>(),
+      ),
     );
   }
   if (!getIt.isRegistered<ProfileBloc>()) {

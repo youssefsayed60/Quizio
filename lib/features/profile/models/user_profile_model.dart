@@ -10,7 +10,9 @@ import 'recent_battle_model.dart';
 class ProfileEducation extends Equatable {
   /// 'school_student' | 'university_student' | 'graduated' | ''
   final String status;
+  final String schoolId;
   final String school;
+  final String schoolDomain;
   final String grade;
   final String university;
   final String faculty;
@@ -20,7 +22,9 @@ class ProfileEducation extends Equatable {
 
   const ProfileEducation({
     this.status = '',
+    this.schoolId = '',
     this.school = '',
+    this.schoolDomain = '',
     this.grade = '',
     this.university = '',
     this.faculty = '',
@@ -33,7 +37,9 @@ class ProfileEducation extends Equatable {
 
   bool get isEmpty =>
       status.isEmpty &&
+      schoolId.isEmpty &&
       school.isEmpty &&
+      schoolDomain.isEmpty &&
       grade.isEmpty &&
       university.isEmpty &&
       faculty.isEmpty &&
@@ -63,6 +69,10 @@ class ProfileEducation extends Equatable {
     // Legacy docs store the school name inside `universityName` and the
     // grade/year inside `academicYear`.
     final isSchool = status == 'school_student';
+    final schoolId = plain('schoolId');
+    final schoolDomain = plain('schoolDomain').isNotEmpty
+        ? plain('schoolDomain')
+        : plain('school_domain');
     final schoolLoc = localized('schoolName');
     final schoolPlain = plain('schoolName');
     final school = schoolLoc.isNotEmpty
@@ -99,7 +109,9 @@ class ProfileEducation extends Equatable {
 
     return ProfileEducation(
       status: status,
+      schoolId: schoolId,
       school: school,
+      schoolDomain: schoolDomain,
       grade: grade,
       university: university,
       faculty: faculty,
@@ -109,14 +121,49 @@ class ProfileEducation extends Equatable {
     );
   }
 
+  ProfileEducation copyWith({
+    String? status,
+    String? schoolId,
+    String? school,
+    String? schoolDomain,
+    String? grade,
+    String? university,
+    String? faculty,
+    String? department,
+    String? year,
+    int? graduationYear,
+  }) {
+    return ProfileEducation(
+      status: status ?? this.status,
+      schoolId: schoolId ?? this.schoolId,
+      school: school ?? this.school,
+      schoolDomain: schoolDomain ?? this.schoolDomain,
+      grade: grade ?? this.grade,
+      university: university ?? this.university,
+      faculty: faculty ?? this.faculty,
+      department: department ?? this.department,
+      year: year ?? this.year,
+      graduationYear: graduationYear ?? this.graduationYear,
+    );
+  }
+
   /// Firestore keys written when the user edits their education info.
-  /// Plain (non-localized) keys are used; both locales fall back to them.
   Map<String, dynamic> toFirestoreMap() {
     final map = <String, dynamic>{'educationStatus': status};
 
     if (status == 'school_student') {
-      if (school.isNotEmpty) map['schoolName'] = school;
-      if (grade.isNotEmpty) map['academicYear'] = grade;
+      if (school.isNotEmpty) {
+        map['schoolName'] = school;
+        map['schoolNameEn'] = school;
+        map['schoolNameAr'] = school;
+      }
+      if (schoolId.isNotEmpty) map['schoolId'] = schoolId;
+      if (schoolDomain.isNotEmpty) map['schoolDomain'] = schoolDomain;
+      if (grade.isNotEmpty) {
+        map['academicYear'] = grade;
+        map['schoolGradeNameEn'] = grade;
+        map['schoolGradeNameAr'] = grade;
+      }
     } else {
       if (university.isNotEmpty) map['universityName'] = university;
       if (faculty.isNotEmpty) map['facultyName'] = faculty;
@@ -133,7 +180,9 @@ class ProfileEducation extends Equatable {
   @override
   List<Object?> get props => [
     status,
+    schoolId,
     school,
+    schoolDomain,
     grade,
     university,
     faculty,

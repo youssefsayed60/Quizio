@@ -476,6 +476,8 @@
     "status_graduated": "خريج",
     "school_label": "المدرسة / المسار التعليمي",
     "school_hint": "اختر المدرسة أو المسار التعليمي",
+    "school_domain_label": "نطاق المدرسة (الفروع)",
+    "school_domain_hint": "مثال: STEM أو WE (اختياري)",
     "grade_label": "الصف الدراسي الحالي",
     "grade_hint": "اختر الصف الدراسي",
     "university_label": "الجامعة",

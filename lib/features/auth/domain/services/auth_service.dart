@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/utils/notifications/FCM_service.dart';
 import '../../data/models/education_models.dart';
 import '../../data/models/user_model.dart';
 
@@ -231,7 +234,14 @@ class AuthService {
         streak: 1,
       );
 
-      await _firestore.collection('users').doc(user.uid).set(userModel.toMap());
+      final userMap = userModel.toMap();
+      final fcmTopic = FCMServices.buildCommunityTopicFromUserMap(userMap);
+      if (fcmTopic != null && fcmTopic.isNotEmpty) {
+        userMap['fcmTopic'] = fcmTopic;
+      }
+
+      await _firestore.collection('users').doc(user.uid).set(userMap);
+      await FCMServices.subscribeToUserTopic(userMap, force: true);
 
       return userModel;
     } on FirebaseAuthException catch (e) {
@@ -276,6 +286,7 @@ class AuthService {
 
       final doc = await _firestore.collection('users').doc(user.uid).get();
       if (doc.exists && doc.data() != null) {
+        unawaited(FCMServices.subscribeToUserTopic(doc.data()!));
         return UserModel.fromMap(doc.data()!);
       }
 

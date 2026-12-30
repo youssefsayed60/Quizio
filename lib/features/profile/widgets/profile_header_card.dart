@@ -194,6 +194,13 @@ class ProfileHeaderCard extends StatelessWidget {
     switch (edu.status) {
       case 'school_student':
         add(Icons.school_outlined, t(LocaleKeys.eduSchoolLabel), edu.school);
+        if (edu.schoolDomain.isNotEmpty) {
+          add(
+            Icons.hub_outlined,
+            t(LocaleKeys.eduSchoolDomainLabel),
+            edu.schoolDomain,
+          );
+        }
         add(Icons.class_outlined, t(LocaleKeys.eduGradeLabel), edu.grade);
       case 'university_student':
         add(

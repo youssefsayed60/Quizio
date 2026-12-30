@@ -547,6 +547,8 @@ abstract class LocaleKeys {
   static const String eduStatusGraduated = 'education.status_graduated';
   static const String eduSchoolLabel = 'education.school_label';
   static const String eduSchoolHint = 'education.school_hint';
+  static const String eduSchoolDomainLabel = 'education.school_domain_label';
+  static const String eduSchoolDomainHint = 'education.school_domain_hint';
   static const String eduGradeLabel = 'education.grade_label';
   static const String eduGradeHint = 'education.grade_hint';
   static const String eduUniversityLabel = 'education.university_label';

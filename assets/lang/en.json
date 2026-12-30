@@ -477,6 +477,8 @@
     "status_graduated": "Graduated",
     "school_label": "School / Educational Track",
     "school_hint": "Select school or track",
+    "school_domain_label": "School Domain (Branches)",
+    "school_domain_hint": "e.g. STEM, WE, NTG (optional)",
     "grade_label": "Current Grade",
     "grade_hint": "Select your grade",
     "university_label": "University",

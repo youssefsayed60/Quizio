@@ -13,6 +13,7 @@ enum AddEducationEntityType { school, university, faculty, department }
 class AddEducationEntryResult {
   final String nameEn;
   final String nameAr;
+  final String? schoolDomain;
   final String? gradeSystemId;
   final String? universityType;
   final String? academicYearSystemId;
@@ -20,6 +21,7 @@ class AddEducationEntryResult {
   const AddEducationEntryResult({
     required this.nameEn,
     required this.nameAr,
+    this.schoolDomain,
     this.gradeSystemId,
     this.universityType,
     this.academicYearSystemId,
@@ -63,6 +65,7 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameEnController = TextEditingController();
   final _nameArController = TextEditingController();
+  final _schoolDomainController = TextEditingController();
 
   late String _selectedGradeSystemId;
   String _selectedUniversityType = 'public';
@@ -82,6 +85,7 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
   void dispose() {
     _nameEnController.dispose();
     _nameArController.dispose();
+    _schoolDomainController.dispose();
     super.dispose();
   }
 
@@ -112,10 +116,15 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
 
     Future.delayed(const Duration(milliseconds: 500), () {
       if (!mounted) return;
+      final domain = _schoolDomainController.text.trim();
       Navigator.of(context).pop(
         AddEducationEntryResult(
           nameEn: en.isNotEmpty ? en : ar,
           nameAr: ar.isNotEmpty ? ar : en,
+          schoolDomain: widget.entityType == AddEducationEntityType.school &&
+                  domain.isNotEmpty
+              ? domain
+              : null,
           gradeSystemId: widget.entityType == AddEducationEntityType.school
               ? _selectedGradeSystemId
               : null,
@@ -306,6 +315,56 @@ class _AddEducationEntryDialogState extends State<AddEducationEntryDialog> {
                       }
                     },
                   ),
+                  if (widget.entityType == AddEducationEntityType.school) ...[
+                    SizedBox(height: 12.h),
+                    Text(
+                      LocaleKeys.eduSchoolDomainLabel.tr(),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
+                    TextField(
+                      controller: _schoolDomainController,
+                      enabled: !_isSubmitting,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14.sp,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: LocaleKeys.eduSchoolDomainHint.tr(),
+                        hintStyle: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13.sp,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 13.h,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                          borderSide: BorderSide(
+                            color: AppColors.border.withValues(alpha: 0.65),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                          borderSide: const BorderSide(
+                            color: AppColors.primaryLight,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (widget.entityType == AddEducationEntityType.school &&
                       widget.gradeSystems.isNotEmpty) ...[
                     SizedBox(height: 14.h),

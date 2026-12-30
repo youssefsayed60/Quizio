@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/notifications/FCM_service.dart';
+import '../../auth/data/models/education_models.dart';
+import '../../auth/data/repositories/education_repository.dart';
+import '../../community/data/models/community_models.dart';
 import '../models/user_profile_model.dart';
 
 abstract class ProfileRepository {
@@ -35,10 +41,15 @@ abstract class ProfileRepository {
 class FirestoreProfileRepository implements ProfileRepository {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final EducationRepository? _educationRepository;
 
-  FirestoreProfileRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
-      _auth = auth ?? FirebaseAuth.instance;
+  FirestoreProfileRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    EducationRepository? educationRepository,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance,
+       _educationRepository = educationRepository;
 
   CollectionReference<Map<String, dynamic>> get _usersCollection =>
       _firestore.collection(AppConstants.usersCollection);
@@ -112,6 +123,10 @@ class FirestoreProfileRepository implements ProfileRepository {
         : _auth.currentUser?.uid;
 
 
+    final resolvedEducation = education != null
+        ? await _resolveSchoolEducation(currentProfile.education, education)
+        : null;
+
     if (currentUid != null && currentUid.isNotEmpty && currentUid != 'guest') {
       if (normalizedUsername != currentProfile.username.toLowerCase()) {
         final existing = await _usersCollection
@@ -133,8 +148,18 @@ class FirestoreProfileRepository implements ProfileRepository {
         'username': normalizedUsername,
         'academicTrack': trimmedTrack,
         'bio': trimmedBio,
-        if (education != null) ...education.toFirestoreMap(),
+        if (resolvedEducation != null) ...resolvedEducation.toFirestoreMap(),
       };
+
+      if (resolvedEducation != null &&
+          resolvedEducation.status == 'school_student') {
+        if (resolvedEducation.schoolId.isEmpty) {
+          updates['schoolId'] = FieldValue.delete();
+        }
+        if (resolvedEducation.schoolDomain.isEmpty) {
+          updates['schoolDomain'] = FieldValue.delete();
+        }
+      }
 
       if (clearPhotoUrl) {
         updates['photoUrl'] = FieldValue.delete();
@@ -145,6 +170,25 @@ class FirestoreProfileRepository implements ProfileRepository {
       await _usersCollection
           .doc(currentUid)
           .set(updates, SetOptions(merge: true));
+
+      if (resolvedEducation != null) {
+        try {
+          final updatedDoc = await _usersCollection.doc(currentUid).get();
+          if (updatedDoc.exists && updatedDoc.data() != null) {
+            final updatedData = updatedDoc.data()!;
+            final nextTopic =
+                FCMServices.buildCommunityTopicFromUserMap(updatedData);
+            if (nextTopic != null && nextTopic.isNotEmpty) {
+              await _usersCollection
+                  .doc(currentUid)
+                  .set({'fcmTopic': nextTopic}, SetOptions(merge: true));
+            }
+            unawaited(FCMServices.subscribeToUserTopic(updatedData));
+          }
+        } catch (e) {
+          debugPrint('[PROFILE] FCM topic sync warning: $e');
+        }
+      }
 
       final authUser = _auth.currentUser;
 
@@ -166,10 +210,58 @@ class FirestoreProfileRepository implements ProfileRepository {
       username: normalizedUsername,
       clearAcademicTrackKey: true,
       academicTrack: trimmedTrack,
-      education: education,
+      education: resolvedEducation,
       clearBioKey: true,
       bio: trimmedBio,
       // Photo fields depend on your UserProfileModel implementation.
+    );
+  }
+
+  Future<ProfileEducation> _resolveSchoolEducation(
+    ProfileEducation current,
+    ProfileEducation next,
+  ) async {
+    if (next.status != 'school_student') return next;
+
+    List<EducationSchool> schools = const [];
+    if (_educationRepository != null) {
+      try {
+        schools = await _educationRepository.getSchools();
+      } catch (e) {
+        debugPrint('[PROFILE] schoolDomain lookup warning: $e');
+      }
+    }
+
+    final schoolNameChanged = next.school.trim() != current.school.trim();
+    final matched = UserCommunityProfile.findMatchingSchool(
+      schools,
+      schoolId: !schoolNameChanged ? next.schoolId : null,
+      schoolNameEn: next.school,
+      schoolNameAr: next.school,
+    );
+
+    final resolvedSchoolId =
+        matched?.id ?? (!schoolNameChanged ? next.schoolId.trim() : '');
+    final nextDomain = next.schoolDomain.trim();
+    final prevDomain = current.schoolDomain.trim();
+    final domainChanged = nextDomain != prevDomain;
+
+    final String resolvedDomain;
+    if (domainChanged) {
+      resolvedDomain = nextDomain;
+    } else if (schoolNameChanged && matched != null) {
+      resolvedDomain = matched.schoolDomain?.trim() ?? '';
+    } else if (nextDomain.isEmpty &&
+        matched != null &&
+        (matched.schoolDomain?.trim().isNotEmpty ?? false)) {
+      resolvedDomain = matched.schoolDomain!.trim();
+    } else {
+      resolvedDomain = nextDomain;
+    }
+
+    return next.copyWith(
+      schoolId: resolvedSchoolId,
+      schoolDomain: resolvedDomain,
     );
   }
 
@@ -203,6 +295,7 @@ class FirestoreProfileRepository implements ProfileRepository {
 
   @override
   Future<void> signOut() async {
+    unawaited(FCMServices.unsubscribeFromSavedTopic());
     try {
       await GoogleSignIn().signOut();
     } catch (e) {
@@ -223,6 +316,7 @@ class FirestoreProfileRepository implements ProfileRepository {
     final uid = user.uid;
 
     try {
+      unawaited(FCMServices.unsubscribeFromSavedTopic());
       // Delete the user's Firestore document.
       await _usersCollection.doc(uid).delete();
 
