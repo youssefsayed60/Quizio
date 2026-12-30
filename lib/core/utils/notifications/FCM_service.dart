@@ -15,7 +15,7 @@ import 'local_notification_service.dart';
 
 class FCMServices {
   static const String _serviceAccountPath =
-      'assets/quizio-15d8c-firebase-adminsdk-fbsvc-68f2d72b33.json';
+      'assets/quizio-15d8c-firebase-adminsdk-fbsvc-ae29265de5.json';
   static const String _serviceAccountPrefsKey = 'service_account_json';
   static const String _subscribedTopicPrefsKey = 'fcm_subscribed_topic';
 
