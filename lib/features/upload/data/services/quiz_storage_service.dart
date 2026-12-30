@@ -1,52 +1,59 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/utils/notifications/FCM_service.dart';
 import '../../../auth/data/repositories/education_repository.dart';
 import '../../../community/data/models/community_models.dart';
 import '../../domain/errors/upload_exception.dart';
 import '../models/generated_quiz_model.dart';
 
-/// Persists generated quizzes to Cloud Firestore for the active user and
-/// syncs public quizzes to the `community_quizzes` collection.
+/// Persists generated quizzes to Supabase PostgreSQL for the active user.
+/// Public quizzes (`is_public = true`) are automatically exposed via the
+/// `community_quizzes` view.
 class QuizStorageService {
   static const String communityQuizzesCollection = 'community_quizzes';
 
-  final FirebaseAuth? _auth;
-  final FirebaseFirestore? _firestore;
-  final EducationRepository? _educationRepository;
+  final FirebaseAuth? _injectedAuth;
+  final SupabaseClient? _injectedSupabase;
+  final EducationRepository? _injectedEducationRepository;
 
   QuizStorageService({
-    this._auth,
-    this._firestore,
-    this._educationRepository,
-  });
+    FirebaseAuth? auth,
+    SupabaseClient? supabase,
+    EducationRepository? educationRepository,
+  }) : _injectedAuth = auth,
+       _injectedSupabase = supabase,
+       _injectedEducationRepository = educationRepository;
 
-  FirebaseAuth get _resolvedAuth => _auth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _resolvedFirestore =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseAuth get _resolvedAuth => _injectedAuth ?? FirebaseAuth.instance;
+  SupabaseClient get _db => _injectedSupabase ?? SupabaseDb.client;
+  EducationRepository? get _educationRepository => _injectedEducationRepository;
 
   String get currentUserId => _resolvedAuth.currentUser?.uid ?? '';
 
-  /// Saves [quiz] under `users/{uid}/quizzes/{quiz.id}` and syncs it to
-  /// `community_quizzes/{quiz.id}` when `quiz.isPublic` is true.
+  /// Saves [quiz] into `public.quizzes`.
   Future<void> saveGeneratedQuiz(GeneratedQuizModel quiz) async {
     final user = _resolvedAuth.currentUser;
     final uid = user?.uid;
     if (uid == null || uid.isEmpty) {
       debugPrint(
-        '[QuizStorageService] No signed-in user; skipping Firestore save.',
+        '[QuizStorageService] No signed-in user; skipping Supabase save.',
       );
       return;
     }
 
     try {
-      final userRef = _resolvedFirestore.collection('users').doc(uid);
-      final userSnapshot = await userRef.get();
-      final userData = userSnapshot.data();
+      final userRow = await _db
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      final userData =
+          userRow != null ? SupabaseDb.userRowToCamelMap(userRow) : null;
 
       final enrichedQuiz = await _enrichQuizWithUserCommunity(
         quiz: quiz,
@@ -55,13 +62,14 @@ class QuizStorageService {
         userData: userData,
       );
 
-      final quizRef = userRef.collection('quizzes').doc(enrichedQuiz.id);
       debugPrint(
-        '[QuizStorageService] Saving quiz to Firestore path: '
-        'users/$uid/quizzes/${enrichedQuiz.id} (isPublic=${enrichedQuiz.isPublic})',
+        '[QuizStorageService] Saving quiz to Supabase quizzes/${enrichedQuiz.id} '
+        '(user=$uid, isPublic=${enrichedQuiz.isPublic})',
       );
-      await quizRef.set(enrichedQuiz.toMap());
-      await _syncCommunityQuizDoc(enrichedQuiz);
+      await _db
+          .from(SupabaseTables.quizzes)
+          .upsert(SupabaseDb.quizCamelToRow(enrichedQuiz.toMap()), onConflict: 'id');
+
       if (enrichedQuiz.isPublic) {
         _notifyCommunityTopicForPublicQuiz(
           quiz: enrichedQuiz,
@@ -71,13 +79,14 @@ class QuizStorageService {
       }
       debugPrint('[QuizStorageService] Quiz saved successfully');
 
-      // Decrement aiCredits only if the user document defines it, keeping
-      // compatibility with user documents created before credits tracking.
       if (userData != null && userData['aiCredits'] is num) {
         final currentCredits = (userData['aiCredits'] as num).toInt();
         final nextCredits =
             (currentCredits - quiz.creditsConsumed).clamp(0, currentCredits);
-        await userRef.update({'aiCredits': nextCredits});
+        await _db
+            .from(SupabaseTables.users)
+            .update({'ai_credits': nextCredits})
+            .eq('id', uid);
         debugPrint(
           '[QuizStorageService] Credits updated: $currentCredits -> $nextCredits',
         );
@@ -111,9 +120,13 @@ class QuizStorageService {
     }
 
     try {
-      final userRef = _resolvedFirestore.collection('users').doc(uid);
-      final userSnap = await userRef.get();
-      final userData = userSnap.data();
+      final userRow = await _db
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      final userData =
+          userRow != null ? SupabaseDb.userRowToCamelMap(userRow) : null;
       final enriched = await _enrichQuizWithUserCommunity(
         quiz: baseUpdated.copyWith(userId: uid),
         uid: uid,
@@ -121,12 +134,10 @@ class QuizStorageService {
         userData: userData,
       );
 
-      await userRef
-          .collection('quizzes')
-          .doc(enriched.id)
-          .set(enriched.toMap(), SetOptions(merge: true));
+      await _db
+          .from(SupabaseTables.quizzes)
+          .upsert(SupabaseDb.quizCamelToRow(enriched.toMap()), onConflict: 'id');
 
-      await _syncCommunityQuizDoc(enriched);
       if (isPublic && !quiz.isPublic) {
         _notifyCommunityTopicForPublicQuiz(
           quiz: enriched,
@@ -148,7 +159,7 @@ class QuizStorageService {
     }
   }
 
-  /// Fetches the user's most recently generated quizzes from Firestore.
+  /// Fetches the user's most recently generated quizzes from Supabase.
   Future<List<GeneratedQuizModel>> fetchUserQuizzes({int limit = 20}) async {
     final uid = _resolvedAuth.currentUser?.uid;
     if (uid == null || uid.isEmpty) {
@@ -156,16 +167,16 @@ class QuizStorageService {
     }
 
     try {
-      final snapshot = await _resolvedFirestore
-          .collection('users')
-          .doc(uid)
-          .collection('quizzes')
-          .orderBy('createdAt', descending: true)
-          .limit(limit)
-          .get();
+      final rows = await _db
+          .from(SupabaseTables.quizzes)
+          .select()
+          .eq('user_id', uid)
+          .order('created_at', ascending: false)
+          .limit(limit);
 
-      return snapshot.docs
-          .map((doc) => GeneratedQuizModel.fromMap(doc.data()))
+      return (rows as List)
+          .cast<Map<String, dynamic>>()
+          .map((row) => GeneratedQuizModel.fromMap(SupabaseDb.quizRowToCamelMap(row)))
           .toList();
     } catch (e) {
       throw QuizPersistenceException(
@@ -184,15 +195,17 @@ class QuizStorageService {
     var profile = UserCommunityProfile.fromUserMap(
       userData,
       uid: uid,
-      fallbackName: authUser?.displayName ?? authUser?.email?.split('@').first,
+      fallbackName:
+          authUser?.displayName ?? authUser?.email?.split('@').first,
       fallbackPhotoUrl: authUser?.photoURL,
     );
 
+    final educationRepository = _educationRepository;
     if (profile.isSchool &&
         (profile.schoolDomain == null || profile.schoolDomain!.isEmpty) &&
-        _educationRepository != null) {
+        educationRepository != null) {
       try {
-        final schools = await _educationRepository.getSchools();
+        final schools = await educationRepository.getSchools();
         profile = profile.enrichWithSchools(schools);
       } catch (e) {
         debugPrint('[QuizStorageService] schoolDomain lookup warning: $e');
@@ -212,20 +225,6 @@ class QuizStorageService {
       ownerPhotoUrl: profile.photoUrl,
       ownerXp: profile.xp,
     );
-  }
-
-  Future<void> _syncCommunityQuizDoc(GeneratedQuizModel quiz) async {
-    final docRef =
-        _resolvedFirestore.collection(communityQuizzesCollection).doc(quiz.id);
-    if (quiz.isPublic) {
-      await docRef.set(quiz.toMap());
-    } else {
-      try {
-        await docRef.delete();
-      } catch (e) {
-        debugPrint('[QuizStorageService] community delete warning: $e');
-      }
-    }
   }
 
   void _notifyCommunityTopicForPublicQuiz({

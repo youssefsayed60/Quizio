@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/services/biometric_login_service.dart';
@@ -67,7 +67,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
       // Keep stored biometric-login credentials in sync with the new password.
       final store = getIt<BiometricLoginService>();
       if (await store.hasCredentials()) {
-        final email = FirebaseAuth.instance.currentUser?.email ?? '';
+        final email = SupabaseDb.currentEmail ?? '';
         await store.saveCredentials(email: email, password: _newCtrl.text);
       }
       if (!mounted) return;

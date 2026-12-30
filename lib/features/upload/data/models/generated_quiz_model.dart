@@ -1,6 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import 'quiz_config_model.dart';
 
 /// A single generated quiz question returned by Gemini and stored in Firestore.
@@ -247,7 +247,7 @@ class GeneratedQuizModel extends Equatable {
       'config': config.toMap(),
       'questions': questions.map((q) => q.toMap()).toList(),
       'creditsConsumed': creditsConsumed,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt.toUtc().toIso8601String(),
       'isPublic': isPublic,
       if (communityKey != null && communityKey!.isNotEmpty)
         'communityKey': communityKey,
@@ -285,15 +285,8 @@ class GeneratedQuizModel extends Equatable {
       );
     }
 
-    final rawCreatedAt = map['createdAt'];
-    DateTime createdAt;
-    if (rawCreatedAt is Timestamp) {
-      createdAt = rawCreatedAt.toDate();
-    } else if (rawCreatedAt is String) {
-      createdAt = DateTime.tryParse(rawCreatedAt) ?? DateTime.now();
-    } else {
-      createdAt = DateTime.now();
-    }
+    final createdAt =
+        SupabaseDb.parseDateTime(map['createdAt']) ?? DateTime.now();
 
     final sourceFileName = map['sourceFileName'] as String? ?? '';
     final parsedFileNames = (map['sourceFileNames'] as List<dynamic>?)

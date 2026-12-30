@@ -1,6 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
 import 'quiz_session_config.dart';
 
@@ -291,22 +291,11 @@ class QuizAttemptModel extends Equatable {
     };
   }
 
-  Map<String, dynamic> toFirestoreMap() {
-    final map = toMap();
-    map['completedAt'] = Timestamp.fromDate(completedAt);
-    return map;
-  }
+  Map<String, dynamic> toFirestoreMap() => toMap();
 
   factory QuizAttemptModel.fromMap(Map<String, dynamic> map) {
-    final rawCompleted = map['completedAt'];
-    DateTime completedAt;
-    if (rawCompleted is Timestamp) {
-      completedAt = rawCompleted.toDate();
-    } else if (rawCompleted is String) {
-      completedAt = DateTime.tryParse(rawCompleted) ?? DateTime.now();
-    } else {
-      completedAt = DateTime.now();
-    }
+    final completedAt =
+        SupabaseDb.parseDateTime(map['completedAt']) ?? DateTime.now();
 
     final rawWeak = (map['weakTopics'] as Map?) ?? const {};
     final weakTopics = <String, int>{};

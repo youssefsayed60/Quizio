@@ -1,11 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/security/biometric_service.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../auth/data/services/biometric_login_service.dart';
 import '../data/services/account_security_service.dart';
@@ -74,7 +74,7 @@ class _EnableBiometricSheetState extends State<EnableBiometricSheet> {
     }
 
     // 3. Store the credential encrypted on this device.
-    final email = FirebaseAuth.instance.currentUser?.email ?? '';
+    final email = SupabaseDb.currentEmail ?? '';
     try {
       await store.saveCredentials(email: email, password: _passwordCtrl.text);
     } catch (_) {

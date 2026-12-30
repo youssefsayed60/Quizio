@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,6 +8,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_number_formatter.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -70,8 +70,7 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
       if (_revisionIds.contains(result.questionId)) {
         await _repository.removeFromRevisionList(result.questionId);
       } else {
-        final uid =
-            FirebaseAuth.instance.currentUser?.uid ?? widget.attempt.userId;
+        final uid = SupabaseDb.currentUid ?? widget.attempt.userId;
         await _repository.addToRevisionList(
           RevisionQuestionModel(
             id: const Uuid().v4(),

@@ -1,6 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../data/repositories/community_repository.dart';
 import 'community_event.dart';
 import 'community_state.dart';
@@ -18,7 +18,7 @@ class CommunityBloc extends Bloc<CommunityEvent, CommunityState> {
 
   String? get _currentUid {
     try {
-      return FirebaseAuth.instance.currentUser?.uid;
+      return SupabaseDb.currentUid;
     } catch (_) {
       return null;
     }

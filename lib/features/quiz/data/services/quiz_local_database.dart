@@ -1,12 +1,11 @@
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
 import '../models/quiz_attempt_model.dart';
 import '../models/revision_question_model.dart';
@@ -21,7 +20,7 @@ class QuizLocalDatabase {
 
   String get _currentUserId {
     try {
-      return FirebaseAuth.instance.currentUser?.uid ?? '';
+      return SupabaseDb.currentUid ?? '';
     } catch (_) {
       return '';
     }
@@ -100,11 +99,8 @@ class QuizLocalDatabase {
   Future<void> saveQuiz(GeneratedQuizModel quiz) async {
     final db = await database;
     final map = quiz.toMap();
-    // Convert Firestore Timestamp to ISO8601 string for JSON serialization.
     final createdAt = map['createdAt'];
-    if (createdAt is Timestamp) {
-      map['createdAt'] = createdAt.toDate().toIso8601String();
-    } else if (createdAt is DateTime) {
+    if (createdAt is DateTime) {
       map['createdAt'] = createdAt.toIso8601String();
     }
 

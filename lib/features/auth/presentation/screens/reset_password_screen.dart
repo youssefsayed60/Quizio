@@ -6,7 +6,7 @@ import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/services/auth_service.dart';
 
-/// Screen for completing a Firebase password reset with old vs new password check.
+/// Screen for completing a Supabase password reset with old vs new password check.
 class ResetPasswordScreen extends StatefulWidget {
   final String? oobCode;
 

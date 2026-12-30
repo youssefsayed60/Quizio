@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
+import '../../../core/supabase/supabase_db.dart';
 import '../../upload/data/models/generated_quiz_model.dart';
 import '../../upload/data/models/quiz_config_model.dart';
 
@@ -115,7 +115,7 @@ class BattleAnswerRecord extends Equatable {
         'isUnanswered': isUnanswered,
         'pointsEarned': pointsEarned,
         'elapsedMs': elapsedMs,
-        'answeredAt': Timestamp.fromDate(answeredAt),
+        'answeredAt': answeredAt.toUtc().toIso8601String(),
       };
 
   @override
@@ -323,14 +323,15 @@ class BattleRoomModel extends Equatable {
         'questions': questions.map((q) => q.toMap()).toList(),
         'currentQuestionIndex': currentQuestionIndex,
         if (countdownStartAt != null)
-          'countdownStartAt': Timestamp.fromDate(countdownStartAt!),
-        if (startedAt != null) 'startedAt': Timestamp.fromDate(startedAt!),
+          'countdownStartAt': countdownStartAt!.toUtc().toIso8601String(),
+        if (startedAt != null)
+          'startedAt': startedAt!.toUtc().toIso8601String(),
         if (questionStartedAt != null)
-          'questionStartedAt': Timestamp.fromDate(questionStartedAt!),
+          'questionStartedAt': questionStartedAt!.toUtc().toIso8601String(),
         if (completedAt != null)
-          'completedAt': Timestamp.fromDate(completedAt!),
-        'expiresAt': Timestamp.fromDate(expiresAt),
-        'createdAt': Timestamp.fromDate(createdAt),
+          'completedAt': completedAt!.toUtc().toIso8601String(),
+        'expiresAt': expiresAt.toUtc().toIso8601String(),
+        'createdAt': createdAt.toUtc().toIso8601String(),
         'hostAnswers': hostAnswers.map(
           (k, v) => MapEntry('$k', v.toMap()),
         ),
@@ -443,7 +444,7 @@ class ArenaPlayerModel extends Equatable {
         'photoUrl': photoUrl,
         'level': level,
         'academicTrack': academicTrack,
-        'createdAt': FieldValue.serverTimestamp(),
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
       };
 
   @override
@@ -594,8 +595,8 @@ class BattleInvitationModel extends Equatable {
         'difficulty': difficulty.value,
         'questionCount': questionCount,
         'status': status,
-        'createdAt': Timestamp.fromDate(createdAt),
-        'expiresAt': Timestamp.fromDate(expiresAt),
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'expiresAt': expiresAt.toUtc().toIso8601String(),
       };
 
   @override
@@ -648,8 +649,5 @@ String _cleanPhotoUrl(dynamic raw) {
 }
 
 DateTime? _parseTimestamp(dynamic raw) {
-  if (raw is Timestamp) return raw.toDate();
-  if (raw is DateTime) return raw;
-  if (raw is String) return DateTime.tryParse(raw);
-  return null;
+  return SupabaseDb.parseDateTime(raw);
 }

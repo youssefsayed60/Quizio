@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -9,6 +8,7 @@ import '../constants/app_constants.dart';
 import '../di/service_locator.dart';
 import '../localization/locale_keys.dart';
 import '../navigation/app_router.dart';
+import '../supabase/supabase_db.dart';
 import '../theme/app_colors.dart';
 import '../../features/profile/repository/profile_repository.dart';
 
@@ -135,15 +135,15 @@ class _ProfileActionState extends State<_ProfileAction> {
 
   Future<String?> _loadProfilePhoto() async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = SupabaseDb.currentUser;
       if (user == null) return null;
       final profile = await getIt<ProfileRepository>().fetchUserProfile(
         userId: user.uid,
       );
-      return profile.photoUrl ?? user.photoURL;
+      return profile.photoUrl ?? SupabaseDb.userPhotoUrl(user);
     } catch (_) {
       try {
-        return FirebaseAuth.instance.currentUser?.photoURL;
+        return SupabaseDb.userPhotoUrl();
       } catch (_) {
         return null;
       }

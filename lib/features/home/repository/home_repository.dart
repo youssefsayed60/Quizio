@@ -1,9 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
+import '../../../core/supabase/supabase_db.dart';
 import '../../community/data/models/community_models.dart';
 import '../../library/data/models/library_material_model.dart';
 import '../../library/domain/repositories/library_repository.dart';
@@ -28,25 +29,23 @@ abstract class HomeRepository {
   });
 }
 
-class FirestoreHomeRepository implements HomeRepository {
-  final FirebaseFirestore? _injectedFirestore;
+class SupabaseHomeRepository implements HomeRepository {
   final FirebaseAuth? _injectedAuth;
+  final SupabaseClient? _injectedSupabase;
   final QuizLocalDatabase? _quizLocalDatabase;
   final LibraryRepository? _libraryRepository;
 
-  FirestoreHomeRepository({
-    FirebaseFirestore? firestore,
+  SupabaseHomeRepository({
     FirebaseAuth? auth,
+    SupabaseClient? supabase,
     HomeRepository? baseRepository,
     this._quizLocalDatabase,
     this._libraryRepository,
-  }) : _injectedFirestore = firestore,
-       _injectedAuth = auth;
-
-  FirebaseFirestore get _firestore =>
-      _injectedFirestore ?? FirebaseFirestore.instance;
+  }) : _injectedAuth = auth,
+       _injectedSupabase = supabase;
 
   FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+  SupabaseClient get _db => _injectedSupabase ?? SupabaseDb.client;
 
   @override
   Future<HomeDataModel> fetchHomeData() async {
@@ -67,7 +66,6 @@ class FirestoreHomeRepository implements HomeRepository {
     final weakTopics = await _fetchMergedWeakTopics(uid);
     final libraryMaterials = await _fetchLibraryMaterials();
 
-    // Compute stats from Firestore user document with real fallbacks from attempts.
     final totalXp =
         (userData?['totalXp'] as num?)?.toInt() ??
         (userData?['xp'] as num?)?.toInt() ??
@@ -163,19 +161,14 @@ class FirestoreHomeRepository implements HomeRepository {
 
   Future<Map<String, dynamic>?> _fetchUserDoc(String uid) async {
     try {
-      final usersCollection = _firestore.collection(
-        AppConstants.usersCollection,
-      );
-      final doc = await usersCollection.doc(uid).get();
-      if (doc.exists) return doc.data();
-
-      final query = await usersCollection
-          .where('uid', isEqualTo: uid)
-          .limit(1)
-          .get();
-      if (query.docs.isNotEmpty) return query.docs.first.data();
+      final row = await _db
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      if (row != null) return SupabaseDb.userRowToCamelMap(row);
     } catch (e) {
-      debugPrint('[HOME] Firestore user doc read failed: $e');
+      debugPrint('[HOME] Supabase user row read failed: $e');
     }
     return null;
   }
@@ -185,17 +178,27 @@ class FirestoreHomeRepository implements HomeRepository {
     Map<String, dynamic>? userData,
   ) {
     if (user == null && userData == null) return 'Student';
-    final providerDisplayName = user == null
-        ? null
-        : _firstNonEmpty(user.providerData.map((p) => p.displayName).toList());
-    final providerEmail = user == null
-        ? null
-        : _firstNonEmpty(user.providerData.map((p) => p.email).toList());
+    String? providerName;
+    String? providerEmail;
+    if (user != null) {
+      for (final info in user.providerData) {
+        if (providerName == null &&
+            info.displayName != null &&
+            info.displayName!.trim().isNotEmpty) {
+          providerName = info.displayName;
+        }
+        if (providerEmail == null &&
+            info.email != null &&
+            info.email!.trim().isNotEmpty) {
+          providerEmail = info.email;
+        }
+      }
+    }
 
     return resolveUserName(
       userData: userData,
-      authDisplayName: _firstNonEmpty([user?.displayName, providerDisplayName]),
-      authEmail: _firstNonEmpty([user?.email, providerEmail]),
+      authDisplayName: user?.displayName ?? providerName,
+      authEmail: user?.email ?? providerEmail,
     );
   }
 
@@ -215,19 +218,20 @@ class FirestoreHomeRepository implements HomeRepository {
 
     if (uid != null && uid.isNotEmpty) {
       try {
-        final snapshot = await _firestore
-            .collection(AppConstants.usersCollection)
-            .doc(uid)
-            .collection('quiz_attempts')
-            .orderBy('completedAt', descending: true)
-            .limit(50)
-            .get();
-        for (final doc in snapshot.docs) {
-          final attempt = QuizAttemptModel.fromMap(doc.data());
+        final rows = await _db
+            .from(SupabaseTables.quizAttempts)
+            .select()
+            .eq('user_id', uid)
+            .order('completed_at', ascending: false)
+            .limit(50);
+        for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+          final attempt = QuizAttemptModel.fromMap(
+            SupabaseDb.attemptRowToCamelMap(row),
+          );
           byId.putIfAbsent(attempt.id, () => attempt);
         }
       } catch (e) {
-        debugPrint('[HOME] Firestore quiz_attempts read failed: $e');
+        debugPrint('[HOME] Supabase quiz_attempts read failed: $e');
       }
     }
 
@@ -254,22 +258,19 @@ class FirestoreHomeRepository implements HomeRepository {
 
     if (uid != null && uid.isNotEmpty) {
       try {
-        final snapshot = await _firestore
-            .collection(AppConstants.usersCollection)
-            .doc(uid)
-            .collection('revision_list')
-            .limit(50)
-            .get();
-        for (final doc in snapshot.docs) {
-          final data = doc.data();
-          final item = RevisionQuestionModel.fromMap({
-            ...data,
-            if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
-          });
+        final rows = await _db
+            .from(SupabaseTables.revisionQuestions)
+            .select()
+            .eq('user_id', uid)
+            .limit(50);
+        for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+          final item = RevisionQuestionModel.fromMap(
+            SupabaseDb.revisionRowToCamelMap(row),
+          );
           byId.putIfAbsent(item.id, () => item);
         }
       } catch (e) {
-        debugPrint('[HOME] Firestore revision_list read failed: $e');
+        debugPrint('[HOME] Supabase revision_questions read failed: $e');
       }
     }
 
@@ -296,38 +297,37 @@ class FirestoreHomeRepository implements HomeRepository {
 
     if (uid != null && uid.isNotEmpty) {
       try {
-        final snapshot = await _firestore
-            .collection(AppConstants.usersCollection)
-            .doc(uid)
-            .collection('topic_analytics')
-            .orderBy('incorrectCount', descending: true)
-            .limit(4)
-            .get();
-        for (final doc in snapshot.docs) {
-          final data = doc.data();
-          final topic = (data['topic'] as String? ?? '').trim();
+        final rows = await _db
+            .from(SupabaseTables.topicAnalytics)
+            .select()
+            .eq('user_id', uid)
+            .order('incorrect_count', ascending: false)
+            .limit(4);
+        for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+          final topic = (row['topic'] as String? ?? '').trim();
           if (topic.isEmpty) continue;
           final key = topic.toLowerCase();
           if (!byTopic.containsKey(key)) {
             final incorrectCount =
-                (data['incorrectCount'] as num?)?.toInt() ?? 1;
-            final lastMistakeRaw = data['lastMistakeAt'];
-            final lastUpdated = lastMistakeRaw is Timestamp
-                ? lastMistakeRaw.toDate()
-                : DateTime.now();
+                (row['incorrect_count'] as num?)?.toInt() ?? 1;
+            final lastUpdated =
+                SupabaseDb.parseDateTime(row['last_mistake_at']) ??
+                DateTime.now();
             byTopic[key] = TopicPerformanceModel(
               topic: topic,
-              knowledgeDomain: (data['knowledgeDomain'] as String? ?? '')
+              knowledgeDomain: (row['knowledge_domain'] as String? ?? '')
                   .trim(),
-              totalAnswered: incorrectCount + 1,
-              correctCount: 1,
+              totalAnswered:
+                  (row['total_answered'] as num?)?.toInt() ??
+                  (incorrectCount + 1),
+              correctCount: (row['correct_count'] as num?)?.toInt() ?? 1,
               incorrectCount: incorrectCount,
               lastUpdatedAt: lastUpdated,
             );
           }
         }
       } catch (e) {
-        debugPrint('[HOME] Firestore topic_analytics read failed: $e');
+        debugPrint('[HOME] Supabase topic_analytics read failed: $e');
       }
     }
 
@@ -338,25 +338,25 @@ class FirestoreHomeRepository implements HomeRepository {
 
   Future<List<GeneratedQuizModel>> _fetchCommunityQuizzes({String? uid}) async {
     try {
-      QuerySnapshot<Map<String, dynamic>> snapshot;
-      try {
-        snapshot = await _firestore
-            .collectionGroup('quizzes')
-            .orderBy('createdAt', descending: true)
-            .limit(15)
-            .get();
-      } catch (_) {
-        // Fallback if collectionGroup index on createdAt is not configured yet.
-        snapshot = await _firestore.collectionGroup('quizzes').limit(20).get();
-      }
+      final rows = uid != null && uid.isNotEmpty
+          ? await _db
+              .from(SupabaseTables.quizzes)
+              .select()
+              .or('is_public.eq.true,user_id.eq.$uid')
+              .order('created_at', ascending: false)
+              .limit(15)
+          : await _db
+              .from(SupabaseTables.quizzes)
+              .select()
+              .eq('is_public', true)
+              .order('created_at', ascending: false)
+              .limit(15);
 
       final byId = <String, GeneratedQuizModel>{};
-      for (final doc in snapshot.docs) {
-        final data = doc.data();
-        final quiz = GeneratedQuizModel.fromMap({
-          ...data,
-          if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
-        });
+      for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+        final quiz = GeneratedQuizModel.fromMap(
+          SupabaseDb.quizRowToCamelMap(row),
+        );
         if (quiz.questions.isNotEmpty &&
             (quiz.isPublic || (uid != null && quiz.userId == uid))) {
           byId.putIfAbsent(quiz.id, () => quiz);
@@ -367,7 +367,7 @@ class FirestoreHomeRepository implements HomeRepository {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return quizzes.take(6).toList();
     } catch (e) {
-      debugPrint('[HOME] Firestore community quizzes read failed: $e');
+      debugPrint('[HOME] Supabase community quizzes read failed: $e');
       return const [];
     }
   }
@@ -546,7 +546,6 @@ class FirestoreHomeRepository implements HomeRepository {
     'null',
   };
 
-  /// Resolves the best display name for the currently signed-in Firebase user.
   static String resolveUserName({
     Map<String, dynamic>? userData,
     String? authDisplayName,

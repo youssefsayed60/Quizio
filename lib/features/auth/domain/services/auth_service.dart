@@ -1,22 +1,21 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/utils/notifications/FCM_service.dart';
 import '../../data/models/education_models.dart';
 import '../../data/models/user_model.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   User? get currentUser => _auth.currentUser;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
-  Future<bool> checkEmailVerified() async {
+  Future<bool> checkEmailVerified({String? email}) async {
     final user = _auth.currentUser;
     if (user != null) {
       await user.reload();
@@ -25,7 +24,7 @@ class AuthService {
     return false;
   }
 
-  Future<void> resendVerificationEmail() async {
+  Future<void> resendVerificationEmail({String? email}) async {
     final user = _auth.currentUser;
     if (user != null) {
       try {
@@ -102,14 +101,16 @@ class AuthService {
       String resolvedAcademicYear = academicYear.trim();
 
       if (educationSelection != null) {
-        resolvedEducationalLevel = educationSelection.educationalLevelLabel;
+        if (!educationSelection.isComplete) {
+          throw 'Please complete your education information.';
+        }
         resolvedUniversity = educationSelection.resolvedUniversityOrSchoolName(
           isArabic,
         );
+        resolvedEducationalLevel = educationSelection.educationalLevelLabel;
         switch (educationSelection.status) {
           case EducationStatus.schoolStudent:
-            resolvedAcademicField =
-                educationSelection.school?.localizedName(isArabic) ?? '';
+            resolvedAcademicField = resolvedUniversity;
             resolvedAcademicYear =
                 educationSelection.grade?.localizedName(isArabic) ?? '';
             break;
@@ -139,45 +140,36 @@ class AuthService {
                 : '';
             break;
         }
-      }
-
-      debugPrint(
-        '[AUTH] signUpWithEmail start: email=$trimmedEmail, username="$resolvedUsername", university="$resolvedUniversity", level=$resolvedEducationalLevel, field=$resolvedAcademicField, year=$resolvedAcademicYear',
-      );
-
-      if (resolvedUsername.isEmpty) {
-        throw 'Please enter a username.';
-      }
-      if (educationSelection != null) {
-        if (!educationSelection.isComplete) {
-          throw 'Please complete your education information.';
-        }
       } else {
         if (resolvedUniversity.isEmpty) {
           throw 'Please enter your university or school name.';
         }
       }
 
-      // Check if email already exists in Firestore users collection
-      final emailQuery = await _firestore
-          .collection('users')
-          .where('email', isEqualTo: trimmedEmail)
-          .get();
+      // Check if email already exists in Supabase users table
+      final existingEmail = await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .select('id')
+          .eq('email', trimmedEmail)
+          .limit(1)
+          .maybeSingle();
 
-      if (emailQuery.docs.isNotEmpty) {
-        debugPrint('[AUTH] signUpWithEmail: email already exists in Firestore');
+      if (existingEmail != null) {
+        debugPrint('[AUTH] signUpWithEmail: email already exists in Supabase');
         throw 'An account already exists for this email address.';
       }
 
-      // Check if username already exists in Firestore users collection
-      final usernameQuery = await _firestore
-          .collection('users')
-          .where('username', isEqualTo: resolvedUsername)
-          .get();
+      // Check if username already exists in Supabase users table
+      final existingUsername = await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .select('id')
+          .eq('username', resolvedUsername)
+          .limit(1)
+          .maybeSingle();
 
-      if (usernameQuery.docs.isNotEmpty) {
+      if (existingUsername != null) {
         debugPrint(
-          '[AUTH] signUpWithEmail: username already exists in Firestore',
+          '[AUTH] signUpWithEmail: username already exists in Supabase',
         );
         throw 'This username is already taken. Please choose another one.';
       }
@@ -198,11 +190,13 @@ class AuthService {
         debugPrint('[AUTH] Warning: Failed to send email verification: $e');
       }
 
-      await user.updateDisplayName(name.trim());
+      final displayName =
+          name.trim().isNotEmpty ? name.trim() : resolvedUsername;
+      await user.updateDisplayName(displayName);
 
       final userModel = UserModel(
         uid: user.uid,
-        name: name.trim(),
+        name: displayName,
         username: resolvedUsername,
         email: trimmedEmail,
         universityName: resolvedUniversity,
@@ -230,7 +224,7 @@ class AuthService {
         academicYearNameEn: educationSelection?.academicYear?.nameEn,
         academicYearNameAr: educationSelection?.academicYear?.nameAr,
         graduationYear: educationSelection?.graduationYear,
-        xp: 600, // 100 email + 500 welcome bonus
+        xp: 600,
         streak: 1,
       );
 
@@ -240,7 +234,9 @@ class AuthService {
         userMap['fcmTopic'] = fcmTopic;
       }
 
-      await _firestore.collection('users').doc(user.uid).set(userMap);
+      await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .upsert(SupabaseDb.userCamelToRow(userMap), onConflict: 'id');
       await FCMServices.subscribeToUserTopic(userMap, force: true);
 
       return userModel;
@@ -258,22 +254,26 @@ class AuthService {
     try {
       String resolvedEmail = email.trim();
 
-      // If input doesn't contain '@', treat it as a username / account ID and resolve to email
+      // If input doesn't contain '@', treat it as a username and resolve to email
       if (!resolvedEmail.contains('@')) {
-        String queryUsername = resolvedEmail.startsWith('@')
+        final queryUsername = resolvedEmail.startsWith('@')
             ? resolvedEmail.substring(1).toLowerCase()
             : resolvedEmail.toLowerCase();
 
-        final userQuery = await _firestore
-            .collection('users')
-            .where('username', isEqualTo: queryUsername)
-            .get();
+        final userRow = await SupabaseDb.client
+            .from(SupabaseTables.users)
+            .select('email')
+            .eq('username', queryUsername)
+            .limit(1)
+            .maybeSingle();
 
-        if (userQuery.docs.isEmpty) {
+        if (userRow == null || (userRow['email'] as String? ?? '').isEmpty) {
           throw 'No account found with this username. Please use your email.';
         }
 
-        resolvedEmail = userQuery.docs.first.data()['email'] as String;
+        resolvedEmail = (userRow['email'] as String).trim();
+      } else {
+        resolvedEmail = resolvedEmail.toLowerCase();
       }
 
       final credential = await _auth.signInWithEmailAndPassword(
@@ -284,13 +284,17 @@ class AuthService {
       final user = credential.user;
       if (user == null) return null;
 
-      final doc = await _firestore.collection('users').doc(user.uid).get();
-      if (doc.exists && doc.data() != null) {
-        unawaited(FCMServices.subscribeToUserTopic(doc.data()!));
-        return UserModel.fromMap(doc.data()!);
+      final row = await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', user.uid)
+          .maybeSingle();
+      if (row != null) {
+        final camel = SupabaseDb.userRowToCamelMap(row);
+        unawaited(FCMServices.subscribeToUserTopic(camel));
+        return UserModel.fromMap(camel);
       }
 
-      // If user document doesn't exist yet in Firestore, create it
       final authName = user.displayName?.trim();
       final userModel = UserModel(
         uid: user.uid,
@@ -302,7 +306,9 @@ class AuthService {
         universityName: 'Not specified',
         educationalLevel: 'University / College',
       );
-      await _firestore.collection('users').doc(user.uid).set(userModel.toMap());
+      await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .upsert(SupabaseDb.userCamelToRow(userModel.toMap()), onConflict: 'id');
       return userModel;
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
@@ -319,17 +325,19 @@ class AuthService {
     try {
       String resolvedEmail = email.trim();
       if (!resolvedEmail.contains('@')) {
-        String queryUsername = resolvedEmail.startsWith('@')
+        final queryUsername = resolvedEmail.startsWith('@')
             ? resolvedEmail.substring(1).toLowerCase()
             : resolvedEmail.toLowerCase();
 
-        final userQuery = await _firestore
-            .collection('users')
-            .where('username', isEqualTo: queryUsername)
-            .get();
+        final userRow = await SupabaseDb.client
+            .from(SupabaseTables.users)
+            .select('email')
+            .eq('username', queryUsername)
+            .limit(1)
+            .maybeSingle();
 
-        if (userQuery.docs.isNotEmpty) {
-          resolvedEmail = userQuery.docs.first.data()['email'] as String;
+        if (userRow != null && (userRow['email'] as String? ?? '').isEmpty == false) {
+          resolvedEmail = userRow['email'] as String;
         }
       }
 
@@ -342,25 +350,31 @@ class AuthService {
   }
 
   String _handleAuthException(FirebaseAuthException e) {
+    debugPrint('[AUTH] FirebaseAuthException: code=${e.code}, message=${e.message}');
     switch (e.code) {
       case 'email-already-in-use':
         return 'An account already exists for this email address.';
       case 'invalid-email':
         return 'The email address is invalid.';
       case 'operation-not-allowed':
-        return 'Operation not allowed. Please contact support.';
+        return 'Email/password accounts are not enabled.';
       case 'weak-password':
-        return 'The password provided is too weak (min 8 characters).';
+        return 'The password is too weak. Please choose a stronger password.';
       case 'user-disabled':
-        return 'This user account has been disabled.';
+        return 'This account has been disabled.';
       case 'user-not-found':
-        return 'No user found for this email address or username.';
+        return 'No account found with this email address.';
       case 'wrong-password':
-        return 'Incorrect password provided.';
       case 'invalid-credential':
-        return 'Invalid email/username or password.';
+        return 'Incorrect email or password.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a moment and try again.';
+      case 'expired-action-code':
+        return 'This verification code has expired. Please request a new one.';
+      case 'invalid-action-code':
+        return 'The verification code is invalid.';
       default:
-        return e.message ?? 'Authentication error occurred.';
+        return e.message ?? 'Authentication failed.';
     }
   }
 }

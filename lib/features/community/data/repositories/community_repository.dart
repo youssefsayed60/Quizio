@@ -1,35 +1,32 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../auth/data/models/education_models.dart';
 import '../../../auth/data/repositories/education_repository.dart';
 import '../../../home/repository/home_repository.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
-import '../../../upload/data/services/quiz_storage_service.dart';
 import '../models/community_models.dart';
 
 abstract class CommunityRepository {
   Future<CommunityFeedResult> fetchCommunityQuizzes();
 }
 
-class FirestoreCommunityRepository implements CommunityRepository {
-  final FirebaseFirestore? _injectedFirestore;
+class SupabaseCommunityRepository implements CommunityRepository {
   final FirebaseAuth? _injectedAuth;
+  final SupabaseClient? _injectedSupabase;
   final EducationRepository? _educationRepository;
 
-  FirestoreCommunityRepository({
-    FirebaseFirestore? firestore,
+  SupabaseCommunityRepository({
     FirebaseAuth? auth,
+    SupabaseClient? supabase,
     this._educationRepository,
-  })  : _injectedFirestore = firestore,
-        _injectedAuth = auth;
-
-  FirebaseFirestore get _firestore =>
-      _injectedFirestore ?? FirebaseFirestore.instance;
+  })  : _injectedAuth = auth,
+        _injectedSupabase = supabase;
 
   FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+  SupabaseClient get _db => _injectedSupabase ?? SupabaseDb.client;
 
   @override
   Future<CommunityFeedResult> fetchCommunityQuizzes() async {
@@ -42,7 +39,8 @@ class FirestoreCommunityRepository implements CommunityRepository {
     var myProfile = UserCommunityProfile.fromUserMap(
       userData,
       uid: uid,
-      fallbackName: user?.displayName ?? user?.email?.split('@').first,
+      fallbackName:
+          user?.displayName ?? user?.email?.split('@').first,
       fallbackPhotoUrl: user?.photoURL,
     ).enrichWithSchools(schools);
 
@@ -62,7 +60,6 @@ class FirestoreCommunityRepository implements CommunityRepository {
       profile: myProfile,
     );
 
-    // Collect unique owner IDs so we only fetch each owner document once.
     final uniqueOwnerIds = rawQuizzes
         .map((q) => q.userId.trim())
         .where((id) => id.isNotEmpty)
@@ -91,7 +88,7 @@ class FirestoreCommunityRepository implements CommunityRepository {
       }
 
       final resolvedName = ownerData != null
-          ? FirestoreHomeRepository.resolveUserName(
+          ? SupabaseHomeRepository.resolveUserName(
               userData: ownerData,
               fallback: quiz.ownerName ?? 'Student',
             )
@@ -143,9 +140,9 @@ class FirestoreCommunityRepository implements CommunityRepository {
     try {
       return _auth.currentUser ??
           await _auth.authStateChanges().first.timeout(
-                const Duration(seconds: 2),
-                onTimeout: () => _auth.currentUser,
-              );
+            const Duration(seconds: 2),
+            onTimeout: () => _auth.currentUser,
+          );
     } catch (_) {
       return null;
     }
@@ -153,16 +150,14 @@ class FirestoreCommunityRepository implements CommunityRepository {
 
   Future<Map<String, dynamic>?> _fetchUserDoc(String uid) async {
     try {
-      final usersCollection =
-          _firestore.collection(AppConstants.usersCollection);
-      final doc = await usersCollection.doc(uid).get();
-      if (doc.exists) return doc.data();
-
-      final query =
-          await usersCollection.where('uid', isEqualTo: uid).limit(1).get();
-      if (query.docs.isNotEmpty) return query.docs.first.data();
+      final row = await _db
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      if (row != null) return SupabaseDb.userRowToCamelMap(row);
     } catch (e) {
-      debugPrint('[COMMUNITY] Failed reading user doc $uid: $e');
+      debugPrint('[COMMUNITY] Failed reading user row $uid: $e');
     }
     return null;
   }
@@ -200,80 +195,74 @@ class FirestoreCommunityRepository implements CommunityRepository {
   }) async {
     final byId = <String, GeneratedQuizModel>{};
 
-    void collectDocs(QuerySnapshot<Map<String, dynamic>> snap) {
-      for (final doc in snap.docs) {
-        final data = doc.data();
-        final quiz = GeneratedQuizModel.fromMap({
-          ...data,
-          if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
-        });
+    void collectRows(dynamic rawList) {
+      for (final row in (rawList as List).cast<Map<String, dynamic>>()) {
+        final quiz = GeneratedQuizModel.fromMap(
+          SupabaseDb.quizRowToCamelMap(row),
+        );
         if (quiz.questions.isNotEmpty && quiz.isPublic) {
           byId.putIfAbsent(quiz.id, () => quiz);
         }
       }
     }
 
-    // 1. Primary index-free top-level query on community_quizzes by communityKey.
+    // 1. Primary query by community_key.
     try {
-      final snap = await _firestore
-          .collection(QuizStorageService.communityQuizzesCollection)
-          .where('communityKey', isEqualTo: profile.communityKey)
-          .limit(60)
-          .get();
-      collectDocs(snap);
+      final rows = await _db
+          .from(SupabaseTables.quizzes)
+          .select()
+          .eq('is_public', true)
+          .eq('community_key', profile.communityKey)
+          .order('created_at', ascending: false)
+          .limit(60);
+      collectRows(rows);
     } catch (e) {
-      debugPrint('[COMMUNITY] community_quizzes query warning: $e');
+      debugPrint('[COMMUNITY] community_key query warning: $e');
     }
 
-    // 2. For school users, also query by schoolDomain and school scope so
-    // quizzes generated from any branch (even with older communityKey formats)
-    // are fetched and matched by schoolDomain.
+    // 2. For school users, also query by school_domain and school scope.
     if (profile.isSchool) {
       final domain = profile.schoolDomain?.trim() ?? '';
       if (domain.isNotEmpty) {
         try {
-          final domainSnap = await _firestore
-              .collection(QuizStorageService.communityQuizzesCollection)
-              .where('schoolDomain', isEqualTo: domain)
-              .limit(60)
-              .get();
-          collectDocs(domainSnap);
+          final rows = await _db
+              .from(SupabaseTables.quizzes)
+              .select()
+              .eq('is_public', true)
+              .eq('school_domain', domain)
+              .order('created_at', ascending: false)
+              .limit(60);
+          collectRows(rows);
         } catch (e) {
           debugPrint('[COMMUNITY] schoolDomain query warning: $e');
         }
       }
 
       try {
-        final schoolScopeSnap = await _firestore
-            .collection(QuizStorageService.communityQuizzesCollection)
-            .where('communityScopeType', isEqualTo: CommunityScopeType.school.code)
-            .limit(100)
-            .get();
-        collectDocs(schoolScopeSnap);
+        final rows = await _db
+            .from(SupabaseTables.quizzes)
+            .select()
+            .eq('is_public', true)
+            .eq('community_scope_type', CommunityScopeType.school.code)
+            .order('created_at', ascending: false)
+            .limit(100);
+        collectRows(rows);
       } catch (e) {
         debugPrint('[COMMUNITY] school scope query warning: $e');
       }
     }
 
-    // 3. Fallback / merge from users/{uid}/quizzes collectionGroup for quizzes
-    // marked public directly on user subcollections.
+    // 3. Fallback general public quizzes.
     try {
-      QuerySnapshot<Map<String, dynamic>> groupSnap;
-      try {
-        groupSnap = await _firestore
-            .collectionGroup('quizzes')
-            .where('isPublic', isEqualTo: true)
-            .limit(100)
-            .get();
-      } catch (_) {
-        groupSnap = await _firestore
-            .collectionGroup('quizzes')
-            .limit(100)
-            .get();
-      }
-      collectDocs(groupSnap);
+      final rows = await _db
+          .from(SupabaseTables.quizzes)
+          .select()
+          .eq('is_public', true)
+          .order('created_at', ascending: false)
+          .limit(100);
+      collectRows(rows);
     } catch (e) {
-      debugPrint('[COMMUNITY] collectionGroup quizzes query warning: $e');
+      debugPrint('[COMMUNITY] fallback public quizzes warning: $e');
     }
 
     return byId.values.toList();
@@ -283,20 +272,23 @@ class FirestoreCommunityRepository implements CommunityRepository {
     Set<String> ownerIds,
   ) async {
     if (ownerIds.isEmpty) return const {};
-    final entries = await Future.wait(
-      ownerIds.map((id) async {
-        final data = await _fetchUserDoc(id);
-        return MapEntry(id, data);
-      }),
-    );
-
-    final result = <String, Map<String, dynamic>>{};
-    for (final entry in entries) {
-      if (entry.value != null) {
-        result[entry.key] = entry.value!;
+    try {
+      final rows = await _db
+          .from(SupabaseTables.users)
+          .select()
+          .inFilter('id', ownerIds.toList());
+      final result = <String, Map<String, dynamic>>{};
+      for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+        final id = (row['id'] ?? '').toString();
+        if (id.isNotEmpty) {
+          result[id] = SupabaseDb.userRowToCamelMap(row);
+        }
       }
+      return result;
+    } catch (e) {
+      debugPrint('[COMMUNITY] owner batch fetch warning: $e');
+      return const {};
     }
-    return result;
   }
 
   String? _firstNonEmpty(List<dynamic> values) {

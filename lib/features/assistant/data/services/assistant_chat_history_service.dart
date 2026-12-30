@@ -1,34 +1,34 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
+import 'package:uuid/uuid.dart';
 
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../models/assistant_models.dart';
 
-/// Firestore-backed store for AI assistant conversations.
+/// Supabase-backed store for AI assistant conversations.
 ///
-/// Schema:
-///   users/{uid}/assistant_chats/{chatId}
-///     { id, title, createdAt, updatedAt, messages: [{role, text, createdAt}] }
-///
-/// All operations degrade gracefully to no-ops when the user is signed out
-/// or Firestore is unreachable, so chatting still works offline-ish.
+/// Tables:
+///   assistant_chats (id, user_id, title, created_at, updated_at)
+///   assistant_chat_messages (id, chat_id, user_id, role, text, is_error, created_at)
 class AssistantChatHistoryService {
   static const int maxStoredMessages = 300;
   static const int maxTitleLength = 48;
 
-  final FirebaseAuth? _auth;
-  final FirebaseFirestore? _firestore;
+  final FirebaseAuth? _injectedAuth;
+  final SupabaseClient? _injectedSupabase;
+  final Uuid _uuid;
 
   AssistantChatHistoryService({
     FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  }) : _auth = auth,
-       _firestore = firestore;
+    SupabaseClient? supabase,
+    Uuid? uuid,
+  }) : _injectedAuth = auth,
+       _injectedSupabase = supabase,
+       _uuid = uuid ?? const Uuid();
 
-  FirebaseAuth get _resolvedAuth => _auth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _resolvedFirestore =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseAuth get _resolvedAuth => _injectedAuth ?? FirebaseAuth.instance;
+  SupabaseClient get _db => _injectedSupabase ?? SupabaseDb.client;
 
   String? get _uid {
     try {
@@ -39,49 +39,51 @@ class AssistantChatHistoryService {
     }
   }
 
-  CollectionReference<Map<String, dynamic>>? get _chatsRef {
-    final uid = _uid;
-    if (uid == null) return null;
-    return _resolvedFirestore
-        .collection(AppConstants.usersCollection)
-        .doc(uid)
-        .collection('assistant_chats');
-  }
-
-  /// Creates a new chat document and returns its id (null when signed out
+  /// Creates a new chat row and returns its id (null when signed out
   /// or unavailable — the caller keeps chatting without persistence).
   Future<String?> createChat({required String firstUserText}) async {
-    final ref = _chatsRef;
-    if (ref == null) return null;
+    final uid = _uid;
+    if (uid == null) return null;
     try {
-      final doc = ref.doc();
-      final now = DateTime.now();
-      await doc.set({
-        'id': doc.id,
+      final chatId = _uuid.v4();
+      final nowIso = DateTime.now().toUtc().toIso8601String();
+      await _db.from(SupabaseTables.assistantChats).insert({
+        'id': chatId,
+        'user_id': uid,
         'title': _buildTitle(firstUserText),
-        'createdAt': Timestamp.fromDate(now),
-        'updatedAt': Timestamp.fromDate(now),
-        'messages': const [],
+        'created_at': nowIso,
+        'updated_at': nowIso,
       });
-      debugPrint('[CHAT_HISTORY] Created chat ${doc.id}');
-      return doc.id;
+      debugPrint('[CHAT_HISTORY] Created chat $chatId');
+      return chatId;
     } catch (e) {
       debugPrint('[CHAT_HISTORY] createChat failed: $e');
       return null;
     }
   }
 
-  /// Appends a single message to an existing chat and bumps updatedAt.
+  /// Inserts a message into `assistant_chat_messages` and bumps `updated_at`.
   Future<void> appendMessage(String chatId, ChatMessage message) async {
-    final ref = _chatsRef;
-    if (ref == null || chatId.isEmpty) return;
+    final uid = _uid;
+    if (uid == null || chatId.isEmpty) return;
     try {
-      await ref.doc(chatId).update({
-        'updatedAt': Timestamp.fromDate(DateTime.now()),
-        'messages': FieldValue.arrayUnion([
-          {...message.toMap(), 'id': message.id},
-        ]),
-      });
+      final msgId = message.id.isNotEmpty ? message.id : _uuid.v4();
+      final nowIso = DateTime.now().toUtc().toIso8601String();
+      await _db.from(SupabaseTables.assistantChatMessages).upsert({
+        'id': msgId,
+        'chat_id': chatId,
+        'user_id': uid,
+        'role': message.isUser ? 'user' : 'assistant',
+        'text': message.text,
+        'is_error': message.isError,
+        'created_at': message.createdAt.toUtc().toIso8601String(),
+      }, onConflict: 'id');
+
+      await _db
+          .from(SupabaseTables.assistantChats)
+          .update({'updated_at': nowIso})
+          .eq('id', chatId)
+          .eq('user_id', uid);
     } catch (e) {
       debugPrint('[CHAT_HISTORY] appendMessage failed: $e');
     }
@@ -89,14 +91,46 @@ class AssistantChatHistoryService {
 
   /// Loads the most recent chats for the signed-in user.
   Future<List<AssistantChatSummary>> listChats({int limit = 20}) async {
-    final ref = _chatsRef;
-    if (ref == null) return const [];
+    final uid = _uid;
+    if (uid == null) return const [];
     try {
-      final snap = await ref
-          .orderBy('updatedAt', descending: true)
-          .limit(limit)
-          .get();
-      return snap.docs.map(_summaryFromDoc).toList();
+      final chatRows = await _db
+          .from(SupabaseTables.assistantChats)
+          .select('id, title, updated_at, assistant_chat_messages(id, text, created_at)')
+          .eq('user_id', uid)
+          .order('updated_at', ascending: false)
+          .limit(limit);
+
+      return (chatRows as List).cast<Map<String, dynamic>>().map((row) {
+        final rawMessages =
+            (row['assistant_chat_messages'] as List<dynamic>? ?? const [])
+                .whereType<Map>()
+                .map((m) => m.cast<String, dynamic>())
+                .toList()
+              ..sort((a, b) {
+                final da =
+                    SupabaseDb.parseDateTime(a['created_at']) ?? DateTime(1970);
+                final db =
+                    SupabaseDb.parseDateTime(b['created_at']) ?? DateTime(1970);
+                return da.compareTo(db);
+              });
+
+        final lastText = rawMessages.isEmpty
+            ? ''
+            : (rawMessages.last['text'] as String? ?? '');
+        final rawTitle = (row['title'] as String? ?? '').trim();
+
+        return AssistantChatSummary(
+          id: (row['id'] ?? '').toString(),
+          title: rawTitle.isNotEmpty ? rawTitle : 'Chat',
+          messageCount: rawMessages.length,
+          lastMessagePreview: lastText.length > 80
+              ? '${lastText.substring(0, 80)}…'
+              : lastText,
+          updatedAt:
+              SupabaseDb.parseDateTime(row['updated_at']) ?? DateTime.now(),
+        );
+      }).toList();
     } catch (e) {
       debugPrint('[CHAT_HISTORY] listChats failed: $e');
       return const [];
@@ -105,13 +139,48 @@ class AssistantChatHistoryService {
 
   /// Loads a full chat including its message history.
   Future<AssistantChatDocument?> getChat(String chatId) async {
-    final ref = _chatsRef;
-    if (ref == null || chatId.isEmpty) return null;
+    final uid = _uid;
+    if (uid == null || chatId.isEmpty) return null;
     try {
-      final doc = await ref.doc(chatId).get();
-      final data = doc.data();
-      if (!doc.exists || data == null) return null;
-      return _documentFromMap(doc.id, data);
+      final chatRow = await _db
+          .from(SupabaseTables.assistantChats)
+          .select()
+          .eq('id', chatId)
+          .eq('user_id', uid)
+          .maybeSingle();
+      if (chatRow == null) return null;
+
+      final msgRows = await _db
+          .from(SupabaseTables.assistantChatMessages)
+          .select()
+          .eq('chat_id', chatId)
+          .eq('user_id', uid)
+          .order('created_at', ascending: true)
+          .limit(maxStoredMessages);
+
+      final messages = (msgRows as List)
+          .cast<Map<String, dynamic>>()
+          .map(
+            (m) => ChatMessage.fromMap({
+              'id': m['id'],
+              'role': m['role'],
+              'text': m['text'],
+              'isError': m['is_error'] ?? false,
+              'createdAt': m['created_at'],
+            }),
+          )
+          .where((m) => m.text.trim().isNotEmpty)
+          .toList();
+
+      return AssistantChatDocument(
+        id: (chatRow['id'] ?? '').toString(),
+        title: (chatRow['title'] as String? ?? '').trim(),
+        messages: messages,
+        createdAt:
+            SupabaseDb.parseDateTime(chatRow['created_at']) ?? DateTime.now(),
+        updatedAt:
+            SupabaseDb.parseDateTime(chatRow['updated_at']) ?? DateTime.now(),
+      );
     } catch (e) {
       debugPrint('[CHAT_HISTORY] getChat failed: $e');
       return null;
@@ -119,62 +188,18 @@ class AssistantChatHistoryService {
   }
 
   Future<void> deleteChat(String chatId) async {
-    final ref = _chatsRef;
-    if (ref == null || chatId.isEmpty) return;
+    final uid = _uid;
+    if (uid == null || chatId.isEmpty) return;
     try {
-      await ref.doc(chatId).delete();
+      await _db
+          .from(SupabaseTables.assistantChats)
+          .delete()
+          .eq('id', chatId)
+          .eq('user_id', uid);
       debugPrint('[CHAT_HISTORY] Deleted chat $chatId');
     } catch (e) {
       debugPrint('[CHAT_HISTORY] deleteChat failed: $e');
     }
-  }
-
-  AssistantChatSummary _summaryFromDoc(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
-    final data = doc.data() ?? const {};
-    final messages = (data['messages'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .toList();
-    final lastText = messages.isEmpty
-        ? ''
-        : (messages.last['text'] as String? ?? '');
-    return AssistantChatSummary(
-      id: doc.id,
-      title: (data['title'] as String? ?? '').trim().isNotEmpty
-          ? data['title'] as String
-          : 'Chat',
-      messageCount: messages.length,
-      lastMessagePreview: lastText.length > 80
-          ? '${lastText.substring(0, 80)}…'
-          : lastText,
-      updatedAt: _dateFrom(data['updatedAt']) ?? DateTime.now(),
-    );
-  }
-
-  AssistantChatDocument _documentFromMap(String id, Map<String, dynamic> data) {
-    final rawMessages = (data['messages'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .map((m) => ChatMessage.fromMap(m.cast<String, dynamic>()))
-        .where((m) => m.text.trim().isNotEmpty)
-        .toList();
-    // Defensive cap for very long chats.
-    final messages = rawMessages.length > maxStoredMessages
-        ? rawMessages.sublist(rawMessages.length - maxStoredMessages)
-        : rawMessages;
-    return AssistantChatDocument(
-      id: id,
-      title: (data['title'] as String? ?? '').trim(),
-      messages: messages,
-      createdAt: _dateFrom(data['createdAt']) ?? DateTime.now(),
-      updatedAt: _dateFrom(data['updatedAt']) ?? DateTime.now(),
-    );
-  }
-
-  static DateTime? _dateFrom(dynamic raw) {
-    if (raw is Timestamp) return raw.toDate();
-    if (raw is String) return DateTime.tryParse(raw);
-    return null;
   }
 
   static String _buildTitle(String text) {
