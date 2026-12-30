@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+
+import '../../../../core/supabase/supabase_db.dart';
 
 import '../../data/models/quiz_config_model.dart';
 import '../../data/models/uploaded_document_model.dart';
@@ -105,7 +106,7 @@ class QuizMaterialPersistenceService {
     UploadedDocumentModel document,
   ) async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     final maps = await db.query(
       'quiz_material_submissions',
@@ -149,7 +150,7 @@ class QuizMaterialPersistenceService {
     }
 
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     await db.insert(
       'quiz_material_submissions',
@@ -177,7 +178,7 @@ class QuizMaterialPersistenceService {
 
   Future<List<LibraryMaterialModel>> getAllMaterials() async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     final List<Map<String, dynamic>> maps = await db.query(
       'quiz_material_submissions',
@@ -224,7 +225,7 @@ class QuizMaterialPersistenceService {
 
   Future<LibraryMaterialModel?> getMaterialById(String id) async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     final List<Map<String, dynamic>> maps = await db.query(
       'quiz_material_submissions',
@@ -254,7 +255,7 @@ class QuizMaterialPersistenceService {
 
   Future<void> deleteMaterial(String id) async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     final material = await getMaterialById(id);
     if (material != null && material.localFilePath.trim().isNotEmpty) {
@@ -274,7 +275,7 @@ class QuizMaterialPersistenceService {
 
   Future<void> renameMaterial(String id, String newFileName) async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     final material = await getMaterialById(id);
     if (material == null) return;
@@ -322,7 +323,7 @@ class QuizMaterialPersistenceService {
     UploadedDocumentModel newDocument,
   ) async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     final oldMaterial = await getMaterialById(id);
     if (oldMaterial != null) {
@@ -357,7 +358,7 @@ class QuizMaterialPersistenceService {
     String fileType,
   ) async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     final oldMaterial = await getMaterialById(id);
     if (oldMaterial != null) {
@@ -394,7 +395,7 @@ class QuizMaterialPersistenceService {
 
   Future<void> updateMaterialFileSize(String id, int fileSizeBytes) async {
     final db = await database;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = SupabaseDb.currentUid ?? '';
 
     await db.update(
       'quiz_material_submissions',

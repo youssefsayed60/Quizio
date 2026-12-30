@@ -90,7 +90,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
     debugPrint('[VERIFY] resend tapped');
     setState(() => _isResending = true);
     try {
-      await _authService.resendVerificationEmail();
+      await _authService.resendVerificationEmail(email: widget.email);
       debugPrint('[VERIFY] resend done');
       if (mounted) {
         AppSnackBar.showSuccess(context, LocaleKeys.authVerifyResent.tr());
@@ -113,7 +113,9 @@ class _VerificationDialogState extends State<_VerificationDialog> {
     setState(() => _isChecking = true);
     debugPrint('[VERIFY] checking verification status...');
     try {
-      final verified = await _authService.checkEmailVerified();
+      final verified = await _authService.checkEmailVerified(
+        email: widget.email,
+      );
       debugPrint('[VERIFY] check result: verified=$verified');
       if (!mounted) return;
       if (verified) {

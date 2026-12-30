@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -80,6 +82,25 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
         _loadingSchools = false;
         _loadingUniversities = false;
       });
+
+      // After initial seed/remote sync completes, refresh lists in case new
+      // remote entries were pulled into local SQLite.
+      unawaited(
+        _repository.syncAllPendingAndCatalog().then((_) async {
+          if (!mounted) return;
+          final refreshed = await Future.wait([
+            _repository.getGradeSystems(),
+            _repository.getSchools(),
+            _repository.getUniversities(),
+          ]);
+          if (!mounted) return;
+          setState(() {
+            _gradeSystems = refreshed[0] as List<EducationGradeSystem>;
+            _schools = refreshed[1] as List<EducationSchool>;
+            _universities = refreshed[2] as List<EducationUniversity>;
+          });
+        }),
+      );
     } catch (e) {
       debugPrint('[SIGNUP_EDU] Initial load failed: $e');
       if (!mounted) return;

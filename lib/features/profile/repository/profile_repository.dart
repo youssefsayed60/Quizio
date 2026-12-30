@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
-import '../../../core/constants/app_constants.dart';
+import '../../../core/supabase/supabase_db.dart';
 import '../../../core/utils/notifications/FCM_service.dart';
 import '../../auth/data/models/education_models.dart';
 import '../../auth/data/repositories/education_repository.dart';
@@ -38,56 +38,104 @@ abstract class ProfileRepository {
   Future<void> deleteAccount();
 }
 
-class FirestoreProfileRepository implements ProfileRepository {
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
-  final EducationRepository? _educationRepository;
+class SupabaseProfileRepository implements ProfileRepository {
+  final FirebaseAuth? _injectedAuth;
+  final SupabaseClient? _injectedSupabase;
+  final EducationRepository? _injectedEducationRepository;
 
-  FirestoreProfileRepository({
-    FirebaseFirestore? firestore,
+  SupabaseProfileRepository({
     FirebaseAuth? auth,
+    SupabaseClient? supabase,
     EducationRepository? educationRepository,
-  }) : _firestore = firestore ?? FirebaseFirestore.instance,
-       _auth = auth ?? FirebaseAuth.instance,
-       _educationRepository = educationRepository;
+  }) : _injectedAuth = auth,
+       _injectedSupabase = supabase,
+       _injectedEducationRepository = educationRepository;
 
-  CollectionReference<Map<String, dynamic>> get _usersCollection =>
-      _firestore.collection(AppConstants.usersCollection);
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+  SupabaseClient get _db => _injectedSupabase ?? SupabaseDb.client;
+  EducationRepository? get _educationRepository => _injectedEducationRepository;
 
   @override
   Future<UserProfileModel> fetchUserProfile({String? userId}) async {
     final targetUid = userId ?? _auth.currentUser?.uid;
 
     if (targetUid != null && targetUid.isNotEmpty) {
-      final doc = await _usersCollection.doc(targetUid).get();
+      final row = await _db
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', targetUid)
+          .maybeSingle();
 
-      if (doc.exists && doc.data() != null) {
+      if (row != null) {
+        final camel = SupabaseDb.userRowToCamelMap(row);
+        await _attachRecentBattles(targetUid, camel);
         debugPrint(
-          '[PROFILE_FLOW] Loaded user profile from Firestore (uid=$targetUid).',
+          '[PROFILE_FLOW] Loaded user profile from Supabase (uid=$targetUid).',
         );
-        return UserProfileModel.fromMap(doc.data()!, uid: doc.id);
+        return UserProfileModel.fromMap(camel, uid: targetUid);
       }
 
       debugPrint(
-        '[PROFILE_STATIC] No Firestore doc for uid=$targetUid; '
+        '[PROFILE_STATIC] No Supabase row for uid=$targetUid; '
         'returning static defaultProfile.',
       );
       return UserProfileModel.defaultProfile(uid: targetUid);
     }
 
-    final snapshot = await _usersCollection.limit(1).get();
+    final fallbackRow = await _db
+        .from(SupabaseTables.users)
+        .select()
+        .limit(1)
+        .maybeSingle();
 
-    if (snapshot.docs.isNotEmpty) {
-      final doc = snapshot.docs.first;
+    if (fallbackRow != null) {
+      final uid = (fallbackRow['id'] ?? '').toString();
+      final camel = SupabaseDb.userRowToCamelMap(fallbackRow);
+      await _attachRecentBattles(uid, camel);
       debugPrint(
-        '[PROFILE_FLOW] Loaded fallback user profile from Firestore '
-        '(uid=${doc.id}).',
+        '[PROFILE_FLOW] Loaded fallback user profile from Supabase (uid=$uid).',
       );
-      return UserProfileModel.fromMap(doc.data(), uid: doc.id);
+      return UserProfileModel.fromMap(camel, uid: uid);
     }
 
     debugPrint('[PROFILE_STATIC] Returning static defaultProfile (guest).');
     return UserProfileModel.defaultProfile();
+  }
+
+  Future<void> _attachRecentBattles(
+    String uid,
+    Map<String, dynamic> targetMap,
+  ) async {
+    if (uid.isEmpty) return;
+    try {
+      final rows = await _db
+          .from(SupabaseTables.recentBattles)
+          .select()
+          .eq('user_id', uid)
+          .order('completed_at', ascending: false)
+          .limit(10);
+      final list = (rows as List).cast<Map<String, dynamic>>();
+      if (list.isNotEmpty) {
+        targetMap['recentBattles'] = list
+            .map(
+              (r) => {
+                'id': r['battle_id'],
+                'opponentName': r['opponent_name'],
+                'opponentAvatarUrl': r['opponent_avatar_url'],
+                'topicTag': r['topic_tag'],
+                'myScore': r['my_score'],
+                'opponentScore': r['opponent_score'],
+                'timeAgo': r['time_ago'],
+                'xpEarned': r['xp_earned'],
+                'eloDelta': r['elo_delta'],
+                'isWin': r['is_win'],
+              },
+            )
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('[PROFILE] recent_battles lookup warning: $e');
+    }
   }
 
   @override
@@ -122,20 +170,21 @@ class FirestoreProfileRepository implements ProfileRepository {
         ? currentProfile.uid
         : _auth.currentUser?.uid;
 
-
     final resolvedEducation = education != null
         ? await _resolveSchoolEducation(currentProfile.education, education)
         : null;
 
     if (currentUid != null && currentUid.isNotEmpty && currentUid != 'guest') {
       if (normalizedUsername != currentProfile.username.toLowerCase()) {
-        final existing = await _usersCollection
-            .where('username', isEqualTo: normalizedUsername)
-            .get();
+        final existing = await _db
+            .from(SupabaseTables.users)
+            .select('id')
+            .eq('username', normalizedUsername)
+            .neq('id', currentUid)
+            .limit(1)
+            .maybeSingle();
 
-        final takenByOther = existing.docs.any((doc) => doc.id != currentUid);
-
-        if (takenByOther) {
+        if (existing != null) {
           throw Exception(
             'This username is already taken. Please choose another one.',
           );
@@ -143,6 +192,7 @@ class FirestoreProfileRepository implements ProfileRepository {
       }
 
       final updates = <String, dynamic>{
+        'id': currentUid,
         'displayName': trimmedName,
         'name': trimmedName,
         'username': normalizedUsername,
@@ -154,34 +204,40 @@ class FirestoreProfileRepository implements ProfileRepository {
       if (resolvedEducation != null &&
           resolvedEducation.status == 'school_student') {
         if (resolvedEducation.schoolId.isEmpty) {
-          updates['schoolId'] = FieldValue.delete();
+          updates['schoolId'] = null;
         }
         if (resolvedEducation.schoolDomain.isEmpty) {
-          updates['schoolDomain'] = FieldValue.delete();
+          updates['schoolDomain'] = null;
         }
       }
 
       if (clearPhotoUrl) {
-        updates['photoUrl'] = FieldValue.delete();
+        updates['photoUrl'] = '';
       } else if (photoDataUrl != null) {
         updates['photoUrl'] = photoDataUrl;
       }
 
-      await _usersCollection
-          .doc(currentUid)
-          .set(updates, SetOptions(merge: true));
+      await _db
+          .from(SupabaseTables.users)
+          .upsert(SupabaseDb.userCamelToRow(updates), onConflict: 'id');
 
       if (resolvedEducation != null) {
         try {
-          final updatedDoc = await _usersCollection.doc(currentUid).get();
-          if (updatedDoc.exists && updatedDoc.data() != null) {
-            final updatedData = updatedDoc.data()!;
-            final nextTopic =
-                FCMServices.buildCommunityTopicFromUserMap(updatedData);
+          final updatedRow = await _db
+              .from(SupabaseTables.users)
+              .select()
+              .eq('id', currentUid)
+              .maybeSingle();
+          if (updatedRow != null) {
+            final updatedData = SupabaseDb.userRowToCamelMap(updatedRow);
+            final nextTopic = FCMServices.buildCommunityTopicFromUserMap(
+              updatedData,
+            );
             if (nextTopic != null && nextTopic.isNotEmpty) {
-              await _usersCollection
-                  .doc(currentUid)
-                  .set({'fcmTopic': nextTopic}, SetOptions(merge: true));
+              await _db
+                  .from(SupabaseTables.users)
+                  .update({'fcm_topic': nextTopic})
+                  .eq('id', currentUid);
             }
             unawaited(FCMServices.subscribeToUserTopic(updatedData));
           }
@@ -191,7 +247,6 @@ class FirestoreProfileRepository implements ProfileRepository {
       }
 
       final authUser = _auth.currentUser;
-
       if (authUser != null && authUser.uid == currentUid) {
         try {
           await authUser.updateDisplayName(trimmedName);
@@ -199,7 +254,7 @@ class FirestoreProfileRepository implements ProfileRepository {
             await authUser.updatePhotoURL(null);
           }
         } catch (e) {
-          debugPrint('Could not sync Firebase Auth profile: $e');
+          debugPrint('Could not sync FirebaseAuth profile: $e');
         }
       }
     }
@@ -213,7 +268,6 @@ class FirestoreProfileRepository implements ProfileRepository {
       education: resolvedEducation,
       clearBioKey: true,
       bio: trimmedBio,
-      // Photo fields depend on your UserProfileModel implementation.
     );
   }
 
@@ -224,9 +278,10 @@ class FirestoreProfileRepository implements ProfileRepository {
     if (next.status != 'school_student') return next;
 
     List<EducationSchool> schools = const [];
-    if (_educationRepository != null) {
+    final educationRepository = _educationRepository;
+    if (educationRepository != null) {
       try {
-        schools = await _educationRepository.getSchools();
+        schools = await educationRepository.getSchools();
       } catch (e) {
         debugPrint('[PROFILE] schoolDomain lookup warning: $e');
       }
@@ -274,23 +329,23 @@ class FirestoreProfileRepository implements ProfileRepository {
   }) async {
     if (userId.isEmpty || userId == 'guest') return;
 
-    final updates = <String, dynamic>{};
+    final updates = <String, dynamic>{'id': userId};
 
     if (isDarkTheme != null) {
-      updates['isDarkTheme'] = isDarkTheme;
+      updates['is_dark_theme'] = isDarkTheme;
     }
 
     if (pushAlertsEnabled != null) {
-      updates['pushAlertsEnabled'] = pushAlertsEnabled;
+      updates['push_alerts_enabled'] = pushAlertsEnabled;
     }
 
     if (languageCode != null) {
-      updates['languageCode'] = languageCode;
+      updates['language_code'] = languageCode;
     }
 
-    if (updates.isEmpty) return;
+    if (updates.length <= 1) return;
 
-    await _usersCollection.doc(userId).set(updates, SetOptions(merge: true));
+    await _db.from(SupabaseTables.users).upsert(updates, onConflict: 'id');
   }
 
   @override
@@ -317,25 +372,28 @@ class FirestoreProfileRepository implements ProfileRepository {
 
     try {
       unawaited(FCMServices.unsubscribeFromSavedTopic());
-      // Delete the user's Firestore document.
-      await _usersCollection.doc(uid).delete();
+      try {
+        await _db.from(SupabaseTables.users).delete().eq('id', uid);
+      } catch (e) {
+        debugPrint('Supabase user row deletion warning: $e');
+      }
 
-      // Delete the Firebase Authentication account.
       await user.delete();
 
-      // Sign out Google if applicable.
       try {
         await GoogleSignIn().signOut();
       } catch (e) {
         debugPrint('Google Sign-In sign-out failed: $e');
       }
+
+      await _auth.signOut();
     } on FirebaseAuthException catch (e) {
+      debugPrint('Account deletion FirebaseAuthException: ${e.code} ${e.message}');
       if (e.code == 'requires-recent-login') {
         throw Exception(
-          'For security, please sign in again before deleting your account.',
+          'For security, please sign out and sign in again before deleting your account.',
         );
       }
-
       rethrow;
     } catch (e) {
       debugPrint('Account deletion failed: $e');

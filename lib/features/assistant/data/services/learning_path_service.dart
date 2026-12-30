@@ -1,6 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../core/supabase/supabase_db.dart';
 
 import '../../../flashcard/data/models/flashcard_deck_model.dart';
 import '../../../flashcard/domain/repositories/flashcard_repository.dart';
@@ -478,7 +479,7 @@ class LearningPathService {
 
   Future<String> _userId() async {
     try {
-      return FirebaseAuth.instance.currentUser?.uid ?? '';
+      return SupabaseDb.currentUid ?? '';
     } catch (_) {
       return '';
     }

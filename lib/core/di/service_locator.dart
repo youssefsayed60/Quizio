@@ -249,7 +249,7 @@ Future<void> setupServiceLocator() async {
 
   if (!getIt.isRegistered<HomeRepository>()) {
     getIt.registerLazySingleton<HomeRepository>(
-      () => FirestoreHomeRepository(
+      () => SupabaseHomeRepository(
         quizLocalDatabase: getIt<QuizLocalDatabase>(),
         libraryRepository: getIt<LibraryRepository>(),
       ),
@@ -263,7 +263,7 @@ Future<void> setupServiceLocator() async {
 
   if (!getIt.isRegistered<ProfileRepository>()) {
     getIt.registerLazySingleton<ProfileRepository>(
-      () => FirestoreProfileRepository(
+      () => SupabaseProfileRepository(
         educationRepository: getIt<EducationRepository>(),
       ),
     );
@@ -363,7 +363,7 @@ Future<void> setupServiceLocator() async {
   // ---------------------------------------------------------------------------
   if (!getIt.isRegistered<CommunityRepository>()) {
     getIt.registerLazySingleton<CommunityRepository>(
-      () => FirestoreCommunityRepository(
+      () => SupabaseCommunityRepository(
         educationRepository: getIt<EducationRepository>(),
       ),
     );
@@ -379,7 +379,7 @@ Future<void> setupServiceLocator() async {
   // ---------------------------------------------------------------------------
   if (!getIt.isRegistered<ArenaRepository>()) {
     getIt.registerLazySingleton<ArenaRepository>(
-      () => FirestoreArenaRepository(),
+      () => SupabaseArenaRepository(),
     );
   }
   if (!getIt.isRegistered<ArenaBloc>()) {

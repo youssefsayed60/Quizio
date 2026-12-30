@@ -121,7 +121,7 @@ class _ArenaViewState extends State<_ArenaView> {
       ) async {
     try {
       await getIt<ArenaRepository>().deleteBattleRoom(room.id);
-      bloc.add(const ArenaRefreshed());
+      bloc.add(const ArenaMyOpenRoomUpdated(null));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

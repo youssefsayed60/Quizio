@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'package:uuid/uuid.dart';
 
-import '../../../core/constants/app_constants.dart';
+import '../../../core/supabase/supabase_db.dart';
 import '../../../core/utils/Gemini/gemini_service.dart';
 import '../../upload/data/models/generated_quiz_model.dart';
 import '../../upload/data/models/quiz_config_model.dart';
@@ -114,27 +114,24 @@ abstract class ArenaRepository {
   Future<void> expireStaleInvitations();
 }
 
-class FirestoreArenaRepository implements ArenaRepository {
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+class SupabaseArenaRepository implements ArenaRepository {
+  final FirebaseAuth? _injectedAuth;
+  final SupabaseClient? _injectedSupabase;
   final Uuid _uuid;
 
-  FirestoreArenaRepository({
-    FirebaseFirestore? firestore,
+  SupabaseArenaRepository({
     FirebaseAuth? auth,
+    SupabaseClient? supabase,
     Uuid? uuid,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance,
+  })  : _injectedAuth = auth,
+        _injectedSupabase = supabase,
         _uuid = uuid ?? const Uuid();
+
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+  SupabaseClient get _db => _injectedSupabase ?? SupabaseDb.client;
 
   @override
   String? get currentUid => _auth.currentUser?.uid;
-
-  CollectionReference<Map<String, dynamic>> get _usersRef =>
-      _firestore.collection(AppConstants.usersCollection);
-
-  CollectionReference<Map<String, dynamic>> get _battlesRef =>
-      _firestore.collection('battles');
 
   @override
   Future<ArenaPlayerModel> getCurrentPlayer() async {
@@ -142,13 +139,21 @@ class FirestoreArenaRepository implements ArenaRepository {
     if (user == null) {
       throw Exception('Please sign in to access the Battle Arena.');
     }
-    final doc = await _usersRef.doc(user.uid).get();
-    if (doc.exists && doc.data() != null) {
-      return ArenaPlayerModel.fromUserMap(doc.data()!, docId: doc.id);
+    final row = await _db
+        .from(SupabaseTables.users)
+        .select()
+        .eq('id', user.uid)
+        .maybeSingle();
+    if (row != null) {
+      return ArenaPlayerModel.fromUserMap(
+        SupabaseDb.userRowToCamelMap(row),
+        docId: user.uid,
+      );
     }
     return ArenaPlayerModel(
       uid: user.uid,
-      displayName: user.displayName ?? user.email?.split('@').first ?? 'Player',
+      displayName:
+          user.displayName ?? user.email?.split('@').first ?? 'Player',
       username: user.email?.split('@').first ?? 'player',
       photoUrl: user.photoURL ?? '',
     );
@@ -200,7 +205,9 @@ class FirestoreArenaRepository implements ArenaRepository {
       createdAt: now,
     );
 
-    await _battlesRef.doc(battleId).set(room.toMap());
+    await _db
+        .from(SupabaseTables.battles)
+        .insert(SupabaseDb.battleCamelToRow(room.toMap()));
 
     if (invitedFriend != null) {
       await sendBattleInvitation(battle: room, friend: invitedFriend);
@@ -250,7 +257,9 @@ class FirestoreArenaRepository implements ArenaRepository {
       createdAt: now,
     );
 
-    await _battlesRef.doc(battleId).set(room.toMap());
+    await _db
+        .from(SupabaseTables.battles)
+        .insert(SupabaseDb.battleCamelToRow(room.toMap()));
 
     if (invitedFriend != null) {
       await sendBattleInvitation(battle: room, friend: invitedFriend);
@@ -282,22 +291,26 @@ class FirestoreArenaRepository implements ArenaRepository {
       throw Exception('Invalid room code or invitation link.');
     }
 
-    final snap = await _battlesRef
-        .where('roomCode', isEqualTo: code)
+    final row = await _db
+        .from(SupabaseTables.battles)
+        .select()
+        .eq('room_code', code)
+        .order('created_at', ascending: false)
         .limit(1)
-        .get();
+        .maybeSingle();
 
-    if (snap.docs.isEmpty) {
+    if (row == null) {
       throw Exception('Invalid room code or invitation link.');
     }
 
-    final doc = snap.docs.first;
-    final room = BattleRoomModel.fromMap(doc.data(), docId: doc.id);
+    final room = BattleRoomModel.fromMap(
+      SupabaseDb.battleRowToCamelMap(row),
+      docId: row['id']?.toString(),
+    );
 
     if (room.status == BattleStatus.cancelled || room.isExpired) {
       if (room.isExpired) {
-        // Rooms that never started are deleted entirely once the timer ends.
-        await _battlesRef.doc(room.id).delete();
+        await _db.from(SupabaseTables.battles).delete().eq('id', room.id);
       }
       throw Exception('This battle room has expired or been cancelled.');
     }
@@ -323,121 +336,130 @@ class FirestoreArenaRepository implements ArenaRepository {
   @override
   Future<BattleRoomModel> joinBattleRoom(String battleId) async {
     final guest = await getCurrentPlayer();
-    final docRef = _battlesRef.doc(battleId);
 
-    // Rooms that never started are deleted entirely once the timer ends.
-    final preSnap = await docRef.get();
-    if (preSnap.exists && preSnap.data() != null) {
-      final preRoom =
-          BattleRoomModel.fromMap(preSnap.data()!, docId: preSnap.id);
-      if (preRoom.isExpired) {
-        await docRef.delete();
-        throw Exception('This battle room has expired.');
-      }
+    final row = await _db
+        .from(SupabaseTables.battles)
+        .select()
+        .eq('id', battleId)
+        .maybeSingle();
+    if (row == null) {
+      throw Exception('Battle room not found.');
     }
 
-    return _firestore.runTransaction((tx) async {
-      final snap = await tx.get(docRef);
-      if (!snap.exists || snap.data() == null) {
-        throw Exception('Battle room not found.');
-      }
+    final room = BattleRoomModel.fromMap(
+      SupabaseDb.battleRowToCamelMap(row),
+      docId: row['id']?.toString(),
+    );
+    if (room.isExpired) {
+      await _db.from(SupabaseTables.battles).delete().eq('id', battleId);
+      throw Exception('This battle room has expired.');
+    }
+    if (room.status == BattleStatus.cancelled) {
+      throw Exception('This battle room has expired or been cancelled.');
+    }
+    if (room.hostUid == guest.uid || room.guestUid == guest.uid) {
+      return room;
+    }
+    if (room.hasGuest) {
+      throw Exception('This battle room is already full.');
+    }
+    if (room.isPrivate &&
+        room.allowedGuestUids.isNotEmpty &&
+        !room.allowedGuestUids.contains(guest.uid)) {
+      throw Exception('This is a private battle. You are not invited.');
+    }
 
-      final room = BattleRoomModel.fromMap(snap.data()!, docId: snap.id);
-      if (room.status == BattleStatus.cancelled || room.isExpired) {
-        throw Exception('This battle room has expired or been cancelled.');
-      }
+    final now = DateTime.now();
+    final startTime = now.add(const Duration(seconds: 3));
+    final updatedParticipants = {...room.participantIds, guest.uid}.toList();
 
-      if (room.hostUid == guest.uid || room.guestUid == guest.uid) {
-        return room;
-      }
+    final updatedRow = await _db
+        .from(SupabaseTables.battles)
+        .update({
+          'guest_uid': guest.uid,
+          'guest_name': guest.displayName,
+          'guest_photo_url': guest.photoUrl,
+          'guest_level': guest.level,
+          'participant_ids': updatedParticipants,
+          'status': BattleStatus.countdown.value,
+          'countdown_start_at': now.toUtc().toIso8601String(),
+          'started_at': startTime.toUtc().toIso8601String(),
+          'question_started_at': startTime.toUtc().toIso8601String(),
+        })
+        .eq('id', battleId)
+        .eq('status', BattleStatus.waiting.value)
+        .isFilter('guest_uid', null)
+        .select()
+        .maybeSingle();
 
-      if (room.hasGuest) {
-        throw Exception('This battle room is already full.');
-      }
+    if (updatedRow == null) {
+      throw Exception('This battle room is already full or unavailable.');
+    }
 
-      if (room.isPrivate &&
-          room.allowedGuestUids.isNotEmpty &&
-          !room.allowedGuestUids.contains(guest.uid)) {
-        throw Exception('This is a private battle. You are not invited.');
-      }
-
-      final now = DateTime.now();
-      final startTime = now.add(const Duration(seconds: 3));
-      final updatedParticipants = {...room.participantIds, guest.uid}.toList();
-
-      tx.update(docRef, {
-        'guestUid': guest.uid,
-        'guestName': guest.displayName,
-        'guestPhotoUrl': guest.photoUrl,
-        'guestLevel': guest.level,
-        'participantIds': updatedParticipants,
-        'status': BattleStatus.countdown.value,
-        'countdownStartAt': Timestamp.fromDate(now),
-        'startedAt': Timestamp.fromDate(startTime),
-        'questionStartedAt': Timestamp.fromDate(startTime),
-      });
-
-      return BattleRoomModel.fromMap({
-        ...snap.data()!,
-        'guestUid': guest.uid,
-        'guestName': guest.displayName,
-        'guestPhotoUrl': guest.photoUrl,
-        'guestLevel': guest.level,
-        'participantIds': updatedParticipants,
-        'status': BattleStatus.countdown.value,
-        'countdownStartAt': Timestamp.fromDate(now),
-        'startedAt': Timestamp.fromDate(startTime),
-        'questionStartedAt': Timestamp.fromDate(startTime),
-      }, docId: snap.id);
-    });
+    return BattleRoomModel.fromMap(
+      SupabaseDb.battleRowToCamelMap(updatedRow),
+      docId: updatedRow['id']?.toString(),
+    );
   }
 
   @override
   Stream<List<BattleRoomModel>> watchPublicRooms() {
     final uid = currentUid;
-    return _battlesRef
-        .where('status', isEqualTo: BattleStatus.waiting.value)
-        .where('isPrivate', isEqualTo: false)
-        .limit(50)
-        .snapshots()
-        .map((snap) {
-      final rooms = snap.docs
-          .map((d) => BattleRoomModel.fromMap(d.data(), docId: d.id))
+    return _db
+        .from(SupabaseTables.battles)
+        .stream(primaryKey: ['id'])
+        .eq('status', BattleStatus.waiting.value)
+        .map((rows) {
+      final rooms = rows
+          .map(
+            (r) => BattleRoomModel.fromMap(
+              SupabaseDb.battleRowToCamelMap(r),
+              docId: r['id']?.toString(),
+            ),
+          )
           .where((room) =>
+              !room.isPrivate &&
               !room.hasGuest &&
               !room.isExpired &&
               room.hostUid != uid &&
               !room.participantIds.contains(uid))
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return rooms;
+      return rooms.take(50).toList();
     });
   }
 
   @override
   Future<void> cleanupExpiredRooms() async {
     try {
-      final snap = await _battlesRef
-          .where('status',
-              whereIn: [
-                BattleStatus.waiting.value,
-                BattleStatus.expired.value,
-              ])
-          .limit(100)
-          .get();
+      final rows = await _db
+          .from(SupabaseTables.battles)
+          .select()
+          .inFilter('status', [
+            BattleStatus.waiting.value,
+            BattleStatus.expired.value,
+          ])
+          .limit(100);
 
-      final staleDocs = snap.docs.where((d) {
-        final room = BattleRoomModel.fromMap(d.data(), docId: d.id);
-        return room.isExpired;
-      }).toList();
-      if (staleDocs.isEmpty) return;
+      final staleIds = (rows as List)
+          .cast<Map<String, dynamic>>()
+          .map(
+            (r) => BattleRoomModel.fromMap(
+              SupabaseDb.battleRowToCamelMap(r),
+              docId: r['id']?.toString(),
+            ),
+          )
+          .where((room) => room.isExpired)
+          .map((room) => room.id)
+          .toList();
 
-      final batch = _firestore.batch();
-      for (final doc in staleDocs) {
-        batch.delete(doc.reference);
-      }
-      await batch.commit();
-      debugPrint('[ARENA] Deleted ${staleDocs.length} expired room(s).');
+      if (staleIds.isEmpty) return;
+
+      await _db
+          .from(SupabaseTables.battles)
+          .delete()
+          .inFilter('id', staleIds);
+      debugPrint('[ARENA] Deleted ${staleIds.length} expired room(s).');
     } catch (e) {
       debugPrint('[ARENA] cleanupExpiredRooms error: $e');
     }
@@ -447,14 +469,17 @@ class FirestoreArenaRepository implements ArenaRepository {
   Stream<BattleRoomModel?> watchMyOpenRoom() {
     final uid = currentUid;
     if (uid == null) return Stream.value(null);
-    return _battlesRef
-        .where('hostUid', isEqualTo: uid)
-        .limit(20)
-        .snapshots()
-        .map((snap) {
+    return _db
+        .from(SupabaseTables.battles)
+        .stream(primaryKey: ['id'])
+        .eq('host_uid', uid)
+        .map((rows) {
       BattleRoomModel? latest;
-      for (final doc in snap.docs) {
-        final room = BattleRoomModel.fromMap(doc.data(), docId: doc.id);
+      for (final row in rows) {
+        final room = BattleRoomModel.fromMap(
+          SupabaseDb.battleRowToCamelMap(row),
+          docId: row['id']?.toString(),
+        );
         if (room.status != BattleStatus.waiting || room.isExpired) continue;
         if (latest == null || room.createdAt.isAfter(latest.createdAt)) {
           latest = room;
@@ -466,14 +491,16 @@ class FirestoreArenaRepository implements ArenaRepository {
 
   @override
   Future<void> deleteBattleRoom(String battleId) async {
-    final docRef = _battlesRef.doc(battleId);
-    final snap = await docRef.get();
-    if (!snap.exists || snap.data() == null) return;
-    final room = BattleRoomModel.fromMap(snap.data()!, docId: snap.id);
-    if (room.status != BattleStatus.waiting) {
+    final row = await _db
+        .from(SupabaseTables.battles)
+        .select('status')
+        .eq('id', battleId)
+        .maybeSingle();
+    if (row == null) return;
+    if (row['status'] != BattleStatus.waiting.value) {
       throw Exception('Only waiting rooms can be closed.');
     }
-    await docRef.delete();
+    await _db.from(SupabaseTables.battles).delete().eq('id', battleId);
   }
 
   @override
@@ -486,14 +513,18 @@ class FirestoreArenaRepository implements ArenaRepository {
       throw Exception('Please sign in to play Quick Match.');
     }
 
-    final snap = await _battlesRef
-        .where('status', isEqualTo: BattleStatus.waiting.value)
-        .where('isPrivate', isEqualTo: false)
-        .limit(10)
-        .get();
+    final rows = await _db
+        .from(SupabaseTables.battles)
+        .select()
+        .eq('status', BattleStatus.waiting.value)
+        .eq('is_private', false)
+        .limit(10);
 
-    for (final doc in snap.docs) {
-      final room = BattleRoomModel.fromMap(doc.data(), docId: doc.id);
+    for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+      final room = BattleRoomModel.fromMap(
+        SupabaseDb.battleRowToCamelMap(row),
+        docId: row['id']?.toString(),
+      );
       if (!room.isExpired && !room.hasGuest && room.hostUid != uid) {
         return joinBattleRoom(room.id);
       }
@@ -510,29 +541,44 @@ class FirestoreArenaRepository implements ArenaRepository {
 
   @override
   Stream<BattleRoomModel?> watchBattle(String battleId) {
-    return _battlesRef.doc(battleId).snapshots().map((snap) {
-      if (!snap.exists || snap.data() == null) return null;
-      return BattleRoomModel.fromMap(snap.data()!, docId: snap.id);
+    return _db
+        .from(SupabaseTables.battles)
+        .stream(primaryKey: ['id'])
+        .eq('id', battleId)
+        .map((rows) {
+      if (rows.isEmpty) return null;
+      return BattleRoomModel.fromMap(
+        SupabaseDb.battleRowToCamelMap(rows.first),
+        docId: rows.first['id']?.toString(),
+      );
     });
   }
 
   @override
   Future<void> startBattleIfReady(String battleId) async {
-    final docRef = _battlesRef.doc(battleId);
-    await _firestore.runTransaction((tx) async {
-      final snap = await tx.get(docRef);
-      if (!snap.exists || snap.data() == null) return;
-      final room = BattleRoomModel.fromMap(snap.data()!, docId: snap.id);
-      if (room.status != BattleStatus.countdown) return;
-      final now = DateTime.now();
-      final startAt = room.startedAt ?? now;
-      if (now.isBefore(startAt)) return;
+    final row = await _db
+        .from(SupabaseTables.battles)
+        .select()
+        .eq('id', battleId)
+        .maybeSingle();
+    if (row == null) return;
+    final room = BattleRoomModel.fromMap(
+      SupabaseDb.battleRowToCamelMap(row),
+      docId: row['id']?.toString(),
+    );
+    if (room.status != BattleStatus.countdown) return;
+    final now = DateTime.now();
+    final startAt = room.startedAt ?? now;
+    if (now.isBefore(startAt)) return;
 
-      tx.update(docRef, {
-        'status': BattleStatus.inProgress.value,
-        'questionStartedAt': Timestamp.fromDate(now),
-      });
-    });
+    await _db
+        .from(SupabaseTables.battles)
+        .update({
+          'status': BattleStatus.inProgress.value,
+          'question_started_at': now.toUtc().toIso8601String(),
+        })
+        .eq('id', battleId)
+        .eq('status', BattleStatus.countdown.value);
   }
 
   @override
@@ -544,120 +590,128 @@ class FirestoreArenaRepository implements ArenaRepository {
     final uid = currentUid;
     if (uid == null) return;
 
-    final docRef = _battlesRef.doc(battleId);
-    await _firestore.runTransaction((tx) async {
-      final snap = await tx.get(docRef);
-      if (!snap.exists || snap.data() == null) return;
-      final room = BattleRoomModel.fromMap(snap.data()!, docId: snap.id);
-      if (room.status != BattleStatus.inProgress) return;
-      if (room.currentQuestionIndex != questionIndex) return;
-      if (questionIndex < 0 || questionIndex >= room.questions.length) return;
+    final row = await _db
+        .from(SupabaseTables.battles)
+        .select()
+        .eq('id', battleId)
+        .maybeSingle();
+    if (row == null) return;
 
-      final isHost = room.hostUid == uid;
-      final isGuest = room.guestUid == uid;
-      if (!isHost && !isGuest) return;
+    final room = BattleRoomModel.fromMap(
+      SupabaseDb.battleRowToCamelMap(row),
+      docId: row['id']?.toString(),
+    );
+    if (room.status != BattleStatus.inProgress) return;
+    if (room.currentQuestionIndex != questionIndex) return;
+    if (questionIndex < 0 || questionIndex >= room.questions.length) return;
 
-      final existingMap = isHost ? room.hostAnswers : room.guestAnswers;
-      if (existingMap.containsKey(questionIndex)) {
-        // Prevent multiple submissions for the same question.
-        return;
-      }
+    final isHost = room.hostUid == uid;
+    final isGuest = room.guestUid == uid;
+    if (!isHost && !isGuest) return;
 
-      final now = DateTime.now();
-      final qStart = room.questionStartedAt ?? now;
-      final elapsedMs = now.difference(qStart).inMilliseconds.clamp(0, 600000);
-      final limitMs = room.questionTimeLimitSeconds * 1000;
-      if (elapsedMs > limitMs + 2000) {
-        // Prevent answering after the question deadline.
-        return;
-      }
+    final existingMap = isHost ? room.hostAnswers : room.guestAnswers;
+    if (existingMap.containsKey(questionIndex)) return;
 
-      final question = room.questions[questionIndex];
-      final isCorrect = question.correctOptionIndex == selectedOptionIndex;
-      final remainingRatio =
-          ((limitMs - elapsedMs) / limitMs).clamp(0.0, 1.0);
-      final speedPoints = 100 + (remainingRatio * 50).round();
-      final points = isCorrect ? speedPoints : 0;
+    final now = DateTime.now();
+    final qStart = room.questionStartedAt ?? now;
+    final elapsedMs = now.difference(qStart).inMilliseconds.clamp(0, 600000);
+    final limitMs = room.questionTimeLimitSeconds * 1000;
+    if (elapsedMs > limitMs + 2000) return;
 
-      final record = BattleAnswerRecord(
-        questionIndex: questionIndex,
-        selectedOptionIndex: selectedOptionIndex,
-        isCorrect: isCorrect,
-        pointsEarned: points,
-        elapsedMs: elapsedMs,
-        answeredAt: now,
-      );
+    final question = room.questions[questionIndex];
+    final isCorrect = question.correctOptionIndex == selectedOptionIndex;
+    final remainingRatio = ((limitMs - elapsedMs) / limitMs).clamp(0.0, 1.0);
+    final speedPoints = 100 + (remainingRatio * 50).round();
+    final points = isCorrect ? speedPoints : 0;
 
-      final updatedHostAnswers = Map<int, BattleAnswerRecord>.from(room.hostAnswers);
-      final updatedGuestAnswers = Map<int, BattleAnswerRecord>.from(room.guestAnswers);
-      if (isHost) {
-        updatedHostAnswers[questionIndex] = record;
-      } else {
-        updatedGuestAnswers[questionIndex] = record;
-      }
+    final record = BattleAnswerRecord(
+      questionIndex: questionIndex,
+      selectedOptionIndex: selectedOptionIndex,
+      isCorrect: isCorrect,
+      pointsEarned: points,
+      elapsedMs: elapsedMs,
+      answeredAt: now,
+    );
 
-      var nextHostScore = room.hostScore;
-      var nextGuestScore = room.guestScore;
-      var nextHostCorrect = room.hostCorrectCount;
-      var nextGuestCorrect = room.guestCorrectCount;
-      var questionResolved = false;
+    final updatedHostAnswers = Map<int, BattleAnswerRecord>.from(room.hostAnswers);
+    final updatedGuestAnswers =
+        Map<int, BattleAnswerRecord>.from(room.guestAnswers);
+    if (isHost) {
+      updatedHostAnswers[questionIndex] = record;
+    } else {
+      updatedGuestAnswers[questionIndex] = record;
+    }
 
-      if (room.scoringMode == BattleScoringMode.steal) {
-        // First answer ends the question. A wrong answer hands the points
-        // to the opponent, even if the opponent never answers.
-        questionResolved = true;
-        if (isCorrect) {
-          if (isHost) {
-            nextHostScore += points;
-            nextHostCorrect += 1;
-          } else {
-            nextGuestScore += points;
-            nextGuestCorrect += 1;
-          }
-        } else {
-          final opponentUid = isHost ? room.guestUid : room.hostUid;
-          if (opponentUid != null) {
-            if (isHost) {
-              nextGuestScore += speedPoints;
-            } else {
-              nextHostScore += speedPoints;
-            }
-          }
-        }
-      } else {
+    var nextHostScore = room.hostScore;
+    var nextGuestScore = room.guestScore;
+    var nextHostCorrect = room.hostCorrectCount;
+    var nextGuestCorrect = room.guestCorrectCount;
+    var questionResolved = false;
+
+    if (room.scoringMode == BattleScoringMode.steal) {
+      questionResolved = true;
+      if (isCorrect) {
         if (isHost) {
           nextHostScore += points;
-          if (isCorrect) nextHostCorrect += 1;
+          nextHostCorrect += 1;
         } else {
           nextGuestScore += points;
-          if (isCorrect) nextGuestCorrect += 1;
+          nextGuestCorrect += 1;
         }
-        questionResolved = updatedHostAnswers.containsKey(questionIndex) &&
-            updatedGuestAnswers.containsKey(questionIndex);
+      } else {
+        final opponentUid = isHost ? room.guestUid : room.hostUid;
+        if (opponentUid != null) {
+          if (isHost) {
+            nextGuestScore += speedPoints;
+          } else {
+            nextHostScore += speedPoints;
+          }
+        }
       }
-
-      final updates = <String, dynamic>{
-        if (isHost) 'hostAnswers.$questionIndex': record.toMap(),
-        if (isGuest) 'guestAnswers.$questionIndex': record.toMap(),
-        'hostScore': nextHostScore,
-        'guestScore': nextGuestScore,
-        'hostCorrectCount': nextHostCorrect,
-        'guestCorrectCount': nextGuestCorrect,
-      };
-
-      if (questionResolved) {
-        _applyNextStepUpdates(
-          updates: updates,
-          room: room,
-          currentIndex: questionIndex,
-          hostScore: nextHostScore,
-          guestScore: nextGuestScore,
-          now: now,
-        );
+    } else {
+      if (isHost) {
+        nextHostScore += points;
+        if (isCorrect) nextHostCorrect += 1;
+      } else {
+        nextGuestScore += points;
+        if (isCorrect) nextGuestCorrect += 1;
       }
+      questionResolved = updatedHostAnswers.containsKey(questionIndex) &&
+          updatedGuestAnswers.containsKey(questionIndex);
+    }
 
-      tx.update(docRef, updates);
-    });
+    final updates = <String, dynamic>{
+      if (isHost)
+        'host_answers': updatedHostAnswers.map(
+          (k, v) => MapEntry('$k', v.toMap()),
+        ),
+      if (isGuest)
+        'guest_answers': updatedGuestAnswers.map(
+          (k, v) => MapEntry('$k', v.toMap()),
+        ),
+      'host_score': nextHostScore,
+      'guest_score': nextGuestScore,
+      'host_correct_count': nextHostCorrect,
+      'guest_correct_count': nextGuestCorrect,
+    };
+
+    if (questionResolved) {
+      _applyNextStepUpdates(
+        updates: updates,
+        room: room,
+        currentIndex: questionIndex,
+        hostScore: nextHostScore,
+        guestScore: nextGuestScore,
+        now: now,
+      );
+    }
+
+    await _db
+        .from(SupabaseTables.battles)
+        .update(updates)
+        .eq('id', battleId)
+        .eq('status', BattleStatus.inProgress.value)
+        .eq('current_question_index', questionIndex);
   }
 
   @override
@@ -665,53 +719,73 @@ class FirestoreArenaRepository implements ArenaRepository {
     required String battleId,
     required int questionIndex,
   }) async {
-    final docRef = _battlesRef.doc(battleId);
-    await _firestore.runTransaction((tx) async {
-      final snap = await tx.get(docRef);
-      if (!snap.exists || snap.data() == null) return;
-      final room = BattleRoomModel.fromMap(snap.data()!, docId: snap.id);
-      if (room.status != BattleStatus.inProgress) return;
-      if (room.currentQuestionIndex != questionIndex) return;
+    final row = await _db
+        .from(SupabaseTables.battles)
+        .select()
+        .eq('id', battleId)
+        .maybeSingle();
+    if (row == null) return;
 
-      final now = DateTime.now();
-      final qStart = room.questionStartedAt ?? now;
-      if (now.difference(qStart).inSeconds < room.questionTimeLimitSeconds) {
-        return;
-      }
+    final room = BattleRoomModel.fromMap(
+      SupabaseDb.battleRowToCamelMap(row),
+      docId: row['id']?.toString(),
+    );
+    if (room.status != BattleStatus.inProgress) return;
+    if (room.currentQuestionIndex != questionIndex) return;
 
-      final updates = <String, dynamic>{};
-      if (!room.hostAnswers.containsKey(questionIndex)) {
-        updates['hostAnswers.$questionIndex'] = BattleAnswerRecord(
-          questionIndex: questionIndex,
-          isCorrect: false,
-          isUnanswered: true,
-          pointsEarned: 0,
-          elapsedMs: room.questionTimeLimitSeconds * 1000,
-          answeredAt: now,
-        ).toMap();
-      }
-      if (room.hasGuest && !room.guestAnswers.containsKey(questionIndex)) {
-        updates['guestAnswers.$questionIndex'] = BattleAnswerRecord(
-          questionIndex: questionIndex,
-          isCorrect: false,
-          isUnanswered: true,
-          pointsEarned: 0,
-          elapsedMs: room.questionTimeLimitSeconds * 1000,
-          answeredAt: now,
-        ).toMap();
-      }
+    final now = DateTime.now();
+    final qStart = room.questionStartedAt ?? now;
+    if (now.difference(qStart).inSeconds < room.questionTimeLimitSeconds) {
+      return;
+    }
 
-      _applyNextStepUpdates(
-        updates: updates,
-        room: room,
-        currentIndex: questionIndex,
-        hostScore: room.hostScore,
-        guestScore: room.guestScore,
-        now: now,
+    final updatedHostAnswers = Map<int, BattleAnswerRecord>.from(room.hostAnswers);
+    final updatedGuestAnswers =
+        Map<int, BattleAnswerRecord>.from(room.guestAnswers);
+    final updates = <String, dynamic>{};
+
+    if (!updatedHostAnswers.containsKey(questionIndex)) {
+      updatedHostAnswers[questionIndex] = BattleAnswerRecord(
+        questionIndex: questionIndex,
+        isCorrect: false,
+        isUnanswered: true,
+        pointsEarned: 0,
+        elapsedMs: room.questionTimeLimitSeconds * 1000,
+        answeredAt: now,
       );
+      updates['host_answers'] = updatedHostAnswers.map(
+        (k, v) => MapEntry('$k', v.toMap()),
+      );
+    }
+    if (room.hasGuest && !updatedGuestAnswers.containsKey(questionIndex)) {
+      updatedGuestAnswers[questionIndex] = BattleAnswerRecord(
+        questionIndex: questionIndex,
+        isCorrect: false,
+        isUnanswered: true,
+        pointsEarned: 0,
+        elapsedMs: room.questionTimeLimitSeconds * 1000,
+        answeredAt: now,
+      );
+      updates['guest_answers'] = updatedGuestAnswers.map(
+        (k, v) => MapEntry('$k', v.toMap()),
+      );
+    }
 
-      tx.update(docRef, updates);
-    });
+    _applyNextStepUpdates(
+      updates: updates,
+      room: room,
+      currentIndex: questionIndex,
+      hostScore: room.hostScore,
+      guestScore: room.guestScore,
+      now: now,
+    );
+
+    await _db
+        .from(SupabaseTables.battles)
+        .update(updates)
+        .eq('id', battleId)
+        .eq('status', BattleStatus.inProgress.value)
+        .eq('current_question_index', questionIndex);
   }
 
   void _applyNextStepUpdates({
@@ -723,25 +797,26 @@ class FirestoreArenaRepository implements ArenaRepository {
     required DateTime now,
   }) {
     if (currentIndex + 1 < room.questions.length) {
-      updates['currentQuestionIndex'] = currentIndex + 1;
-      updates['questionStartedAt'] = Timestamp.fromDate(now);
+      updates['current_question_index'] = currentIndex + 1;
+      updates['question_started_at'] = now.toUtc().toIso8601String();
     } else {
       final isDraw = hostScore == guestScore;
       final winnerUid = isDraw
           ? null
           : (hostScore > guestScore ? room.hostUid : room.guestUid);
       updates['status'] = BattleStatus.completed.value;
-      updates['completedAt'] = Timestamp.fromDate(now);
-      updates['isDraw'] = isDraw;
-      updates['winnerUid'] = winnerUid;
+      updates['completed_at'] = now.toUtc().toIso8601String();
+      updates['is_draw'] = isDraw;
+      updates['winner_uid'] = winnerUid;
     }
   }
 
   @override
   Future<void> cancelBattle(String battleId) async {
-    await _battlesRef.doc(battleId).update({
-      'status': BattleStatus.cancelled.value,
-    });
+    await _db
+        .from(SupabaseTables.battles)
+        .update({'status': BattleStatus.cancelled.value})
+        .eq('id', battleId);
   }
 
   @override
@@ -749,82 +824,93 @@ class FirestoreArenaRepository implements ArenaRepository {
     final uid = currentUid;
     if (uid == null) return 0;
 
-    final battleRef = _battlesRef.doc(battleId);
-    final userRef = _usersRef.doc(uid);
+    final battleRow = await _db
+        .from(SupabaseTables.battles)
+        .select()
+        .eq('id', battleId)
+        .maybeSingle();
+    if (battleRow == null) return 0;
 
-    return _firestore.runTransaction((tx) async {
-      final battleSnap = await tx.get(battleRef);
-      if (!battleSnap.exists || battleSnap.data() == null) return 0;
-      final room = BattleRoomModel.fromMap(battleSnap.data()!, docId: battleSnap.id);
-      if (room.status != BattleStatus.completed) return 0;
-      if (room.resultsRecordedForUids.contains(uid)) return 0;
+    final room = BattleRoomModel.fromMap(
+      SupabaseDb.battleRowToCamelMap(battleRow),
+      docId: battleRow['id']?.toString(),
+    );
+    if (room.status != BattleStatus.completed) return 0;
+    if (room.resultsRecordedForUids.contains(uid)) return 0;
 
-      final isHost = room.hostUid == uid;
-      final myScore = isHost ? room.hostScore : room.guestScore;
-      final oppScore = isHost ? room.guestScore : room.hostScore;
-      final oppName = isHost ? (room.guestName ?? 'Opponent') : room.hostName;
-      final oppPhoto = isHost ? (room.guestPhotoUrl ?? '') : room.hostPhotoUrl;
+    final isHost = room.hostUid == uid;
+    final myScore = isHost ? room.hostScore : room.guestScore;
+    final oppScore = isHost ? room.guestScore : room.hostScore;
+    final oppName = isHost ? (room.guestName ?? 'Opponent') : room.hostName;
+    final oppPhoto = isHost ? (room.guestPhotoUrl ?? '') : room.hostPhotoUrl;
 
-      final outcome = room.outcomeFor(uid);
-      final baseXp = switch (outcome) {
-        BattleOutcome.win => 150,
-        BattleOutcome.draw => 75,
-        BattleOutcome.loss => 40,
-      };
-      final xpEarned = baseXp + (myScore ~/ 10);
+    final outcome = room.outcomeFor(uid);
+    final baseXp = switch (outcome) {
+      BattleOutcome.win => 150,
+      BattleOutcome.draw => 75,
+      BattleOutcome.loss => 40,
+    };
+    final xpEarned = baseXp + (myScore ~/ 10);
 
-      final userSnap = await tx.get(userRef);
-      final userData = userSnap.data() ?? const <String, dynamic>{};
-      final prevXp = (userData['totalXp'] as num?)?.toInt() ??
-          (userData['xp'] as num?)?.toInt() ??
-          0;
-      final nextXp = prevXp + xpEarned;
-      final nextLevel = (nextXp ~/ 250) + 1;
-      final nextLevelProgress = ((nextXp % 250) / 250.0).clamp(0.0, 1.0);
+    final nextRecorded = {...room.resultsRecordedForUids, uid}.toList();
+    await _db
+        .from(SupabaseTables.battles)
+        .update({'results_recorded_for_uids': nextRecorded})
+        .eq('id', battleId);
 
-      final prevPlayed = (userData['battlesPlayed'] as num?)?.toInt() ?? 0;
-      final prevWon = (userData['battlesWon'] as num?)?.toInt() ?? 0;
-      final prevDrawn = (userData['battlesDrawn'] as num?)?.toInt() ?? 0;
-      final prevLost = (userData['battlesLost'] as num?)?.toInt() ?? 0;
+    final userRow = await _db
+        .from(SupabaseTables.users)
+        .select()
+        .eq('id', uid)
+        .maybeSingle();
+    final userData = userRow != null
+        ? SupabaseDb.userRowToCamelMap(userRow)
+        : const <String, dynamic>{};
 
-      tx.update(battleRef, {
-        'resultsRecordedForUids': FieldValue.arrayUnion([uid]),
-      });
+    final prevXp = (userData['totalXp'] as num?)?.toInt() ??
+        (userData['xp'] as num?)?.toInt() ??
+        0;
+    final nextXp = prevXp + xpEarned;
+    final nextLevel = (nextXp ~/ 250) + 1;
+    final nextLevelProgress = ((nextXp % 250) / 250.0).clamp(0.0, 1.0);
 
-      tx.set(
-        userRef,
-        {
-          'totalXp': nextXp,
-          'xp': nextXp,
-          'level': nextLevel,
-          'levelProgress': nextLevelProgress,
-          'battlesPlayed': prevPlayed + 1,
-          'battlesWon': prevWon + (outcome == BattleOutcome.win ? 1 : 0),
-          'battlesDrawn': prevDrawn + (outcome == BattleOutcome.draw ? 1 : 0),
-          'battlesLost': prevLost + (outcome == BattleOutcome.loss ? 1 : 0),
-        },
-        SetOptions(merge: true),
-      );
+    final prevPlayed = (userData['battlesPlayed'] as num?)?.toInt() ?? 0;
+    final prevWon = (userData['battlesWon'] as num?)?.toInt() ?? 0;
+    final prevDrawn = (userData['battlesDrawn'] as num?)?.toInt() ?? 0;
+    final prevLost = (userData['battlesLost'] as num?)?.toInt() ?? 0;
 
-      tx.set(userRef.collection('recent_battles').doc(battleId), {
-        'id': battleId,
-        'opponentName': oppName,
-        'opponentAvatarUrl': oppPhoto,
-        'topicTag': room.category,
-        'myScore': myScore,
-        'opponentScore': oppScore,
-        'timeAgo': 'Just now',
-        'xpEarned': xpEarned,
-        'eloDelta': outcome == BattleOutcome.win
-            ? 18
-            : (outcome == BattleOutcome.draw ? 0 : -10),
-        'isWin': outcome == BattleOutcome.win,
-        'isDraw': outcome == BattleOutcome.draw,
-        'completedAt': Timestamp.fromDate(room.completedAt ?? DateTime.now()),
-      });
+    await _db.from(SupabaseTables.users).upsert({
+      'id': uid,
+      'total_xp': nextXp,
+      'xp': nextXp,
+      'level': nextLevel,
+      'level_progress': nextLevelProgress,
+      'battles_played': prevPlayed + 1,
+      'battles_won': prevWon + (outcome == BattleOutcome.win ? 1 : 0),
+      'battles_drawn': prevDrawn + (outcome == BattleOutcome.draw ? 1 : 0),
+      'battles_lost': prevLost + (outcome == BattleOutcome.loss ? 1 : 0),
+    }, onConflict: 'id');
 
-      return xpEarned;
-    });
+    await _db.from(SupabaseTables.recentBattles).upsert({
+      'user_id': uid,
+      'battle_id': battleId,
+      'opponent_name': oppName,
+      'opponent_avatar_url': oppPhoto,
+      'topic_tag': room.category,
+      'my_score': myScore,
+      'opponent_score': oppScore,
+      'time_ago': 'Just now',
+      'xp_earned': xpEarned,
+      'elo_delta': outcome == BattleOutcome.win
+          ? 18
+          : (outcome == BattleOutcome.draw ? 0 : -10),
+      'is_win': outcome == BattleOutcome.win,
+      'is_draw': outcome == BattleOutcome.draw,
+      'completed_at':
+          (room.completedAt ?? DateTime.now()).toUtc().toIso8601String(),
+    }, onConflict: 'user_id,battle_id');
+
+    return xpEarned;
   }
 
   @override
@@ -833,17 +919,27 @@ class FirestoreArenaRepository implements ArenaRepository {
     if (uid == null) return const [];
 
     try {
-      final snap = await _battlesRef
-          .where('participantIds', arrayContains: uid)
-          .where('status', isEqualTo: BattleStatus.completed.value)
-          .limit(limit)
-          .get();
+      final rows = await _db
+          .from(SupabaseTables.battles)
+          .select()
+          .contains('participant_ids', [uid])
+          .eq('status', BattleStatus.completed.value)
+          .order('completed_at', ascending: false)
+          .limit(limit);
 
-      final list = snap.docs
-          .map((d) => BattleRoomModel.fromMap(d.data(), docId: d.id))
+      final list = (rows as List)
+          .cast<Map<String, dynamic>>()
+          .map(
+            (r) => BattleRoomModel.fromMap(
+              SupabaseDb.battleRowToCamelMap(r),
+              docId: r['id']?.toString(),
+            ),
+          )
           .toList()
-        ..sort((a, b) =>
-            (b.completedAt ?? b.createdAt).compareTo(a.completedAt ?? a.createdAt));
+        ..sort(
+          (a, b) => (b.completedAt ?? b.createdAt)
+              .compareTo(a.completedAt ?? a.createdAt),
+        );
       return list;
     } catch (e) {
       debugPrint('[ARENA] fetchBattleHistory error: $e');
@@ -857,56 +953,25 @@ class FirestoreArenaRepository implements ArenaRepository {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
 
-    final lower = trimmed.toLowerCase();
-    final capitalized = trimmed.length == 1
-        ? trimmed.toUpperCase()
-        : '${trimmed[0].toUpperCase()}${trimmed.substring(1).toLowerCase()}';
-    final prefixes = <String>{trimmed, lower, capitalized};
+    final pattern = '%$trimmed%';
+    final rows = await _db
+        .from(SupabaseTables.users)
+        .select()
+        .or('username.ilike.$pattern,display_name.ilike.$pattern,name.ilike.$pattern')
+        .limit(40);
 
-    final results = <String, ArenaPlayerModel>{};
-
-    Future<void> collect(Query<Map<String, dynamic>> queryRef) async {
-      final snap = await queryRef.limit(20).get();
-      for (final doc in snap.docs) {
-        if (doc.id == uid) continue;
-        results[doc.id] =
-            ArenaPlayerModel.fromUserMap(doc.data(), docId: doc.id);
-      }
-    }
-
-    try {
-      await collect(
-        _usersRef
-            .orderBy('username')
-            .startAt([lower])
-            .endAt(['$lower\uf8ff']),
+    final list = <ArenaPlayerModel>[];
+    for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+      final id = (row['id'] ?? '').toString();
+      if (id == uid) continue;
+      list.add(
+        ArenaPlayerModel.fromUserMap(
+          SupabaseDb.userRowToCamelMap(row),
+          docId: id,
+        ),
       );
-      for (final prefix in prefixes) {
-        await collect(
-          _usersRef
-              .orderBy('displayName')
-              .startAt([prefix])
-              .endAt(['$prefix\uf8ff']),
-        );
-      }
-    } catch (e) {
-      debugPrint('[ARENA] prefix player search fallback: $e');
     }
-
-    if (results.isEmpty) {
-      final snap = await _usersRef.limit(150).get();
-      for (final doc in snap.docs) {
-        if (doc.id == uid) continue;
-        final player = ArenaPlayerModel.fromUserMap(doc.data(), docId: doc.id);
-        if (player.displayName.toLowerCase().contains(lower) ||
-            player.username.toLowerCase().contains(lower)) {
-          results[doc.id] = player;
-        }
-      }
-    }
-
-    final list = results.values.toList()
-      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+    list.sort((a, b) => a.displayName.compareTo(b.displayName));
     return list;
   }
 
@@ -914,25 +979,83 @@ class FirestoreArenaRepository implements ArenaRepository {
   Stream<List<ArenaPlayerModel>> watchFriends() {
     final uid = currentUid;
     if (uid == null) return Stream.value(const []);
-    return _usersRef.snapshots().map((snap) => snap.docs
-        .where((d) => d.id != uid)
-        .map((d) => ArenaPlayerModel.fromUserMap(d.data(), docId: d.id))
-        .toList()
-      ..sort((a, b) =>
-          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase())));
+    return _db
+        .from(SupabaseTables.users)
+        .stream(primaryKey: ['id'])
+        .map((rows) {
+      final players = rows
+          .where((r) => (r['id'] ?? '').toString() != uid)
+          .map(
+            (r) => ArenaPlayerModel.fromUserMap(
+              SupabaseDb.userRowToCamelMap(r),
+              docId: r['id']?.toString(),
+            ),
+          )
+          .toList()
+        ..sort((a, b) =>
+            a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
+      return players;
+    });
   }
 
   @override
   Stream<List<FriendRequestModel>> watchFriendRequests() {
     final uid = currentUid;
     if (uid == null) return Stream.value(const []);
-    return _usersRef
-        .doc(uid)
-        .collection('friend_requests')
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => FriendRequestModel.fromMap(d.data(), docId: d.id))
-            .toList());
+    return _db
+        .from(SupabaseTables.friendRequests)
+        .stream(primaryKey: ['sender_uid', 'receiver_uid'])
+        .asyncMap((rows) async {
+      final relevant = rows
+          .where(
+            (r) =>
+                r['status'] == 'pending' &&
+                (r['sender_uid'] == uid || r['receiver_uid'] == uid),
+          )
+          .toList();
+      if (relevant.isEmpty) return <FriendRequestModel>[];
+
+      final otherUids = relevant
+          .map(
+            (r) => (r['sender_uid'] == uid ? r['receiver_uid'] : r['sender_uid'])
+                .toString(),
+          )
+          .toSet()
+          .toList();
+
+      final userRows = await _db
+          .from(SupabaseTables.users)
+          .select('id, display_name, name, username, photo_url, level')
+          .inFilter('id', otherUids);
+      final userById = <String, Map<String, dynamic>>{
+        for (final u in (userRows as List).cast<Map<String, dynamic>>())
+          (u['id'] ?? '').toString(): u,
+      };
+
+      return relevant.map((r) {
+        final isOutgoing = r['sender_uid'] == uid;
+        final otherUid =
+            (isOutgoing ? r['receiver_uid'] : r['sender_uid']).toString();
+        final u = userById[otherUid];
+        final name = ((u?['display_name'] as String?)?.trim().isNotEmpty == true
+                ? u!['display_name'] as String
+                : (u?['name'] as String?)) ??
+            'Player';
+        final photo = (u?['photo_url'] as String? ?? '').trim();
+        return FriendRequestModel(
+          otherUid: otherUid,
+          otherName: name,
+          otherUsername: (u?['username'] as String? ?? '').trim(),
+          otherPhotoUrl: photo.startsWith('http') ? photo : '',
+          otherLevel: (u?['level'] as num?)?.toInt() ?? 1,
+          direction: isOutgoing
+              ? FriendRequestDirection.outgoing
+              : FriendRequestDirection.incoming,
+          createdAt:
+              SupabaseDb.parseDateTime(r['created_at']) ?? DateTime.now(),
+        );
+      }).toList();
+    });
   }
 
   @override
@@ -940,122 +1063,108 @@ class FirestoreArenaRepository implements ArenaRepository {
     final me = await getCurrentPlayer();
     if (me.uid == target.uid) return;
 
-    // Prevent duplicate friend requests or sending to existing friend.
-    final friendDoc = await _usersRef
-        .doc(me.uid)
-        .collection('friends')
-        .doc(target.uid)
-        .get();
-    if (friendDoc.exists) {
+    final existingFriend = await _db
+        .from(SupabaseTables.userFriends)
+        .select('friend_uid')
+        .eq('user_id', me.uid)
+        .eq('friend_uid', target.uid)
+        .maybeSingle();
+    if (existingFriend != null) {
       throw Exception('You are already friends with ${target.displayName}.');
     }
 
-    final existingReq = await _usersRef
-        .doc(me.uid)
-        .collection('friend_requests')
-        .doc(target.uid)
-        .get();
-    if (existingReq.exists) {
+    final existingReq = await _db
+        .from(SupabaseTables.friendRequests)
+        .select('status')
+        .or(
+          'and(sender_uid.eq.${me.uid},receiver_uid.eq.${target.uid}),'
+          'and(sender_uid.eq.${target.uid},receiver_uid.eq.${me.uid})',
+        )
+        .maybeSingle();
+    if (existingReq != null && existingReq['status'] == 'pending') {
       throw Exception('A friend request is already pending.');
     }
 
-    final now = FieldValue.serverTimestamp();
-    final batch = _firestore.batch();
-
-    batch.set(
-      _usersRef.doc(me.uid).collection('friend_requests').doc(target.uid),
-      {
-        'direction': 'outgoing',
-        'toUid': target.uid,
-        'toName': target.displayName,
-        'toUsername': target.username,
-        'toPhotoUrl': target.photoUrl,
-        'toLevel': target.level,
-        'status': 'pending',
-        'createdAt': now,
-      },
-    );
-
-    batch.set(
-      _usersRef.doc(target.uid).collection('friend_requests').doc(me.uid),
-      {
-        'direction': 'incoming',
-        'fromUid': me.uid,
-        'fromName': me.displayName,
-        'fromUsername': me.username,
-        'fromPhotoUrl': me.photoUrl,
-        'fromLevel': me.level,
-        'status': 'pending',
-        'createdAt': now,
-      },
-    );
-
-    await batch.commit();
+    await _db.from(SupabaseTables.friendRequests).upsert({
+      'sender_uid': me.uid,
+      'receiver_uid': target.uid,
+      'status': 'pending',
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'sender_uid,receiver_uid');
   }
 
   @override
   Future<void> acceptFriendRequest(FriendRequestModel request) async {
     final me = await getCurrentPlayer();
-    final batch = _firestore.batch();
+    final nowIso = DateTime.now().toUtc().toIso8601String();
 
-    batch.set(
-      _usersRef.doc(me.uid).collection('friends').doc(request.otherUid),
+    await _db.from(SupabaseTables.userFriends).upsert([
       {
-        'uid': request.otherUid,
-        'displayName': request.otherName,
+        'user_id': me.uid,
+        'friend_uid': request.otherUid,
+        'display_name': request.otherName,
         'username': request.otherUsername,
-        'photoUrl': request.otherPhotoUrl,
+        'photo_url': request.otherPhotoUrl,
         'level': request.otherLevel,
-        'createdAt': FieldValue.serverTimestamp(),
+        'created_at': nowIso,
       },
-    );
+      {
+        'user_id': request.otherUid,
+        'friend_uid': me.uid,
+        'display_name': me.displayName,
+        'username': me.username,
+        'photo_url': me.photoUrl,
+        'level': me.level,
+        'academic_track': me.academicTrack,
+        'created_at': nowIso,
+      },
+    ], onConflict: 'user_id,friend_uid');
 
-    batch.set(
-      _usersRef.doc(request.otherUid).collection('friends').doc(me.uid),
-      me.toFriendMap(),
-    );
-
-    batch.delete(
-      _usersRef.doc(me.uid).collection('friend_requests').doc(request.otherUid),
-    );
-    batch.delete(
-      _usersRef.doc(request.otherUid).collection('friend_requests').doc(me.uid),
-    );
-
-    await batch.commit();
+    await rejectOrCancelFriendRequest(request.otherUid);
   }
 
   @override
   Future<void> rejectOrCancelFriendRequest(String otherUid) async {
     final uid = currentUid;
     if (uid == null) return;
-    final batch = _firestore.batch();
-    batch.delete(_usersRef.doc(uid).collection('friend_requests').doc(otherUid));
-    batch.delete(_usersRef.doc(otherUid).collection('friend_requests').doc(uid));
-    await batch.commit();
+    await _db
+        .from(SupabaseTables.friendRequests)
+        .delete()
+        .or(
+          'and(sender_uid.eq.$uid,receiver_uid.eq.$otherUid),'
+          'and(sender_uid.eq.$otherUid,receiver_uid.eq.$uid)',
+        );
   }
 
   @override
   Future<void> removeFriend(String friendUid) async {
     final uid = currentUid;
     if (uid == null) return;
-    final batch = _firestore.batch();
-    batch.delete(_usersRef.doc(uid).collection('friends').doc(friendUid));
-    batch.delete(_usersRef.doc(friendUid).collection('friends').doc(uid));
-    await batch.commit();
+    await _db
+        .from(SupabaseTables.userFriends)
+        .delete()
+        .or(
+          'and(user_id.eq.$uid,friend_uid.eq.$friendUid),'
+          'and(user_id.eq.$friendUid,friend_uid.eq.$uid)',
+        );
   }
 
   @override
   Stream<List<BattleInvitationModel>> watchPendingInvitations() {
     final uid = currentUid;
     if (uid == null) return Stream.value(const []);
-    return _usersRef
-        .doc(uid)
-        .collection('battle_invitations')
-        .where('status', isEqualTo: 'pending')
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => BattleInvitationModel.fromMap(d.data(), docId: d.id))
+    return _db
+        .from(SupabaseTables.battleInvitations)
+        .stream(primaryKey: ['id'])
+        .eq('invitee_uid', uid)
+        .map((rows) => rows
+            .where((r) => r['status'] == 'pending')
+            .map(
+              (r) => BattleInvitationModel.fromMap(
+                SupabaseDb.invitationRowToCamelMap(r),
+                docId: r['id']?.toString(),
+              ),
+            )
             .where((inv) => !inv.isExpired)
             .toList());
   }
@@ -1064,14 +1173,19 @@ class FirestoreArenaRepository implements ArenaRepository {
   Stream<List<ArenaNotificationModel>> watchNotifications() {
     final uid = currentUid;
     if (uid == null) return Stream.value(const []);
-    return _usersRef
-        .doc(uid)
-        .collection('arena_notifications')
-        .orderBy('createdAt', descending: true)
+    return _db
+        .from(SupabaseTables.arenaNotifications)
+        .stream(primaryKey: ['id'])
+        .eq('user_id', uid)
+        .order('created_at', ascending: false)
         .limit(20)
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => ArenaNotificationModel.fromMap(d.data(), docId: d.id))
+        .map((rows) => rows
+            .map(
+              (r) => ArenaNotificationModel.fromMap(
+                SupabaseDb.notificationRowToCamelMap(r),
+                docId: r['id']?.toString(),
+              ),
+            )
             .toList());
   }
 
@@ -1101,34 +1215,33 @@ class FirestoreArenaRepository implements ArenaRepository {
       expiresAt: battle.expiresAt,
     );
 
-    final batch = _firestore.batch();
-    batch.set(
-      _usersRef.doc(friend.uid).collection('battle_invitations').doc(invId),
-      inv.toMap(),
-    );
-    batch.set(
-      _usersRef.doc(friend.uid).collection('arena_notifications').doc(invId),
-      {
-        'id': invId,
-        'title': 'Battle invitation',
-        'body':
-            '${me.displayName} (@${me.username}) invited you to a ${battle.category} ${battle.difficulty.value} battle. Room ${battle.roomCode}.',
-        'type': 'battle_invite',
-        'battleId': battle.id,
-        'roomCode': battle.roomCode,
-        'inviterUid': me.uid,
-        'inviterName': me.displayName,
-        'inviterPhotoUrl': me.photoUrl,
-        'isRead': false,
-        'createdAt': FieldValue.serverTimestamp(),
-      },
-    );
-    if (battle.isPrivate) {
-      batch.update(_battlesRef.doc(battle.id), {
-        'allowedGuestUids': FieldValue.arrayUnion([friend.uid]),
-      });
+    await _db
+        .from(SupabaseTables.battleInvitations)
+        .insert(SupabaseDb.invitationCamelToRow(inv.toMap()));
+
+    await _db.from(SupabaseTables.arenaNotifications).insert({
+      'id': invId,
+      'user_id': friend.uid,
+      'title': 'Battle invitation',
+      'body':
+          '${me.displayName} (@${me.username}) invited you to a ${battle.category} ${battle.difficulty.value} battle. Room ${battle.roomCode}.',
+      'type': 'battle_invite',
+      'battle_id': battle.id,
+      'room_code': battle.roomCode,
+      'inviter_uid': me.uid,
+      'inviter_name': me.displayName,
+      'inviter_photo_url': me.photoUrl,
+      'is_read': false,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
+
+    if (battle.isPrivate && !battle.allowedGuestUids.contains(friend.uid)) {
+      final nextAllowed = {...battle.allowedGuestUids, friend.uid}.toList();
+      await _db
+          .from(SupabaseTables.battles)
+          .update({'allowed_guest_uids': nextAllowed})
+          .eq('id', battle.id);
     }
-    await batch.commit();
   }
 
   @override
@@ -1136,38 +1249,47 @@ class FirestoreArenaRepository implements ArenaRepository {
     final uid = currentUid;
     if (uid == null) return;
 
-    final snap = await _usersRef
-        .doc(uid)
-        .collection('battle_invitations')
-        .where('status', isEqualTo: 'pending')
-        .get();
-    if (snap.docs.isEmpty) return;
+    final rows = await _db
+        .from(SupabaseTables.battleInvitations)
+        .select()
+        .eq('invitee_uid', uid)
+        .eq('status', 'pending');
 
-    final batch = _firestore.batch();
-    var changed = false;
-    for (final doc in snap.docs) {
-      final inv = BattleInvitationModel.fromMap(doc.data(), docId: doc.id);
-      if (!inv.isExpired) continue;
-      changed = true;
-      batch.update(doc.reference, {'status': 'expired'});
-      final notifId = _uuid.v4();
-      batch.set(
-        _usersRef.doc(uid).collection('arena_notifications').doc(notifId),
-        {
-          'id': notifId,
-          'title': 'Invitation expired',
-          'body':
-              'The battle invitation from ${inv.inviterName} (${inv.category}) has expired.',
-          'type': 'battle_invite_expired',
-          'battleId': inv.battleId,
-          'roomCode': inv.roomCode,
-          'inviterName': inv.inviterName,
-          'isRead': false,
-          'createdAt': FieldValue.serverTimestamp(),
-        },
+    final list = (rows as List).cast<Map<String, dynamic>>();
+    if (list.isEmpty) return;
+
+    final expiredIds = <String>[];
+    final notifications = <Map<String, dynamic>>[];
+
+    for (final row in list) {
+      final inv = BattleInvitationModel.fromMap(
+        SupabaseDb.invitationRowToCamelMap(row),
+        docId: row['id']?.toString(),
       );
+      if (!inv.isExpired) continue;
+      expiredIds.add(inv.id);
+      notifications.add({
+        'id': _uuid.v4(),
+        'user_id': uid,
+        'title': 'Invitation expired',
+        'body':
+            'The battle invitation from ${inv.inviterName} (${inv.category}) has expired.',
+        'type': 'battle_invite_expired',
+        'battle_id': inv.battleId,
+        'room_code': inv.roomCode,
+        'inviter_name': inv.inviterName,
+        'is_read': false,
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+      });
     }
-    if (changed) await batch.commit();
+
+    if (expiredIds.isEmpty) return;
+
+    await _db
+        .from(SupabaseTables.battleInvitations)
+        .update({'status': 'expired'})
+        .inFilter('id', expiredIds);
+    await _db.from(SupabaseTables.arenaNotifications).insert(notifications);
   }
 
   @override
@@ -1176,34 +1298,31 @@ class FirestoreArenaRepository implements ArenaRepository {
     required bool accept,
   }) async {
     final me = await getCurrentPlayer();
-    final invRef = _usersRef
-        .doc(me.uid)
-        .collection('battle_invitations')
-        .doc(invitation.id);
 
     if (invitation.isExpired) {
-      await invRef.update({'status': 'expired'});
+      await _db
+          .from(SupabaseTables.battleInvitations)
+          .update({'status': 'expired'})
+          .eq('id', invitation.id);
       throw Exception('This invitation has expired.');
     }
 
-    await invRef.update({'status': accept ? 'accepted' : 'rejected'});
+    await _db
+        .from(SupabaseTables.battleInvitations)
+        .update({'status': accept ? 'accepted' : 'rejected'})
+        .eq('id', invitation.id);
 
-    // Notify inviter of acceptance or rejection.
-    final notifId = _uuid.v4();
-    await _usersRef
-        .doc(invitation.inviterUid)
-        .collection('arena_notifications')
-        .doc(notifId)
-        .set({
-      'id': notifId,
+    await _db.from(SupabaseTables.arenaNotifications).insert({
+      'id': _uuid.v4(),
+      'user_id': invitation.inviterUid,
       'title': accept ? 'Battle Accepted!' : 'Invitation Declined',
       'body': accept
           ? '${me.displayName} accepted your ${invitation.category} battle!'
           : '${me.displayName} declined your ${invitation.category} battle invitation.',
       'type': accept ? 'battle_accepted' : 'battle_rejected',
-      'battleId': invitation.battleId,
-      'isRead': false,
-      'createdAt': FieldValue.serverTimestamp(),
+      'battle_id': invitation.battleId,
+      'is_read': false,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
     });
 
     if (!accept) return null;
@@ -1214,17 +1333,11 @@ class FirestoreArenaRepository implements ArenaRepository {
   Future<void> markNotificationsRead() async {
     final uid = currentUid;
     if (uid == null) return;
-    final unread = await _usersRef
-        .doc(uid)
-        .collection('arena_notifications')
-        .where('isRead', isEqualTo: false)
-        .get();
-    if (unread.docs.isEmpty) return;
-    final batch = _firestore.batch();
-    for (final doc in unread.docs) {
-      batch.update(doc.reference, {'isRead': true});
-    }
-    await batch.commit();
+    await _db
+        .from(SupabaseTables.arenaNotifications)
+        .update({'is_read': true})
+        .eq('user_id', uid)
+        .eq('is_read', false);
   }
 
   String _generateRoomCode() {
@@ -1302,12 +1415,17 @@ class FirestoreArenaRepository implements ArenaRepository {
       debugPrint('[ARENA] Gemini question generation fallback: $e');
     }
 
-    // 2. Fallback: select MCQ questions from Firestore quizzes.
+    // 2. Fallback: select MCQ questions from Supabase quizzes table.
     try {
-      final snap = await _firestore.collectionGroup('quizzes').limit(15).get();
+      final rows = await _db
+          .from(SupabaseTables.quizzes)
+          .select()
+          .limit(15);
       final pool = <QuizQuestionModel>[];
-      for (final doc in snap.docs) {
-        final quiz = GeneratedQuizModel.fromMap(doc.data());
+      for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+        final quiz = GeneratedQuizModel.fromMap(
+          SupabaseDb.quizRowToCamelMap(row),
+        );
         for (final q in quiz.questions) {
           if (q.type == QuizQuestionType.multipleChoice &&
               q.options.length >= 2) {
@@ -1320,7 +1438,7 @@ class FirestoreArenaRepository implements ArenaRepository {
         return pool.take(count).toList();
       }
     } catch (e) {
-      debugPrint('[ARENA] Firestore quiz pool fallback: $e');
+      debugPrint('[ARENA] Supabase quiz pool fallback: $e');
     }
 
     // 3. Last resort built-in questions so battle creation always succeeds.
@@ -1335,7 +1453,8 @@ class FirestoreArenaRepository implements ArenaRepository {
       QuizQuestionModel(
         id: 'fb_1',
         type: QuizQuestionType.multipleChoice,
-        question: 'In $category, which study method yields the highest long-term retention?',
+        question:
+            'In $category, which study method yields the highest long-term retention?',
         options: const [
           'Spaced repetition & active recall',
           'Passive re-reading once',
@@ -1344,14 +1463,16 @@ class FirestoreArenaRepository implements ArenaRepository {
         ],
         correctOptionIndex: 0,
         correctAnswer: 'Spaced repetition & active recall',
-        explanation: 'Active recall combined with spaced repetition strengthens memory consolidation.',
+        explanation:
+            'Active recall combined with spaced repetition strengthens memory consolidation.',
         topicTag: category,
         difficulty: difficulty,
       ),
       QuizQuestionModel(
         id: 'fb_2',
         type: QuizQuestionType.multipleChoice,
-        question: 'Which organelle is primarily responsible for ATP synthesis in eukaryotic cells?',
+        question:
+            'Which organelle is primarily responsible for ATP synthesis in eukaryotic cells?',
         options: const [
           'Golgi apparatus',
           'Mitochondria',
@@ -1360,36 +1481,42 @@ class FirestoreArenaRepository implements ArenaRepository {
         ],
         correctOptionIndex: 1,
         correctAnswer: 'Mitochondria',
-        explanation: 'Mitochondria generate most of the cell supply of ATP via oxidative phosphorylation.',
+        explanation:
+            'Mitochondria generate most of the cell supply of ATP via oxidative phosphorylation.',
         topicTag: category,
         difficulty: difficulty,
       ),
       QuizQuestionModel(
         id: 'fb_3',
         type: QuizQuestionType.multipleChoice,
-        question: 'What is the time complexity of binary search on a sorted array of size n?',
+        question:
+            'What is the time complexity of binary search on a sorted array of size n?',
         options: const ['O(n)', 'O(log n)', 'O(n log n)', 'O(1)'],
         correctOptionIndex: 1,
         correctAnswer: 'O(log n)',
-        explanation: 'Binary search halves the search space on each comparison.',
+        explanation:
+            'Binary search halves the search space on each comparison.',
         topicTag: category,
         difficulty: difficulty,
       ),
       QuizQuestionModel(
         id: 'fb_4',
         type: QuizQuestionType.multipleChoice,
-        question: 'Which electrolyte is the primary extracellular cation in human plasma?',
+        question:
+            'Which electrolyte is the primary extracellular cation in human plasma?',
         options: const ['Potassium', 'Sodium', 'Magnesium', 'Phosphate'],
         correctOptionIndex: 1,
         correctAnswer: 'Sodium',
-        explanation: 'Sodium (Na+) is the main extracellular cation maintaining plasma osmolality.',
+        explanation:
+            'Sodium (Na+) is the main extracellular cation maintaining plasma osmolality.',
         topicTag: category,
         difficulty: difficulty,
       ),
       QuizQuestionModel(
         id: 'fb_5',
         type: QuizQuestionType.multipleChoice,
-        question: 'Which law states that current through a conductor is proportional to voltage?',
+        question:
+            'Which law states that current through a conductor is proportional to voltage?',
         options: const [
           'Faraday\'s Law',
           'Ohm\'s Law',
@@ -1398,7 +1525,7 @@ class FirestoreArenaRepository implements ArenaRepository {
         ],
         correctOptionIndex: 1,
         correctAnswer: 'Ohm\'s Law',
-        explanation: 'Ohm\'s Law defines V = I × R.',
+        explanation: 'Ohm\'s Law states V = I * R.',
         topicTag: category,
         difficulty: difficulty,
       ),

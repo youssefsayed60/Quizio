@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
@@ -11,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../features/auth/data/models/education_models.dart';
+import '../../supabase/supabase_db.dart';
 import 'local_notification_service.dart';
 
 class FCMServices {
@@ -48,7 +47,7 @@ class FCMServices {
       await _onMessageSub?.cancel();
       _onMessageSub = FirebaseMessaging.onMessage.listen((message) {
         final senderUid = message.data['senderUid']?.toString();
-        final currentUid = FirebaseAuth.instance.currentUser?.uid;
+        final currentUid = SupabaseDb.currentUid;
         if (senderUid != null &&
             senderUid.isNotEmpty &&
             currentUid != null &&
@@ -254,17 +253,20 @@ class FCMServices {
     return topic;
   }
 
-  /// Fetches the signed-in user's Firestore document and ensures their device
+  /// Fetches the signed-in user's Supabase row and ensures their device
   /// is subscribed to their current community topic.
   static Future<void> syncTopicForCurrentUser() async {
     if (!_supportsTopicSubscription) return;
     try {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final uid = SupabaseDb.currentUid;
       if (uid == null || uid.isEmpty) return;
-      final doc =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      if (doc.exists && doc.data() != null) {
-        await subscribeToUserTopic(doc.data()!);
+      final row = await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      if (row != null) {
+        await subscribeToUserTopic(SupabaseDb.userRowToCamelMap(row));
       }
     } catch (e) {
       debugPrint('[FCM] syncTopicForCurrentUser warning: $e');

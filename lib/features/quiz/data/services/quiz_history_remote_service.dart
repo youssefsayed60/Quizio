@@ -1,25 +1,25 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../models/quiz_attempt_model.dart';
 import '../models/revision_question_model.dart';
 
 /// Syncs quiz learning history, revision items, topic mastery, and user XP
-/// to Cloud Firestore when an authenticated user is active.
+/// to Supabase PostgreSQL when an authenticated user is active.
 class QuizHistoryRemoteService {
-  final FirebaseAuth? _auth;
-  final FirebaseFirestore? _firestore;
+  final FirebaseAuth? _injectedAuth;
+  final SupabaseClient? _injectedSupabase;
 
   QuizHistoryRemoteService({
-    this._auth,
-    this._firestore,
-  });
+    FirebaseAuth? auth,
+    SupabaseClient? supabase,
+  }) : _injectedAuth = auth,
+       _injectedSupabase = supabase;
 
-  FirebaseAuth get _resolvedAuth => _auth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _resolvedFirestore =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseAuth get _resolvedAuth => _injectedAuth ?? FirebaseAuth.instance;
+  SupabaseClient get _db => _injectedSupabase ?? SupabaseDb.client;
 
   String? get _uid {
     try {
@@ -33,21 +33,21 @@ class QuizHistoryRemoteService {
   Future<void> saveAttemptAndUpdateUserStats(QuizAttemptModel attempt) async {
     final uid = _uid;
     if (uid == null) {
-      debugPrint('[QUIZ_REMOTE] Skipping Firestore attempt sync (no signed-in user).');
+      debugPrint(
+        '[QUIZ_REMOTE] Skipping Supabase attempt sync (no signed-in user).',
+      );
       return;
     }
 
     try {
       debugPrint(
-        '[QUIZ_REMOTE] Syncing attempt id=${attempt.id} & user stats to Firestore (uid=$uid)...',
+        '[QUIZ_REMOTE] Syncing attempt id=${attempt.id} & user stats to Supabase (uid=$uid)...',
       );
-      final userRef =
-          _resolvedFirestore.collection(AppConstants.usersCollection).doc(uid);
 
-      await userRef
-          .collection('quiz_attempts')
-          .doc(attempt.id)
-          .set(attempt.toFirestoreMap());
+      final attemptMap = attempt.toMap()..['userId'] = uid;
+      await _db
+          .from(SupabaseTables.quizAttempts)
+          .upsert(SupabaseDb.attemptCamelToRow(attemptMap), onConflict: 'id');
 
       // Update weak-topic analytics for future learning recommendations.
       for (final entry in attempt.weakTopics.entries) {
@@ -55,21 +55,26 @@ class QuizHistoryRemoteService {
             .toLowerCase()
             .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
             .replaceAll(RegExp(r'^_+|_+$'), '');
-        final docId = safeKey.isEmpty ? 'general' : safeKey;
-        await userRef.collection('topic_analytics').doc(docId).set(
-          {
-            'topic': entry.key,
-            'knowledgeDomain': attempt.knowledgeDomain,
-            'incorrectCount': FieldValue.increment(entry.value),
-            'lastMistakeAt': Timestamp.fromDate(attempt.completedAt),
-          },
-          SetOptions(merge: true),
+        final topicKey = safeKey.isEmpty ? 'general' : safeKey;
+        await _incrementTopicMistakes(
+          uid: uid,
+          topicKey: topicKey,
+          topic: entry.key,
+          knowledgeDomain: attempt.knowledgeDomain,
+          delta: entry.value,
+          completedAt: attempt.completedAt,
         );
       }
 
       // Update aggregate user profile metrics (XP, testsCount, accuracy, bars).
-      final userSnap = await userRef.get();
-      final data = userSnap.data() ?? const <String, dynamic>{};
+      final userRow = await _db
+          .from(SupabaseTables.users)
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      final data = userRow != null
+          ? SupabaseDb.userRowToCamelMap(userRow)
+          : const <String, dynamic>{};
 
       final prevXp = (data['totalXp'] as num?)?.toInt() ?? 0;
       final prevTests = (data['testsCount'] as num?)?.toInt() ?? 0;
@@ -96,10 +101,9 @@ class QuizHistoryRemoteService {
       final levelProgress = ((newXp % 250) / 250.0).clamp(0.0, 1.0);
 
       final prevStreak = (data['streakDays'] as num?)?.toInt() ?? 0;
-      final lastQuizAtRaw = data['lastQuizCompletedAt'];
+      final lastDate = SupabaseDb.parseDateTime(data['lastQuizCompletedAt']);
       var nextStreak = prevStreak == 0 ? 1 : prevStreak;
-      if (lastQuizAtRaw is Timestamp) {
-        final lastDate = lastQuizAtRaw.toDate();
+      if (lastDate != null) {
         final today = DateTime(
           attempt.completedAt.year,
           attempt.completedAt.month,
@@ -114,22 +118,22 @@ class QuizHistoryRemoteService {
         }
       }
 
-      await userRef.set(
-        {
-          'totalXp': newXp,
-          'xp': newXp,
-          'level': newLevel,
-          'levelProgress': levelProgress,
-          'testsCount': newTests,
-          'avgAccuracy': double.parse(newAvg.toStringAsFixed(1)),
-          'recentAccuracyBars': updatedBars,
-          'streakDays': nextStreak,
-          'lastQuizCompletedAt': Timestamp.fromDate(attempt.completedAt),
-        },
-        SetOptions(merge: true),
-      );
+      await _db.from(SupabaseTables.users).upsert({
+        'id': uid,
+        'total_xp': newXp,
+        'xp': newXp,
+        'level': newLevel,
+        'level_progress': levelProgress,
+        'tests_count': newTests,
+        'avg_accuracy': double.parse(newAvg.toStringAsFixed(1)),
+        'recent_accuracy_bars': updatedBars,
+        'streak_days': nextStreak,
+        'last_quiz_completed_at':
+            attempt.completedAt.toUtc().toIso8601String(),
+      }, onConflict: 'id');
+
       debugPrint(
-        '[QUIZ_REMOTE] Firestore updated: totalXp=$newXp, level=$newLevel, '
+        '[QUIZ_REMOTE] Supabase updated: totalXp=$newXp, level=$newLevel, '
         'testsCount=$newTests, streakDays=$nextStreak',
       );
     } catch (e) {
@@ -137,16 +141,61 @@ class QuizHistoryRemoteService {
     }
   }
 
+  Future<void> _incrementTopicMistakes({
+    required String uid,
+    required String topicKey,
+    required String topic,
+    required String knowledgeDomain,
+    required int delta,
+    required DateTime completedAt,
+  }) async {
+    try {
+      await _db.rpc(
+        'increment_topic_analytics',
+        params: {
+          'p_user_id': uid,
+          'p_topic_key': topicKey,
+          'p_topic': topic,
+          'p_knowledge_domain': knowledgeDomain,
+          'p_incorrect_delta': delta,
+          'p_last_mistake_at': completedAt.toUtc().toIso8601String(),
+        },
+      );
+      return;
+    } catch (_) {
+      // Fallback if RPC is not deployed yet: read-then-upsert.
+    }
+
+    final existing = await _db
+        .from(SupabaseTables.topicAnalytics)
+        .select('incorrect_count, total_answered')
+        .eq('user_id', uid)
+        .eq('topic_key', topicKey)
+        .maybeSingle();
+
+    final prevIncorrect = (existing?['incorrect_count'] as num?)?.toInt() ?? 0;
+    final prevAnswered = (existing?['total_answered'] as num?)?.toInt() ?? 0;
+
+    await _db.from(SupabaseTables.topicAnalytics).upsert({
+      'user_id': uid,
+      'topic_key': topicKey,
+      'topic': topic,
+      'knowledge_domain': knowledgeDomain,
+      'total_answered': prevAnswered + delta,
+      'incorrect_count': prevIncorrect + delta,
+      'last_mistake_at': completedAt.toUtc().toIso8601String(),
+      'last_updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'user_id,topic_key');
+  }
+
   Future<void> saveRevisionQuestion(RevisionQuestionModel item) async {
     final uid = _uid;
     if (uid == null) return;
     try {
-      await _resolvedFirestore
-          .collection(AppConstants.usersCollection)
-          .doc(uid)
-          .collection('revision_list')
-          .doc(item.id)
-          .set(item.toFirestoreMap());
+      final map = item.toMap()..['userId'] = uid;
+      await _db
+          .from(SupabaseTables.revisionQuestions)
+          .upsert(SupabaseDb.revisionCamelToRow(map), onConflict: 'id');
     } catch (e) {
       debugPrint('[QuizHistoryRemoteService] saveRevisionQuestion warning: $e');
     }
@@ -156,12 +205,11 @@ class QuizHistoryRemoteService {
     final uid = _uid;
     if (uid == null) return;
     try {
-      await _resolvedFirestore
-          .collection(AppConstants.usersCollection)
-          .doc(uid)
-          .collection('revision_list')
-          .doc(itemId)
-          .delete();
+      await _db
+          .from(SupabaseTables.revisionQuestions)
+          .delete()
+          .eq('user_id', uid)
+          .or('id.eq.$itemId,question_id.eq.$itemId');
     } catch (e) {
       debugPrint(
         '[QuizHistoryRemoteService] removeRevisionQuestion warning: $e',
@@ -169,21 +217,25 @@ class QuizHistoryRemoteService {
     }
   }
 
-  /// Fetches the user's revision list from Firestore.
   Future<List<RevisionQuestionModel>> fetchRevisionQuestions({
     int limit = 100,
   }) async {
     final uid = _uid;
     if (uid == null) return const [];
     try {
-      final snapshot = await _resolvedFirestore
-          .collection(AppConstants.usersCollection)
-          .doc(uid)
-          .collection('revision_list')
-          .limit(limit)
-          .get();
-      return snapshot.docs
-          .map((doc) => RevisionQuestionModel.fromMap(doc.data()))
+      final rows = await _db
+          .from(SupabaseTables.revisionQuestions)
+          .select()
+          .eq('user_id', uid)
+          .order('added_at', ascending: false)
+          .limit(limit);
+      return (rows as List)
+          .cast<Map<String, dynamic>>()
+          .map(
+            (row) => RevisionQuestionModel.fromMap(
+              SupabaseDb.revisionRowToCamelMap(row),
+            ),
+          )
           .toList();
     } catch (e) {
       debugPrint('[QuizHistoryRemoteService] fetchRevisionQuestions warning: $e');
@@ -195,15 +247,19 @@ class QuizHistoryRemoteService {
     final uid = _uid;
     if (uid == null) return const [];
     try {
-      final snapshot = await _resolvedFirestore
-          .collection(AppConstants.usersCollection)
-          .doc(uid)
-          .collection('quiz_attempts')
-          .orderBy('completedAt', descending: true)
-          .limit(limit)
-          .get();
-      return snapshot.docs
-          .map((doc) => QuizAttemptModel.fromMap(doc.data()))
+      final rows = await _db
+          .from(SupabaseTables.quizAttempts)
+          .select()
+          .eq('user_id', uid)
+          .order('completed_at', ascending: false)
+          .limit(limit);
+      return (rows as List)
+          .cast<Map<String, dynamic>>()
+          .map(
+            (row) => QuizAttemptModel.fromMap(
+              SupabaseDb.attemptRowToCamelMap(row),
+            ),
+          )
           .toList();
     } catch (e) {
       debugPrint('[QuizHistoryRemoteService] fetchRemoteAttempts warning: $e');

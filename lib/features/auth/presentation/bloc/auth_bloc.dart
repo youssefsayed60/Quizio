@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/utils/notifications/FCM_service.dart';
 import '../../domain/services/auth_service.dart';
 import '../../data/models/user_model.dart';
@@ -76,7 +76,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
       );
       if (user != null) {
-        // Block login until the email is verified
         final verified = await _authService.checkEmailVerified();
         if (verified) {
           debugPrint(
@@ -110,7 +109,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             ? null
             : _googleServerClientId,
       );
-      // Clear any cached session so the account picker always shows.
       try {
         await googleSignIn.signOut();
       } catch (_) {}
@@ -138,24 +136,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         accessToken: googleAuth.accessToken,
       );
 
-      final UserCredential userCredential = await FirebaseAuth.instance
-          .signInWithCredential(credential);
+      final UserCredential userCredential =
+          await FirebaseAuth.instance.signInWithCredential(credential);
       final user = userCredential.user;
       debugPrint(
         '[BLOC] Google Firebase sign-in: uid=${user?.uid}, isNewUser=${userCredential.additionalUserInfo?.isNewUser}',
       );
 
       if (user != null) {
-        final docRef = FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid);
-        final doc = await docRef.get();
-        debugPrint('[BLOC] Google Firestore doc exists=${doc.exists}');
+        final row = await SupabaseDb.client
+            .from(SupabaseTables.users)
+            .select()
+            .eq('id', user.uid)
+            .maybeSingle();
+        debugPrint('[BLOC] Google Supabase row exists=${row != null}');
 
         UserModel userModel;
-        if (doc.exists && doc.data() != null) {
-          unawaited(FCMServices.subscribeToUserTopic(doc.data()!));
-          userModel = UserModel.fromMap(doc.data()!);
+        if (row != null) {
+          final camel = SupabaseDb.userRowToCamelMap(row);
+          unawaited(FCMServices.subscribeToUserTopic(camel));
+          userModel = UserModel.fromMap(camel);
         } else {
           final emailPrefix = googleUser.email.split('@').first;
           userModel = UserModel(
@@ -169,9 +169,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             streak: 1,
             photoUrl: user.photoURL ?? googleUser.photoUrl ?? '',
           );
-          await docRef.set(userModel.toMap());
+          await SupabaseDb.client
+              .from(SupabaseTables.users)
+              .upsert(
+                SupabaseDb.userCamelToRow(userModel.toMap()),
+                onConflict: 'id',
+              );
           debugPrint(
-            '[BLOC] Google: new user doc saved to Firestore uid=${user.uid}',
+            '[BLOC] Google: new user row saved to Supabase uid=${user.uid}',
           );
         }
 
@@ -192,19 +197,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     try {
       final AppleAuthProvider appleProvider = AppleAuthProvider();
-      final UserCredential credential = await FirebaseAuth.instance
-          .signInWithProvider(appleProvider);
+      final UserCredential credential =
+          await FirebaseAuth.instance.signInWithProvider(appleProvider);
 
       final user = credential.user;
       if (user != null) {
-        final docRef = FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid);
-        final doc = await docRef.get();
+        final row = await SupabaseDb.client
+            .from(SupabaseTables.users)
+            .select()
+            .eq('id', user.uid)
+            .maybeSingle();
 
         UserModel userModel;
-        if (doc.exists && doc.data() != null) {
-          final data = doc.data()!.cast<String, dynamic>();
+        if (row != null) {
+          final data = SupabaseDb.userRowToCamelMap(row);
           unawaited(FCMServices.subscribeToUserTopic(data));
           userModel = UserModel.fromMap(data);
         } else {
@@ -218,7 +224,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             xp: 600,
             streak: 1,
           );
-          await docRef.set(userModel.toMap());
+          await SupabaseDb.client
+              .from(SupabaseTables.users)
+              .upsert(
+                SupabaseDb.userCamelToRow(userModel.toMap()),
+                onConflict: 'id',
+              );
         }
 
         emit(AuthAuthenticated(userModel, provider: 'apple'));

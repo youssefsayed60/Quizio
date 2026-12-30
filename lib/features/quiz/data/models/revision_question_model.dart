@@ -1,6 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
 
 /// A question saved by the user to their personal Revision List for focused review.
@@ -62,22 +62,10 @@ class RevisionQuestionModel extends Equatable {
     };
   }
 
-  Map<String, dynamic> toFirestoreMap() {
-    final map = toMap();
-    map['addedAt'] = Timestamp.fromDate(addedAt);
-    return map;
-  }
+  Map<String, dynamic> toFirestoreMap() => toMap();
 
   factory RevisionQuestionModel.fromMap(Map<String, dynamic> map) {
-    final rawAdded = map['addedAt'];
-    DateTime addedAt;
-    if (rawAdded is Timestamp) {
-      addedAt = rawAdded.toDate();
-    } else if (rawAdded is String) {
-      addedAt = DateTime.tryParse(rawAdded) ?? DateTime.now();
-    } else {
-      addedAt = DateTime.now();
-    }
+    final addedAt = SupabaseDb.parseDateTime(map['addedAt']) ?? DateTime.now();
 
     return RevisionQuestionModel(
       id: map['id'] as String? ?? '',

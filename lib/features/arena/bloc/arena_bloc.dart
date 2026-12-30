@@ -77,18 +77,23 @@ class ArenaBloc extends Bloc<ArenaEvent, ArenaState> {
 
     _friendsSub = _repository.watchFriends().listen(
           (list) => add(ArenaFriendsUpdated(list)),
+          onError: (e) => debugPrint('[ARENA] friends stream error: $e'),
         );
     _requestsSub = _repository.watchFriendRequests().listen(
           (list) => add(ArenaRequestsUpdated(list)),
+          onError: (e) => debugPrint('[ARENA] requests stream error: $e'),
         );
     _invitesSub = _repository.watchPendingInvitations().listen(
           (list) => add(ArenaInvitationsUpdated(list)),
+          onError: (e) => debugPrint('[ARENA] invitations stream error: $e'),
         );
     _notifsSub = _repository.watchNotifications().listen(
           (list) => add(ArenaNotificationsUpdated(list)),
+          onError: (e) => debugPrint('[ARENA] notifications stream error: $e'),
         );
     _myRoomSub = _repository.watchMyOpenRoom().listen(
           (room) => add(ArenaMyOpenRoomUpdated(room)),
+          onError: (e) => debugPrint('[ARENA] myRoom stream error: $e'),
         );
   }
 

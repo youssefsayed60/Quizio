@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import 'education_models.dart';
 
 class UserModel {
@@ -113,7 +113,7 @@ class UserModel {
       'xp': xp,
       'streak': streak,
       'photoUrl': photoUrl,
-      'createdAt': createdAt ?? FieldValue.serverTimestamp(),
+      'createdAt': (createdAt ?? DateTime.now()).toUtc().toIso8601String(),
     };
   }
 
@@ -183,10 +183,10 @@ class UserModel {
       academicYearNameEn: map['academicYearNameEn'] as String?,
       academicYearNameAr: map['academicYearNameAr'] as String?,
       graduationYear: (map['graduationYear'] as num?)?.toInt(),
-      xp: map['xp'] ?? 600,
-      streak: map['streak'] ?? 1,
+      xp: (map['xp'] as num?)?.toInt() ?? 600,
+      streak: (map['streak'] as num?)?.toInt() ?? 1,
       photoUrl: map['photoUrl'] ?? '',
-      createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
+      createdAt: SupabaseDb.parseDateTime(map['createdAt']),
     );
   }
 }

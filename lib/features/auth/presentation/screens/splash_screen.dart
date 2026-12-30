@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/navigation/app_router.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/notifications/FCM_service.dart';
 
@@ -67,7 +67,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _mainController.forward();
 
-    if (FirebaseAuth.instance.currentUser != null) {
+    if (SupabaseDb.currentUser != null) {
       unawaited(FCMServices.syncTopicForCurrentUser());
     }
 
@@ -78,10 +78,10 @@ class _SplashScreenState extends State<SplashScreen>
       final prefs = await SharedPreferences.getInstance();
       final hasCompletedOnboarding =
           prefs.getBool('hasCompletedOnboarding') ?? false;
-      final currentUser = FirebaseAuth.instance.currentUser;
+      final currentUser = SupabaseDb.currentUser;
 
       debugPrint(
-        '[SPLASH] hasCompletedOnboarding=$hasCompletedOnboarding, currentUser=${currentUser?.uid}, emailVerified=${currentUser?.emailVerified}',
+        '[SPLASH] hasCompletedOnboarding=$hasCompletedOnboarding, currentUser=${currentUser?.uid}, emailVerified=${SupabaseDb.isEmailVerified(currentUser)}',
       );
 
       final String targetRoute;

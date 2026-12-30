@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:uuid/uuid.dart';
 
 import '../models/education_models.dart';
@@ -8,11 +10,16 @@ import '../services/education_local_database.dart';
 import '../services/education_remote_service.dart';
 
 class EducationRepository {
+  static const String _seedAssetPath = 'assets/data/egypt_education_seed.json';
+  static const String _remoteSeedMetaKey = 'supabase_seed_version';
+
   final EducationLocalDatabase localDb;
   final EducationRemoteService remoteService;
   final Uuid _uuid;
 
   bool _catalogSyncedThisSession = false;
+  Future<void>? _remoteSeedInFlight;
+  Future<void>? _syncInFlight;
   final Set<String> _syncedUniversitiesForFaculties = {};
   final Set<String> _syncedFacultiesForDepartments = {};
 
@@ -28,6 +35,42 @@ class EducationRepository {
   Future<void> initialize() async {
     await _localDb.ensureSeeded();
     unawaited(syncAllPendingAndCatalog());
+  }
+
+  /// Ensures `egypt_education_seed.json` has been uploaded to Supabase once.
+  /// Concurrent calls share the same in-flight future.
+  Future<void> ensureRemoteCatalogSeeded() {
+    return _remoteSeedInFlight ??= _runEnsureRemoteCatalogSeeded().whenComplete(
+      () => _remoteSeedInFlight = null,
+    );
+  }
+
+  Future<void> _runEnsureRemoteCatalogSeeded() async {
+    try {
+      await _localDb.ensureSeeded();
+      final rawJson = await rootBundle.loadString(_seedAssetPath);
+      final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+      final bundleVersion = (decoded['catalogVersion'] as num?)?.toInt() ?? 1;
+
+      final localRemoteVersion =
+          int.tryParse((await _localDb.getMeta(_remoteSeedMetaKey)) ?? '') ?? 0;
+      if (localRemoteVersion >= bundleVersion) {
+        return;
+      }
+
+      final alreadySeededRemotely =
+          await _remoteService.isRemoteCatalogSeeded(bundleVersion);
+      if (!alreadySeededRemotely) {
+        await _remoteService.uploadSeedCatalog(decoded);
+      }
+
+      await _localDb.setMeta(_remoteSeedMetaKey, '$bundleVersion');
+      debugPrint(
+        '[EDUCATION_REPO] Remote Egypt catalog v$bundleVersion confirmed in Supabase.',
+      );
+    } catch (e) {
+      debugPrint('[EDUCATION_REPO] Remote seed check/upload warning: $e');
+    }
   }
 
   Future<List<EducationGradeSystem>> getGradeSystems() {
@@ -148,9 +191,10 @@ class EducationRepository {
     // Save locally immediately so the user can select it offline and right away.
     await _localDb.upsertSchool(school);
 
-    // Submit to public Firestore database; if offline, remains queued as pending_upload.
-    try {
-      await _remoteService.submitSchool(school);
+    final uploaded = await _submitWithSeedFallback(
+      () => _remoteService.submitSchool(school),
+    );
+    if (uploaded) {
       await _localDb.markSynced('education_schools', school.id);
       return EducationSchool(
         id: school.id,
@@ -169,10 +213,8 @@ class EducationRepository {
         syncState: 'synced',
         updatedAt: school.updatedAt,
       );
-    } catch (e) {
-      debugPrint('[EDUCATION_REPO] Queued custom school for later sync: $e');
-      return school;
     }
+    return school;
   }
 
   Future<EducationUniversity> addCustomUniversity({
@@ -229,8 +271,10 @@ class EducationRepository {
 
     await _localDb.upsertUniversity(university);
 
-    try {
-      await _remoteService.submitUniversity(university);
+    final uploaded = await _submitWithSeedFallback(
+      () => _remoteService.submitUniversity(university),
+    );
+    if (uploaded) {
       await _localDb.markSynced('education_universities', university.id);
       return EducationUniversity(
         id: university.id,
@@ -244,12 +288,8 @@ class EducationRepository {
         syncState: 'synced',
         updatedAt: university.updatedAt,
       );
-    } catch (e) {
-      debugPrint(
-        '[EDUCATION_REPO] Queued custom university for later sync: $e',
-      );
-      return university;
     }
+    return university;
   }
 
   Future<EducationFaculty> addCustomFaculty({
@@ -311,8 +351,10 @@ class EducationRepository {
 
     await _localDb.upsertFaculty(faculty);
 
-    try {
-      await _remoteService.submitFaculty(faculty);
+    final uploaded = await _submitWithSeedFallback(
+      () => _remoteService.submitFaculty(faculty),
+    );
+    if (uploaded) {
       await _localDb.markSynced('education_faculties', faculty.id);
       return EducationFaculty(
         id: faculty.id,
@@ -327,10 +369,8 @@ class EducationRepository {
         syncState: 'synced',
         updatedAt: faculty.updatedAt,
       );
-    } catch (e) {
-      debugPrint('[EDUCATION_REPO] Queued custom faculty for later sync: $e');
-      return faculty;
     }
+    return faculty;
   }
 
   Future<EducationDepartment> addCustomDepartment({
@@ -389,8 +429,10 @@ class EducationRepository {
 
     await _localDb.upsertDepartment(department);
 
-    try {
-      await _remoteService.submitDepartment(department);
+    final uploaded = await _submitWithSeedFallback(
+      () => _remoteService.submitDepartment(department),
+    );
+    if (uploaded) {
       await _localDb.markSynced('education_departments', department.id);
       return EducationDepartment(
         id: department.id,
@@ -404,17 +446,47 @@ class EducationRepository {
         syncState: 'synced',
         updatedAt: department.updatedAt,
       );
+    }
+    return department;
+  }
+
+  /// Uploads a custom education entry immediately. If an in-flight seed upload
+  /// hasn't finished yet (causing a foreign-key error), waits for seed upload
+  /// to complete and retries once.
+  Future<bool> _submitWithSeedFallback(Future<void> Function() action) async {
+    try {
+      if (_remoteSeedInFlight != null) {
+        await _remoteSeedInFlight;
+      }
+      await action();
+      return true;
     } catch (e) {
       debugPrint(
-        '[EDUCATION_REPO] Queued custom department for later sync: $e',
+        '[EDUCATION_REPO] Initial custom upload attempt failed, ensuring remote seed & retrying: $e',
       );
-      return department;
+      try {
+        await ensureRemoteCatalogSeeded();
+        await action();
+        return true;
+      } catch (retryError) {
+        debugPrint(
+          '[EDUCATION_REPO] Queued custom entry for later sync: $retryError',
+        );
+        return false;
+      }
     }
   }
 
-  Future<void> syncAllPendingAndCatalog() async {
+  Future<void> syncAllPendingAndCatalog() {
+    return _syncInFlight ??= _runSyncAllPendingAndCatalog().whenComplete(
+      () => _syncInFlight = null,
+    );
+  }
+
+  Future<void> _runSyncAllPendingAndCatalog() async {
     try {
       await _localDb.ensureSeeded();
+      await ensureRemoteCatalogSeeded();
       await _pushPendingCustomEntries();
       await _pullCatalogUpdates();
       _catalogSyncedThisSession = true;

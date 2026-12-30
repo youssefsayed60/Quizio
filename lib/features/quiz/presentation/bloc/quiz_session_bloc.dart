@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
 import '../../../upload/data/models/quiz_config_model.dart';
 import '../../data/models/quiz_attempt_model.dart';
@@ -68,7 +66,7 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
 
   static bool _resolveIsOwner(GeneratedQuizModel quiz) {
     try {
-      final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final currentUid = SupabaseDb.currentUid ?? '';
       return quiz.userId.isEmpty ||
           currentUid.isEmpty ||
           quiz.userId == currentUid;
@@ -113,23 +111,23 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
 
   Future<(String, int)> _loadUserSummary() async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = SupabaseDb.currentUser;
       if (user == null) return ('Student', 1);
-      final snap = await FirebaseFirestore.instance
-          .collection(AppConstants.usersCollection)
-          .doc(user.uid)
-          .get();
-      final data = snap.data();
-      final rawName = (data?['displayName'] ??
-              data?['name'] ??
-              user.displayName ??
+      final row = await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .select('display_name, name, streak_days')
+          .eq('id', user.uid)
+          .maybeSingle();
+      final rawName = (row?['display_name'] ??
+              row?['name'] ??
+              SupabaseDb.userDisplayName(user) ??
               user.email?.split('@').first)
           ?.toString()
           .trim();
       final name = (rawName != null && rawName.isNotEmpty)
           ? rawName.split(' ').first
           : 'Student';
-      final streak = (data?['streakDays'] as num?)?.toInt() ?? 1;
+      final streak = (row?['streak_days'] as num?)?.toInt() ?? 1;
       return (name, streak < 1 ? 1 : streak);
     } catch (_) {
       return ('Student', 1);
@@ -604,7 +602,7 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
       priorAttempts: priorAttempts,
     );
 
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? state.quiz.userId;
+    final uid = SupabaseDb.currentUid ?? state.quiz.userId;
     final attempt = QuizAttemptModel(
       id: _uuid.v4(),
       quizId: state.quiz.id,
@@ -776,7 +774,7 @@ class QuizSessionBloc extends Bloc<QuizSessionEvent, QuizSessionState> {
       await _repository.removeFromRevisionList(result.questionId);
       currentSet.remove(result.questionId);
     } else {
-      final uid = FirebaseAuth.instance.currentUser?.uid ?? state.quiz.userId;
+      final uid = SupabaseDb.currentUid ?? state.quiz.userId;
       final item = RevisionQuestionModel(
         id: _uuid.v4(),
         userId: uid,

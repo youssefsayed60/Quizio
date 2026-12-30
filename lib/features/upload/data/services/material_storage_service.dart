@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/supabase/supabase_db.dart';
 import '../../data/models/uploaded_document_model.dart';
 
 class MaterialStorageService {
@@ -12,7 +12,7 @@ class MaterialStorageService {
     required UploadedDocumentModel document,
     required String localFilePath,
   }) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = SupabaseDb.currentUid;
     if (uid == null || uid.isEmpty) {
       throw const MaterialStorageException(
         'Please sign in before uploading a material file.',
@@ -44,7 +44,7 @@ class MaterialStorageService {
     final trimmed = storagePath.trim();
     if (trimmed.isEmpty) return;
 
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = SupabaseDb.currentUid;
     if (uid == null || uid.isEmpty) {
       throw const MaterialStorageException(
         'Please sign in before deleting a material file.',

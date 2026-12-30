@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,9 +8,11 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/security/biometric_service.dart';
+import '../../../../core/supabase/supabase_db.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/models/education_models.dart';
+import '../../data/repositories/education_repository.dart';
 import '../widgets/auth/sign_up_education_section.dart';
 import '../../data/services/biometric_login_service.dart';
 import '../bloc/auth_bloc.dart';
@@ -247,7 +251,7 @@ class _AuthViewState extends State<AuthView> {
           }
 
           if (state.provider == 'google' || state.provider == 'apple') {
-            // Social login: account already saved in Firestore — go straight to the app
+            // Social login: account already saved in Supabase — go straight to the app
             showSuccessDialog(
               context,
               state.provider == 'google'
@@ -255,8 +259,9 @@ class _AuthViewState extends State<AuthView> {
                   : LocaleKeys.authLoginSuccessApple.tr(),
               goToApp,
             );
-          } else if (state.provider == 'email_signup') {
-            // New email account: must verify email in Gmail first
+          } else if (state.provider == 'email_signup' &&
+              !SupabaseDb.isEmailVerified()) {
+            // New email account: must verify email first when Confirm Email is enabled
             showVerificationDialog(
               context,
               email: state.user.email,
@@ -310,6 +315,12 @@ class _AuthViewState extends State<AuthView> {
                           _showEducationErrors = false;
                           _formKey.currentState?.reset();
                         });
+                        if (val) {
+                          unawaited(
+                            getIt<EducationRepository>()
+                                .syncAllPendingAndCatalog(),
+                          );
+                        }
                       },
                     ),
                     const SizedBox(height: 20),
