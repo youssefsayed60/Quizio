@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -5,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/navigation/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/notifications/FCM_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -63,6 +66,10 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _mainController.forward();
+
+    if (FirebaseAuth.instance.currentUser != null) {
+      unawaited(FCMServices.syncTopicForCurrentUser());
+    }
 
     // Check onboarding status and auth state after splash animation
     Future.delayed(const Duration(milliseconds: 3000), () async {

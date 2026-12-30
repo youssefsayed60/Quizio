@@ -261,6 +261,7 @@ class _SignUpEducationSectionState extends State<SignUpEducationSection> {
       final created = await _repository.addCustomSchool(
         nameEn: result.nameEn,
         nameAr: result.nameAr,
+        schoolDomain: result.schoolDomain,
         gradeSystemId: result.gradeSystemId ?? 'general_secondary_3',
       );
       final refreshed = await _repository.getSchools();

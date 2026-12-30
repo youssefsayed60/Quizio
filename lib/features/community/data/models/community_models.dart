@@ -148,39 +148,67 @@ class UserCommunityProfile extends Equatable {
   }) {
     if (!quiz.isPublic || !hasCommunityTarget) return false;
 
+    final quizScope = normalizeToken(quiz.communityScopeType);
+    if (quizScope.isNotEmpty && quizScope != scopeType.code) {
+      return false;
+    }
+    if (ownerProfile != null && ownerProfile.scopeType != scopeType) {
+      return false;
+    }
+
+    if (isSchool) {
+      final myDomain = normalizeToken(schoolDomain);
+      final resolvedQuizDomain = resolveQuizSchoolDomain(
+        quiz,
+        ownerProfile: ownerProfile,
+      );
+
+      if (myDomain.isNotEmpty) {
+        // Match strictly by schoolDomain so all branches of the same school
+        // share one community regardless of individual branch schoolName/schoolId.
+        return resolvedQuizDomain.isNotEmpty &&
+            myDomain == resolvedQuizDomain;
+      }
+
+      if (resolvedQuizDomain.isNotEmpty) {
+        return false;
+      }
+
+      final quizKey = normalizeToken(quiz.communityKey);
+      if (quizKey.isNotEmpty && quizKey == communityKey) {
+        return true;
+      }
+
+      final mySchoolId = normalizeToken(schoolId);
+      final quizSchoolId = normalizeToken(quiz.schoolId);
+      if (mySchoolId.isNotEmpty && quizSchoolId.isNotEmpty) {
+        return mySchoolId == quizSchoolId;
+      }
+
+      if (ownerProfile != null && ownerProfile.hasCommunityTarget) {
+        return ownerProfile.communityKey == communityKey;
+      }
+      return false;
+    }
+
     final quizKey = normalizeToken(quiz.communityKey);
     if (quizKey.isNotEmpty) {
       return quizKey == communityKey;
     }
 
-    if (isSchool) {
-      final myDomain = normalizeToken(schoolDomain);
-      final quizDomain = normalizeToken(quiz.schoolDomain);
-      if (myDomain.isNotEmpty && quizDomain.isNotEmpty) {
-        return myDomain == quizDomain;
-      }
-      final mySchoolId = normalizeToken(schoolId);
-      final quizSchoolId = normalizeToken(quiz.schoolId);
-      if (myDomain.isEmpty &&
-          mySchoolId.isNotEmpty &&
-          quizSchoolId.isNotEmpty) {
-        return mySchoolId == quizSchoolId;
-      }
-    } else {
-      final myU = normalizeToken(universityId);
-      final myF = normalizeToken(facultyId);
-      final myD = normalizeToken(departmentId);
-      final quizU = normalizeToken(quiz.universityId);
-      final quizF = normalizeToken(quiz.facultyId);
-      final quizD = normalizeToken(quiz.departmentId);
-      if (myU.isNotEmpty &&
-          myF.isNotEmpty &&
-          myD.isNotEmpty &&
-          quizU.isNotEmpty &&
-          quizF.isNotEmpty &&
-          quizD.isNotEmpty) {
-        return myU == quizU && myF == quizF && myD == quizD;
-      }
+    final myU = normalizeToken(universityId);
+    final myF = normalizeToken(facultyId);
+    final myD = normalizeToken(departmentId);
+    final quizU = normalizeToken(quiz.universityId);
+    final quizF = normalizeToken(quiz.facultyId);
+    final quizD = normalizeToken(quiz.departmentId);
+    if (myU.isNotEmpty &&
+        myF.isNotEmpty &&
+        myD.isNotEmpty &&
+        quizU.isNotEmpty &&
+        quizF.isNotEmpty &&
+        quizD.isNotEmpty) {
+      return myU == quizU && myF == quizF && myD == quizD;
     }
 
     if (ownerProfile != null && ownerProfile.hasCommunityTarget) {
@@ -189,8 +217,85 @@ class UserCommunityProfile extends Equatable {
     return false;
   }
 
+  static String resolveQuizSchoolDomain(
+    GeneratedQuizModel quiz, {
+    UserCommunityProfile? ownerProfile,
+  }) {
+    final direct = normalizeToken(quiz.schoolDomain);
+    if (direct.isNotEmpty) return direct;
+
+    final quizKey = normalizeToken(quiz.communityKey);
+    if (quizKey.startsWith('school_domain:')) {
+      final fromKey = quizKey.substring('school_domain:'.length).trim();
+      if (fromKey.isNotEmpty) return fromKey;
+    }
+
+    return normalizeToken(ownerProfile?.schoolDomain);
+  }
+
+  static EducationSchool? findMatchingSchool(
+    List<EducationSchool> schools, {
+    String? schoolId,
+    String? schoolNameEn,
+    String? schoolNameAr,
+  }) {
+    final cleanId = _clean(schoolId);
+    if (cleanId != null) {
+      for (final school in schools) {
+        if (school.id == cleanId) return school;
+      }
+    }
+
+    final candidates = [schoolNameEn, schoolNameAr]
+        .whereType<String>()
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (candidates.isEmpty) return null;
+
+    for (final raw in candidates) {
+      final normEn = EducationNormalizer.normalizeEn(raw);
+      final normAr = EducationNormalizer.normalizeAr(raw);
+      for (final school in schools) {
+        if (normEn.isNotEmpty &&
+            EducationNormalizer.normalizeEn(school.nameEn) == normEn) {
+          return school;
+        }
+        if (normAr.isNotEmpty &&
+            EducationNormalizer.normalizeAr(school.nameAr) == normAr) {
+          return school;
+        }
+      }
+    }
+    return null;
+  }
+
+  UserCommunityProfile enrichWithSchools(List<EducationSchool> schools) {
+    if (!isSchool || schools.isEmpty) return this;
+    final hasDomain = schoolDomain != null && schoolDomain!.trim().isNotEmpty;
+    final hasId = schoolId != null && schoolId!.trim().isNotEmpty;
+    if (hasDomain && hasId) return this;
+
+    final matched = findMatchingSchool(
+      schools,
+      schoolId: schoolId,
+      schoolNameEn: schoolNameEn,
+      schoolNameAr: schoolNameAr,
+    );
+    if (matched == null) return this;
+
+    final resolvedDomain = hasDomain
+        ? schoolDomain
+        : ((matched.schoolDomain?.trim().isNotEmpty ?? false)
+            ? matched.schoolDomain!.trim()
+            : null);
+    final resolvedId = hasId ? schoolId : matched.id;
+    return copyWith(schoolDomain: resolvedDomain, schoolId: resolvedId);
+  }
+
   UserCommunityProfile copyWith({
     String? schoolDomain,
+    String? schoolId,
     String? displayName,
     String? photoUrl,
     int? xp,
@@ -199,7 +304,7 @@ class UserCommunityProfile extends Equatable {
       uid: uid,
       scopeType: scopeType,
       schoolDomain: schoolDomain ?? this.schoolDomain,
-      schoolId: schoolId,
+      schoolId: schoolId ?? this.schoolId,
       schoolNameEn: schoolNameEn,
       schoolNameAr: schoolNameAr,
       universityId: universityId,
@@ -228,8 +333,10 @@ class UserCommunityProfile extends Equatable {
     final educationStatus = _clean(data['educationStatus']) ?? '';
     final educationalLevel = (_clean(data['educationalLevel']) ?? '').toLowerCase();
     final schoolId = _clean(data['schoolId']);
-    final schoolDomain = _clean(data['schoolDomain']);
-    final schoolNameEn = _clean(data['schoolNameEn']);
+    final schoolDomain =
+        _clean(data['schoolDomain']) ?? _clean(data['school_domain']);
+    final schoolNamePlain = _clean(data['schoolName']);
+    final schoolNameEn = _clean(data['schoolNameEn']) ?? schoolNamePlain;
     final schoolNameAr = _clean(data['schoolNameAr']);
 
     final universityId = _clean(data['universityId']);
@@ -265,6 +372,9 @@ class UserCommunityProfile extends Equatable {
       isSchoolUser = false;
     } else if (schoolId != null ||
         schoolDomain != null ||
+        schoolNameEn != null ||
+        schoolNameAr != null ||
+        schoolNamePlain != null ||
         educationalLevel.contains('school')) {
       isSchoolUser = true;
     } else {

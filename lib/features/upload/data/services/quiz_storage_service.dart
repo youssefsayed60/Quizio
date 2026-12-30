@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
+import '../../../../core/utils/notifications/FCM_service.dart';
 import '../../../auth/data/repositories/education_repository.dart';
 import '../../../community/data/models/community_models.dart';
 import '../../domain/errors/upload_exception.dart';
@@ -59,6 +62,13 @@ class QuizStorageService {
       );
       await quizRef.set(enrichedQuiz.toMap());
       await _syncCommunityQuizDoc(enrichedQuiz);
+      if (enrichedQuiz.isPublic) {
+        _notifyCommunityTopicForPublicQuiz(
+          quiz: enrichedQuiz,
+          uid: uid,
+          userData: userData,
+        );
+      }
       debugPrint('[QuizStorageService] Quiz saved successfully');
 
       // Decrement aiCredits only if the user document defines it, keeping
@@ -103,11 +113,12 @@ class QuizStorageService {
     try {
       final userRef = _resolvedFirestore.collection('users').doc(uid);
       final userSnap = await userRef.get();
+      final userData = userSnap.data();
       final enriched = await _enrichQuizWithUserCommunity(
         quiz: baseUpdated.copyWith(userId: uid),
         uid: uid,
         authUser: user,
-        userData: userSnap.data(),
+        userData: userData,
       );
 
       await userRef
@@ -116,6 +127,13 @@ class QuizStorageService {
           .set(enriched.toMap(), SetOptions(merge: true));
 
       await _syncCommunityQuizDoc(enriched);
+      if (isPublic && !quiz.isPublic) {
+        _notifyCommunityTopicForPublicQuiz(
+          quiz: enriched,
+          uid: uid,
+          userData: userData,
+        );
+      }
       debugPrint(
         '[QuizStorageService] Updated quiz visibility: id=${enriched.id}, '
         'isPublic=$isPublic, communityKey=${enriched.communityKey}',
@@ -172,19 +190,10 @@ class QuizStorageService {
 
     if (profile.isSchool &&
         (profile.schoolDomain == null || profile.schoolDomain!.isEmpty) &&
-        profile.schoolId != null &&
-        profile.schoolId!.isNotEmpty &&
         _educationRepository != null) {
       try {
         final schools = await _educationRepository.getSchools();
-        for (final school in schools) {
-          if (school.id == profile.schoolId &&
-              school.schoolDomain != null &&
-              school.schoolDomain!.trim().isNotEmpty) {
-            profile = profile.copyWith(schoolDomain: school.schoolDomain!.trim());
-            break;
-          }
-        }
+        profile = profile.enrichWithSchools(schools);
       } catch (e) {
         debugPrint('[QuizStorageService] schoolDomain lookup warning: $e');
       }
@@ -217,5 +226,47 @@ class QuizStorageService {
         debugPrint('[QuizStorageService] community delete warning: $e');
       }
     }
+  }
+
+  void _notifyCommunityTopicForPublicQuiz({
+    required GeneratedQuizModel quiz,
+    required String uid,
+    required Map<String, dynamic>? userData,
+  }) {
+    final topicSourceMap = <String, dynamic>{
+      ...?userData,
+      if (quiz.schoolDomain != null && quiz.schoolDomain!.trim().isNotEmpty)
+        'schoolDomain': quiz.schoolDomain!.trim(),
+      if (quiz.schoolId != null && quiz.schoolId!.trim().isNotEmpty)
+        'schoolId': quiz.schoolId!.trim(),
+    };
+
+    final topic = FCMServices.buildCommunityTopicFromUserMap(topicSourceMap);
+    if (topic == null || topic.isEmpty) {
+      debugPrint(
+        '[QuizStorageService] Skipping FCM topic notification: incomplete topic for uid=$uid',
+      );
+      return;
+    }
+
+    final ownerName =
+        (quiz.ownerName != null && quiz.ownerName!.trim().isNotEmpty)
+            ? quiz.ownerName!.trim()
+            : 'Student';
+    final quizTitle = quiz.title.trim().isNotEmpty ? quiz.title.trim() : 'Quiz';
+
+    unawaited(
+      FCMServices.sendTopicNotification(
+        topic: topic,
+        title: 'New Public Quiz • $ownerName',
+        body: 'New public quiz at your community - $quizTitle',
+        data: {
+          'type': 'community_quiz',
+          'quizId': quiz.id,
+          'senderUid': uid,
+          'topic': topic,
+        },
+      ),
+    );
   }
 }

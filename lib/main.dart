@@ -12,6 +12,7 @@ import 'core/navigation/app_router.dart';
 import 'core/state/app_settings_cubit.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/notifications/FCM_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -22,6 +23,9 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  await FCMServices.initializeServiceAccount();
+  await FCMServices.initializeMessaging();
 
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kDebugMode ? AndroidDebugProvider() : AndroidPlayIntegrityProvider(),

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../auth/data/models/education_models.dart';
 import '../../../auth/data/repositories/education_repository.dart';
 import '../../../home/repository/home_repository.dart';
 import '../../../upload/data/models/generated_quiz_model.dart';
@@ -36,14 +37,14 @@ class FirestoreCommunityRepository implements CommunityRepository {
     final uid = user?.uid ?? '';
     final userData = uid.isNotEmpty ? await _fetchUserDoc(uid) : null;
 
+    final schools = await _loadSchoolsSafe();
+
     var myProfile = UserCommunityProfile.fromUserMap(
       userData,
       uid: uid,
       fallbackName: user?.displayName ?? user?.email?.split('@').first,
       fallbackPhotoUrl: user?.photoURL,
-    );
-
-    myProfile = await _enrichSchoolDomainIfNeeded(myProfile);
+    ).enrichWithSchools(schools);
 
     if (!myProfile.hasCommunityTarget) {
       debugPrint(
@@ -58,7 +59,7 @@ class FirestoreCommunityRepository implements CommunityRepository {
     }
 
     final rawQuizzes = await _fetchCandidatePublicQuizzes(
-      communityKey: myProfile.communityKey,
+      profile: myProfile,
     );
 
     // Collect unique owner IDs so we only fetch each owner document once.
@@ -70,12 +71,10 @@ class FirestoreCommunityRepository implements CommunityRepository {
     final ownerDocs = await _fetchOwnerDocs(uniqueOwnerIds);
     final ownerProfiles = <String, UserCommunityProfile>{};
     for (final entry in ownerDocs.entries) {
-      var ownerProfile = UserCommunityProfile.fromUserMap(
+      ownerProfiles[entry.key] = UserCommunityProfile.fromUserMap(
         entry.value,
         uid: entry.key,
-      );
-      ownerProfile = await _enrichSchoolDomainIfNeeded(ownerProfile);
-      ownerProfiles[entry.key] = ownerProfile;
+      ).enrichWithSchools(schools);
     }
 
     final matchedItems = <CommunityQuizItem>[];
@@ -85,8 +84,9 @@ class FirestoreCommunityRepository implements CommunityRepository {
       final ownerId = quiz.userId.trim();
       final ownerData = ownerDocs[ownerId];
       final ownerProfile = ownerProfiles[ownerId];
+      final effectiveQuiz = _enrichQuizSchoolDomainFromCatalog(quiz, schools);
 
-      if (!myProfile.matchesQuiz(quiz, ownerProfile: ownerProfile)) {
+      if (!myProfile.matchesQuiz(effectiveQuiz, ownerProfile: ownerProfile)) {
         continue;
       }
 
@@ -167,75 +167,41 @@ class FirestoreCommunityRepository implements CommunityRepository {
     return null;
   }
 
-  Future<UserCommunityProfile> _enrichSchoolDomainIfNeeded(
-    UserCommunityProfile profile,
-  ) async {
-    if (!profile.isSchool ||
-        (profile.schoolDomain != null && profile.schoolDomain!.isNotEmpty) ||
-        profile.schoolId == null ||
-        profile.schoolId!.isEmpty ||
-        _educationRepository == null) {
-      return profile;
-    }
+  Future<List<EducationSchool>> _loadSchoolsSafe() async {
+    if (_educationRepository == null) return const [];
     try {
-      final schools = await _educationRepository.getSchools();
-      for (final school in schools) {
-        if (school.id == profile.schoolId &&
-            school.schoolDomain != null &&
-            school.schoolDomain!.trim().isNotEmpty) {
-          return profile.copyWith(schoolDomain: school.schoolDomain!.trim());
-        }
-      }
+      return await _educationRepository.getSchools();
     } catch (e) {
-      debugPrint('[COMMUNITY] schoolDomain enrichment warning: $e');
+      debugPrint('[COMMUNITY] schoolDomain catalog warning: $e');
+      return const [];
     }
-    return profile;
+  }
+
+  GeneratedQuizModel _enrichQuizSchoolDomainFromCatalog(
+    GeneratedQuizModel quiz,
+    List<EducationSchool> schools,
+  ) {
+    if (schools.isEmpty ||
+        (quiz.schoolDomain?.trim().isNotEmpty ?? false) ||
+        (quiz.schoolId?.trim().isEmpty ?? true)) {
+      return quiz;
+    }
+    final matched = UserCommunityProfile.findMatchingSchool(
+      schools,
+      schoolId: quiz.schoolId,
+    );
+    final domain = matched?.schoolDomain?.trim() ?? '';
+    if (domain.isEmpty) return quiz;
+    return quiz.copyWith(schoolDomain: domain);
   }
 
   Future<List<GeneratedQuizModel>> _fetchCandidatePublicQuizzes({
-    required String communityKey,
+    required UserCommunityProfile profile,
   }) async {
     final byId = <String, GeneratedQuizModel>{};
 
-    // 1. Primary index-free top-level query on community_quizzes.
-    try {
-      final snap = await _firestore
-          .collection(QuizStorageService.communityQuizzesCollection)
-          .where('communityKey', isEqualTo: communityKey)
-          .limit(60)
-          .get();
+    void collectDocs(QuerySnapshot<Map<String, dynamic>> snap) {
       for (final doc in snap.docs) {
-        final data = doc.data();
-        final quiz = GeneratedQuizModel.fromMap({
-          ...data,
-          if ((data['id'] as String?)?.isEmpty ?? true) 'id': doc.id,
-        });
-        if (quiz.questions.isNotEmpty && quiz.isPublic) {
-          byId[quiz.id] = quiz;
-        }
-      }
-    } catch (e) {
-      debugPrint('[COMMUNITY] community_quizzes query warning: $e');
-    }
-
-    // 2. Fallback / merge from users/{uid}/quizzes collectionGroup for quizzes
-    // marked public directly on user subcollections.
-    try {
-      QuerySnapshot<Map<String, dynamic>> groupSnap;
-      try {
-        groupSnap = await _firestore
-            .collectionGroup('quizzes')
-            .where('isPublic', isEqualTo: true)
-            .limit(60)
-            .get();
-      } catch (_) {
-        groupSnap = await _firestore
-            .collectionGroup('quizzes')
-            .limit(60)
-            .get();
-      }
-
-      for (final doc in groupSnap.docs) {
         final data = doc.data();
         final quiz = GeneratedQuizModel.fromMap({
           ...data,
@@ -245,6 +211,67 @@ class FirestoreCommunityRepository implements CommunityRepository {
           byId.putIfAbsent(quiz.id, () => quiz);
         }
       }
+    }
+
+    // 1. Primary index-free top-level query on community_quizzes by communityKey.
+    try {
+      final snap = await _firestore
+          .collection(QuizStorageService.communityQuizzesCollection)
+          .where('communityKey', isEqualTo: profile.communityKey)
+          .limit(60)
+          .get();
+      collectDocs(snap);
+    } catch (e) {
+      debugPrint('[COMMUNITY] community_quizzes query warning: $e');
+    }
+
+    // 2. For school users, also query by schoolDomain and school scope so
+    // quizzes generated from any branch (even with older communityKey formats)
+    // are fetched and matched by schoolDomain.
+    if (profile.isSchool) {
+      final domain = profile.schoolDomain?.trim() ?? '';
+      if (domain.isNotEmpty) {
+        try {
+          final domainSnap = await _firestore
+              .collection(QuizStorageService.communityQuizzesCollection)
+              .where('schoolDomain', isEqualTo: domain)
+              .limit(60)
+              .get();
+          collectDocs(domainSnap);
+        } catch (e) {
+          debugPrint('[COMMUNITY] schoolDomain query warning: $e');
+        }
+      }
+
+      try {
+        final schoolScopeSnap = await _firestore
+            .collection(QuizStorageService.communityQuizzesCollection)
+            .where('communityScopeType', isEqualTo: CommunityScopeType.school.code)
+            .limit(100)
+            .get();
+        collectDocs(schoolScopeSnap);
+      } catch (e) {
+        debugPrint('[COMMUNITY] school scope query warning: $e');
+      }
+    }
+
+    // 3. Fallback / merge from users/{uid}/quizzes collectionGroup for quizzes
+    // marked public directly on user subcollections.
+    try {
+      QuerySnapshot<Map<String, dynamic>> groupSnap;
+      try {
+        groupSnap = await _firestore
+            .collectionGroup('quizzes')
+            .where('isPublic', isEqualTo: true)
+            .limit(100)
+            .get();
+      } catch (_) {
+        groupSnap = await _firestore
+            .collectionGroup('quizzes')
+            .limit(100)
+            .get();
+      }
+      collectDocs(groupSnap);
     } catch (e) {
       debugPrint('[COMMUNITY] collectionGroup quizzes query warning: $e');
     }

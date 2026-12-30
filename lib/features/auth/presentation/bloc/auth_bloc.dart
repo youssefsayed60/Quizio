@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../../core/utils/notifications/FCM_service.dart';
 import '../../domain/services/auth_service.dart';
 import '../../data/models/user_model.dart';
 import 'auth_event.dart';
@@ -151,6 +154,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
         UserModel userModel;
         if (doc.exists && doc.data() != null) {
+          unawaited(FCMServices.subscribeToUserTopic(doc.data()!));
           userModel = UserModel.fromMap(doc.data()!);
         } else {
           final emailPrefix = googleUser.email.split('@').first;
@@ -200,7 +204,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
         UserModel userModel;
         if (doc.exists && doc.data() != null) {
-          userModel = UserModel.fromMap(doc.data()!.cast<String, dynamic>());
+          final data = doc.data()!.cast<String, dynamic>();
+          unawaited(FCMServices.subscribeToUserTopic(data));
+          userModel = UserModel.fromMap(data);
         } else {
           userModel = UserModel(
             uid: user.uid,

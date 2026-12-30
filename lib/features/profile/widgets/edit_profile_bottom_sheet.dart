@@ -61,6 +61,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
   late final TextEditingController _usernameController;
   late final TextEditingController _trackController;
   late final TextEditingController _schoolController;
+  late final TextEditingController _schoolDomainController;
   late final TextEditingController _gradeController;
   late final TextEditingController _universityController;
   late final TextEditingController _facultyController;
@@ -87,6 +88,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     _trackController = TextEditingController(text: trackText);
     final edu = profile.education;
     _schoolController = TextEditingController(text: edu.school);
+    _schoolDomainController = TextEditingController(text: edu.schoolDomain);
     _gradeController = TextEditingController(text: edu.grade);
     _universityController = TextEditingController(text: edu.university);
     _facultyController = TextEditingController(text: edu.faculty);
@@ -179,6 +181,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     _usernameController.dispose();
     _trackController.dispose();
     _schoolController.dispose();
+    _schoolDomainController.dispose();
     _gradeController.dispose();
     _universityController.dispose();
     _facultyController.dispose();
@@ -201,9 +204,15 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
 
     if (_useStructuredEducation) {
       final gradYear = int.tryParse(_graduationYearController.text.trim());
+      final nextSchool = _schoolController.text.trim();
+      final prevSchool = widget.profile.education.school.trim();
       final edu = ProfileEducation(
         status: widget.profile.education.status,
-        school: _schoolController.text.trim(),
+        schoolId: nextSchool == prevSchool
+            ? widget.profile.education.schoolId
+            : '',
+        school: nextSchool,
+        schoolDomain: _schoolDomainController.text.trim(),
         grade: _gradeController.text.trim(),
         university: _universityController.text.trim(),
         faculty: _facultyController.text.trim(),
@@ -565,6 +574,13 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
                 ),
               ],
             ),
+            SizedBox(height: 14.h),
+            _buildTextField(
+              label: LocaleKeys.eduSchoolDomainLabel.tr(),
+              hintText: LocaleKeys.eduSchoolDomainHint.tr(),
+              controller: _schoolDomainController,
+              icon: Icons.hub_outlined,
+            ),
           ],
         );
       case 'university_student':
@@ -655,6 +671,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     required String label,
     required TextEditingController controller,
     required IconData icon,
+    String? hintText,
     int maxLines = 1,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
@@ -683,6 +700,11 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
             fontSize: 14.sp,
           ),
           decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: textTheme.bodySmall?.copyWith(
+              color: AppColors.textMuted,
+              fontSize: 12.5.sp,
+            ),
             prefixIcon: Icon(icon, size: 18.sp, color: AppColors.textMuted),
             contentPadding: EdgeInsets.symmetric(
               horizontal: 14.w,

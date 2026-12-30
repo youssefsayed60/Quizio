@@ -10,7 +10,7 @@ import '../models/education_models.dart';
 
 class EducationLocalDatabase {
   static const String _dbName = 'quizio_education.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
   static const String _seedAssetPath = 'assets/data/egypt_education_seed.json';
 
   Database? _database;
@@ -172,6 +172,9 @@ class EducationLocalDatabase {
               'ALTER TABLE education_schools ADD COLUMN school_domain TEXT',
             );
           }
+        }
+        if (oldVersion < 3) {
+          await _restoreBundledSchoolDomains(db);
         }
       },
     );
@@ -543,9 +546,10 @@ class EducationLocalDatabase {
   Future<void> upsertSchool(EducationSchool school) async {
     await ensureSeeded();
     final db = await database;
+    final row = await _withPreservedSchoolDomain(db, school);
     await db.insert(
       'education_schools',
-      school.toDbRow(),
+      row,
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
@@ -583,15 +587,86 @@ class EducationLocalDatabase {
   Future<void> upsertSchoolsBatch(List<EducationSchool> items) async {
     if (items.isEmpty) return;
     final db = await database;
+    final existingDomains = await _loadExistingSchoolDomains(db);
     final batch = db.batch();
     for (final item in items) {
+      final row = item.toDbRow();
+      final incomingDomain = (row['school_domain'] as String?)?.trim() ?? '';
+      if (incomingDomain.isEmpty && existingDomains.containsKey(item.id)) {
+        row['school_domain'] = existingDomains[item.id];
+      }
       batch.insert(
         'education_schools',
-        item.toDbRow(),
+        row,
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
     await batch.commit(noResult: true);
+  }
+
+  Future<Map<String, String>> _loadExistingSchoolDomains(Database db) async {
+    final rows = await db.query(
+      'education_schools',
+      columns: ['id', 'school_domain'],
+      where: "school_domain IS NOT NULL AND TRIM(school_domain) != ''",
+    );
+    final map = <String, String>{};
+    for (final row in rows) {
+      final id = row['id']?.toString() ?? '';
+      final domain = row['school_domain']?.toString().trim() ?? '';
+      if (id.isNotEmpty && domain.isNotEmpty) {
+        map[id] = domain;
+      }
+    }
+    return map;
+  }
+
+  Future<Map<String, dynamic>> _withPreservedSchoolDomain(
+    Database db,
+    EducationSchool school,
+  ) async {
+    final row = school.toDbRow();
+    final incomingDomain = (row['school_domain'] as String?)?.trim() ?? '';
+    if (incomingDomain.isNotEmpty) return row;
+
+    final existing = await db.query(
+      'education_schools',
+      columns: ['school_domain'],
+      where: "id = ? AND school_domain IS NOT NULL AND TRIM(school_domain) != ''",
+      whereArgs: [school.id],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      row['school_domain'] = existing.first['school_domain']?.toString().trim();
+    }
+    return row;
+  }
+
+  Future<void> _restoreBundledSchoolDomains(Database db) async {
+    try {
+      final rawJson = await rootBundle.loadString(_seedAssetPath);
+      final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+      final schools = decoded['schools'] as List<dynamic>? ?? const [];
+      final batch = db.batch();
+      for (final rawSchool in schools) {
+        final school = EducationSchool.fromMap(
+          (rawSchool as Map).cast<String, dynamic>(),
+        );
+        final domain = school.schoolDomain?.trim() ?? '';
+        if (domain.isEmpty) continue;
+        batch.update(
+          'education_schools',
+          {'school_domain': domain},
+          where:
+              "id = ? AND (school_domain IS NULL OR TRIM(school_domain) = '')",
+          whereArgs: [school.id],
+        );
+      }
+      await batch.commit(noResult: true);
+      debugPrint('[EDUCATION_LOCAL_DB] Restored bundled school domains');
+    } catch (e) {
+      debugPrint('[EDUCATION_LOCAL_DB] Failed restoring school domains: $e');
+    }
   }
 
   Future<void> upsertUniversitiesBatch(List<EducationUniversity> items) async {
