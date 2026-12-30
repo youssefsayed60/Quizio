@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../features/arena/screens/battle_room_screen.dart';
 import '../../features/assistant/presentation/screens/assistant_screen.dart';
 import '../../features/assistant/presentation/screens/learning_path_screen.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
@@ -54,6 +55,12 @@ abstract class AppRoutes {
   static const String flashcardSummaryGenerate = '/flashcards/summary/generate';
   static const String assistant = '/assistant';
   static const String learningPath = '/learning-path';
+  static const String battleRoom = '/arena/battle-room';
+}
+
+class BattleRoomRouteArgs {
+  final String battleId;
+  const BattleRoomRouteArgs({required this.battleId});
 }
 
 class HomeRouteArgs {
@@ -120,6 +127,9 @@ class FlashcardManualRouteArgs {
 
 /// Centralized navigation manager and route generator for the entire app.
 abstract class AppRouter {
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     debugPrint('[NAV] onGenerateRoute -> ${settings.name}');
 
@@ -284,6 +294,13 @@ abstract class AppRouter {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const LearningPathScreen(),
+        );
+
+      case AppRoutes.battleRoom:
+        final args = settings.arguments as BattleRoomRouteArgs?;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => BattleRoomScreen(battleId: args?.battleId ?? ''),
         );
 
       default:
@@ -503,5 +520,16 @@ abstract class AppRouter {
   static Future<void> goToLearningPath(BuildContext context) {
     debugPrint('[NAV] goToLearningPath');
     return Navigator.of(context).pushNamed(AppRoutes.learningPath);
+  }
+
+  static Future<void> goToBattleRoom(
+    BuildContext context, {
+    required String battleId,
+  }) {
+    debugPrint('[NAV] goToBattleRoom(battleId=$battleId)');
+    return Navigator.of(context).pushNamed(
+      AppRoutes.battleRoom,
+      arguments: BattleRoomRouteArgs(battleId: battleId),
+    );
   }
 }

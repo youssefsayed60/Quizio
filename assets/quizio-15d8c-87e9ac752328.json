@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "quizio-15d8c",
+  "private_key_id": "87e9ac75232849316490ead2b4f7a01ae5cdf9da",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCemm8BKxZSxo+I\nM8kinzFO11NpY6LQ+Z3QAZjcHeaxGpYRg+f/W5TEX7M1KNnoWj21KqaZO0IJgefy\ntFmamS/gFXH9XMnIQcYh6Ovmsi7722MaTyYde6MX8vS9SQOYYUAUE5peAmaKbggR\nkgRGZth3I1welfOT0tJBq5W4KfktBti71w0IkpZJqBvJ47MhA68LOKpt1yNhWElX\n4XoV2c+CJPR+Gec54I5jHnk2vFBz5DZz+fd5D780+VrLAIsjHqTAPCDS2MkQoIri\n3IcLlYutk5zPAAs2u00WmWcFsBf764SnJtoODYdntksPJxvsj4ZkAb4Px7qzJnRE\n3cggIptjAgMBAAECggEAEqRgrM364JLh4bwDMGnEGsTDfffjS4CI6fSYxN1SNXnv\nBAhcQg8VKY8oGh+pm/PTcf0dOkCVWVcRbjKASmQmv5uLBkvxlHNquFH6PGewOb6b\n45vvBSMi/0MkPNrIAeatvfkJ5B07HpqiodIRujwHcIV8TpoIgypnYqb/lkx/XdPT\nRMmDFnrr/1GHf3H/cyXm+s4Z6X3Nei6iOqmnBcCSNLHqMHnLARoOEjhCdnPiiA6d\n7TAT/+Poe3tgW1SAohlVZNWVa4QGqiT31IBxuaQ1DxaafHqGAuWWh4R9DHWI710o\nYCNeD5gYs/oGn9jy+JUb79PFKuU9XEo/UPyoNkSJAQKBgQDTPdYl9wpXfNzuF5hP\nataB/WunN0ww/z/g0y0awYUUMqhtpm4KJG7irb0eVtUOORpR1yBDYCIkhXCZUSjb\nw5VeXIVXnNIMpm+b/Bi7Bnvylx7PFvmAs7RFl5Xi3tu6hN1vaGZmJoe8dWsIBNxe\nymnw5jU1EsmJ8DPQxC8oYAw4YwKBgQDANWQXRflEKLzWyB4hKFNx94bEZ60gycSP\nAOaK6vOIJoAgEqIJ0anGBR4c40rrcuuA16aRc/N6yoYvgPsyIYTT1y7gWVrZNg4b\nFI0ISQfZtIYngaI9CBKkIwS3SFNirjPFveNQLK/AMAW6t31A6wsvZsc2YzAQmLA4\nBOJcgAoBAQKBgF5HoQZ8xc7aWbiiK0Z2xpppwtx037qWkaoEVoM0j/K90VJvD3nT\nXPIq3NdnpdudPNP+EdZAV7y5GdIz2OqM1mOxI4pA4bbnqbSSxW7jq/pP3F5NQLpi\nejj9ONZy5NrQZgxNKja5R6ejOEvx73EXIkV0WZcAdZbs8BNjHDEG/S1FAoGBAIj+\nxPtNlW++NXJEqizp6Cfny/d7Ccu/48glVSyYb8GP52x0u2eSN5Z7GU5vtnuAqlhn\n3EH5ygWwCdob7W56s4il67ReG8GLpJwqlqbcHqtN3vyTigZEFb1FdFwKQdyo2x/K\nyxTe9NlfoQXHOJAntw4vDDg4lA6QNbGH0asqW3cBAoGBAIHVphB3MTD2RV8+jxwb\nfjYad7tYzRsUYSCTTFEHiVMdx0d4HctSnhh1B7uyAlbIIcLCVU7XywvG8OsHtFRD\nvaX3dPQrvekyrsd5ejBhevKb/Qej5ax47GKzutxNXJUq26bOx4M8vj+cJKY1DWis\nsoRMqspiXoheJ69jL0dlUKtB\n-----END PRIVATE KEY-----\n",
+  "client_email": "quizio-fcm-service-account@quizio-15d8c.iam.gserviceaccount.com",
+  "client_id": "104238775722166637849",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/quizio-fcm-service-account%40quizio-15d8c.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

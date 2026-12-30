@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
@@ -10,16 +11,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../features/auth/data/models/education_models.dart';
 import '../../supabase/supabase_db.dart';
+import '../../navigation/app_router.dart';
 import 'local_notification_service.dart';
 
 class FCMServices {
   static const String _serviceAccountPath =
-      'assets/quizio-15d8c-firebase-adminsdk-fbsvc-ae29265de5.json';
+      'assets/quizio-15d8c-87e9ac752328.json';
   static const String _serviceAccountPrefsKey = 'service_account_json';
   static const String _subscribedTopicPrefsKey = 'fcm_subscribed_topic';
 
   static bool _messagingInitialized = false;
   static StreamSubscription<RemoteMessage>? _onMessageSub;
+  static StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
+  static StreamSubscription<String>? _onTokenRefreshSub;
+  static String? _pendingBattleId;
 
   static bool get _supportsTopicSubscription =>
       !kIsWeb &&
@@ -43,7 +48,9 @@ class FCMServices {
 
     try {
       await FirebaseMessaging.instance.requestPermission();
-      await LocalNotificationService().initialize();
+      await LocalNotificationService().initialize(
+        onTap: (_, payload) => _handleNotificationPayload(payload),
+      );
       await _onMessageSub?.cancel();
       _onMessageSub = FirebaseMessaging.onMessage.listen((message) {
         final senderUid = message.data['senderUid']?.toString();
@@ -55,24 +62,127 @@ class FCMServices {
           return;
         }
 
+        final type = message.data['type']?.toString();
+        if (type == 'battle_invite') {
+          // While the app is open, battle invitations are displayed as the
+          // in-app heads-up banner in AppTopBar instead of a local notification.
+          return;
+        }
+
         final title = message.notification?.title ??
             message.data['title']?.toString() ??
             'Notification';
         final body = message.notification?.body ??
             message.data['body']?.toString() ??
             '';
+        final payload = message.data['quizId']?.toString();
 
         LocalNotificationService().showBasicNotification(
           id: DateTime.now().millisecondsSinceEpoch.remainder(1 << 30),
           title: title,
           body: body,
-          payload: message.data['quizId']?.toString(),
+          payload: payload,
         );
       });
+
+      await _onMessageOpenedSub?.cancel();
+      _onMessageOpenedSub =
+          FirebaseMessaging.onMessageOpenedApp.listen((message) {
+        _handleNotificationData(message.data);
+      });
+
+      final initialMessage =
+          await FirebaseMessaging.instance.getInitialMessage();
+      if (initialMessage != null) {
+        _handleNotificationData(initialMessage.data, deferIfNotReady: true);
+      }
+
+      await _onTokenRefreshSub?.cancel();
+      _onTokenRefreshSub =
+          FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+        unawaited(_saveDeviceToken(token));
+      });
+
       debugPrint('[FCM] Messaging initialized');
     } catch (e) {
       _messagingInitialized = false;
       debugPrint('[FCM] Error initializing messaging: $e');
+    }
+  }
+
+  static void _handleNotificationPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is Map) {
+        _handleNotificationData(Map<String, dynamic>.from(decoded));
+      }
+    } catch (_) {
+      // Non-JSON payload (e.g. legacy quizId).
+    }
+  }
+
+  static void _handleNotificationData(
+    Map<String, dynamic> data, {
+    bool deferIfNotReady = false,
+  }) {
+    if (data['type']?.toString() != 'battle_invite') return;
+    final battleId = _clean(data['battleId']);
+    if (battleId == null) return;
+
+    final nav = AppRouter.navigatorKey.currentState;
+    if (deferIfNotReady || nav == null) {
+      _pendingBattleId = battleId;
+      return;
+    }
+
+    _pendingBattleId = null;
+    nav.pushNamed(
+      AppRoutes.battleRoom,
+      arguments: BattleRoomRouteArgs(battleId: battleId),
+    );
+  }
+
+  /// Opens a battle room if the app was launched from a battle invitation
+  /// notification before the navigator was ready.
+  static void openPendingNotificationIfAny() {
+    final battleId = _pendingBattleId;
+    if (battleId == null || battleId.isEmpty) return;
+    final nav = AppRouter.navigatorKey.currentState;
+    if (nav == null) return;
+
+    _pendingBattleId = null;
+    nav.pushNamed(
+      AppRoutes.battleRoom,
+      arguments: BattleRoomRouteArgs(battleId: battleId),
+    );
+  }
+
+  /// Saves the current device's FCM token on the signed-in user's document.
+  static Future<void> saveDeviceTokenForCurrentUser() async {
+    if (!_supportsTopicSubscription) return;
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null || token.isEmpty) return;
+      await _saveDeviceToken(token);
+    } catch (e) {
+      debugPrint('[FCM] saveDeviceTokenForCurrentUser warning: $e');
+    }
+  }
+
+  static Future<void> _saveDeviceToken(String token) async {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null || uid.isEmpty || token.isEmpty) return;
+
+      await SupabaseDb.client
+          .from(SupabaseTables.users)
+          .update({'fcm_token': token})
+          .eq('id', uid);
+
+      debugPrint('[FCM] Saved device token for user: $uid');
+    } catch (e) {
+      debugPrint('[FCM] _saveDeviceToken warning: $e');
     }
   }
 
@@ -253,7 +363,7 @@ class FCMServices {
     return topic;
   }
 
-  /// Fetches the signed-in user's Supabase row and ensures their device
+  /// Fetches the signed-in user's Firestore document and ensures their device
   /// is subscribed to their current community topic.
   static Future<void> syncTopicForCurrentUser() async {
     if (!_supportsTopicSubscription) return;
@@ -268,6 +378,7 @@ class FCMServices {
       if (row != null) {
         await subscribeToUserTopic(SupabaseDb.userRowToCamelMap(row));
       }
+      await saveDeviceTokenForCurrentUser();
     } catch (e) {
       debugPrint('[FCM] syncTopicForCurrentUser warning: $e');
     }
@@ -289,6 +400,22 @@ class FCMServices {
     }
   }
 
+  static Future<String?> _loadServiceAccountJson() async {
+    try {
+      return await rootBundle.loadString(_serviceAccountPath);
+    } catch (e) {
+      debugPrint("[FCM] rootBundle failed, trying SharedPreferences: $e");
+      final prefs = await SharedPreferences.getInstance();
+      final jsonString = prefs.getString(_serviceAccountPrefsKey);
+
+      if (jsonString == null) {
+        debugPrint("[FCM] Service account not found in SharedPreferences");
+        return null;
+      }
+      return jsonString;
+    }
+  }
+
   static Future<void> sendTopicNotification({
     required String topic,
     required String title,
@@ -296,20 +423,8 @@ class FCMServices {
     Map<String, String>? data,
   }) async {
     try {
-      String? jsonString;
-
-      try {
-        jsonString = await rootBundle.loadString(_serviceAccountPath);
-      } catch (e) {
-        debugPrint("[FCM] rootBundle failed, trying SharedPreferences: $e");
-        final prefs = await SharedPreferences.getInstance();
-        jsonString = prefs.getString(_serviceAccountPrefsKey);
-
-        if (jsonString == null) {
-          debugPrint("[FCM] Service account not found in SharedPreferences");
-          return;
-        }
-      }
+      final jsonString = await _loadServiceAccountJson();
+      if (jsonString == null) return;
 
       await _sendNotificationWithJson(
         jsonString: jsonString,
@@ -343,13 +458,67 @@ class FCMServices {
     }
   }
 
-  static Future<void> _sendNotificationWithJson({
-    required String jsonString,
-    required String topic,
+  static Future<void> sendDeviceNotification({
+    required String token,
     required String title,
     required String body,
     Map<String, String>? data,
   }) async {
+    try {
+      final cleanToken = token.trim();
+      if (cleanToken.isEmpty) return;
+
+      final jsonString = await _loadServiceAccountJson();
+      if (jsonString == null) return;
+
+      await _sendNotificationWithJson(
+        jsonString: jsonString,
+        token: cleanToken,
+        title: title,
+        body: body,
+        data: data,
+      );
+    } catch (e) {
+      debugPrint("SendDeviceNotification Error: $e");
+    }
+  }
+
+  static Future<void> sendDeviceNotificationFromJson({
+    required String jsonString,
+    required String token,
+    required String title,
+    required String body,
+    Map<String, String>? data,
+  }) async {
+    try {
+      final cleanToken = token.trim();
+      if (cleanToken.isEmpty) return;
+
+      await _sendNotificationWithJson(
+        jsonString: jsonString,
+        token: cleanToken,
+        title: title,
+        body: body,
+        data: data,
+      );
+    } catch (e) {
+      debugPrint("SendDeviceNotificationFromJson Error: $e");
+    }
+  }
+
+  static Future<void> _sendNotificationWithJson({
+    required String jsonString,
+    String? topic,
+    String? token,
+    required String title,
+    required String body,
+    Map<String, String>? data,
+  }) async {
+    assert(
+      (topic != null && topic.isNotEmpty) ||
+          (token != null && token.isNotEmpty),
+      'Either topic or token must be provided.',
+    );
     try {
       final Map serviceAccount = jsonDecode(jsonString);
       final String projectId = serviceAccount["project_id"];
@@ -372,7 +541,10 @@ class FCMServices {
           },
           body: jsonEncode({
             "message": {
-              "topic": topic,
+              if (token != null && token.isNotEmpty)
+                "token": token
+              else
+                "topic": topic,
               "notification": {"title": title, "body": body},
               if (data != null && data.isNotEmpty) "data": data,
               "android": {"priority": "high"},

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -13,6 +14,7 @@ import '../../../core/supabase/supabase_db.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/utils/Gemini/gemini_service.dart';
+import '../../../core/utils/notifications/FCM_service.dart';
 import '../../upload/data/models/generated_quiz_model.dart';
 import '../../upload/data/models/quiz_config_model.dart';
 import '../models/battle_models.dart';
@@ -1228,7 +1230,7 @@ class SupabaseArenaRepository implements ArenaRepository {
       'user_id': friend.uid,
       'title': 'Battle invitation',
       'body':
-          '${me.displayName} (@${me.username}) invited you to a ${battle.category} ${battle.difficulty.value} battle. Room ${battle.roomCode}.',
+      '${me.displayName} (@${me.username}) invited you to a ${battle.category} ${battle.difficulty.value} battle. Room ${battle.roomCode}.',
       'type': 'battle_invite',
       'battle_id': battle.id,
       'room_code': battle.roomCode,

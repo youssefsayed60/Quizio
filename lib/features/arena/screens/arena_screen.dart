@@ -20,7 +20,6 @@ import '../widgets/arena_friends_and_search_section.dart';
 import '../widgets/arena_live_dot.dart';
 import '../widgets/arena_notification_bell.dart';
 import '../widgets/arena_notifications_sheet.dart';
-import '../widgets/arena_pending_invitations_section.dart';
 import '../widgets/arena_sub_tab_bar.dart';
 import '../widgets/open_room_reminder_card.dart';
 import 'battle_room_screen.dart';
@@ -313,13 +312,6 @@ class _ArenaViewState extends State<_ArenaView> {
                       ],
                     ),
                     SizedBox(height: 14.h),
-
-                   if (state.pendingInvitations.isNotEmpty) ...[
-                      PendingInvitationsSection(
-                        invitations: state.pendingInvitations,
-                      ),
-                      SizedBox(height: 14.h),
-                    ],
 
                    if (_subTabIndex == 0)
                       DuelHubView(

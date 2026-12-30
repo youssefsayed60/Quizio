@@ -96,6 +96,9 @@ class _SplashScreenState extends State<SplashScreen>
 
       if (mounted) {
         Navigator.of(context).pushReplacementNamed(targetRoute);
+        if (targetRoute == AppRoutes.home) {
+          FCMServices.openPendingNotificationIfAny();
+        }
       }
     });
   }
