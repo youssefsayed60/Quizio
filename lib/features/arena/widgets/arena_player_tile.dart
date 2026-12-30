@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/battle_models.dart';
 
@@ -51,7 +53,7 @@ class PlayerTile extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '@${player.username} • Lvl ${player.level}',
+                  '@${player.username} • ${LocaleKeys.levelShort.tr(namedArgs: {'level': '${player.level}'})}',
                   style: TextStyle(
                     fontSize: 11.sp,
                     color: AppColors.textMuted,

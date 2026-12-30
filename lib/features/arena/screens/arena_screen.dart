@@ -125,7 +125,7 @@ class _ArenaViewState extends State<_ArenaView> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Room closed.'),
+            content: Text(LocaleKeys.roomClosed.tr()),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12.r),
@@ -253,7 +253,7 @@ class _ArenaViewState extends State<_ArenaView> {
                         SizedBox(width: 8.w),
                         Expanded(
                           child: Text(
-                            '1v1 Live Quiz Battle',
+                            LocaleKeys.liveBattleTitle.tr(),
                             style: textTheme.titleLarge?.copyWith(
                               fontSize: 18.sp,
                               fontWeight: FontWeight.w800,
@@ -262,7 +262,7 @@ class _ArenaViewState extends State<_ArenaView> {
                           ),
                         ),
                         AppBadge(
-                          label: 'RANKED',
+                          label: LocaleKeys.rankedBadge.tr(),
                           leading: Icon(
                             Icons.bolt_rounded,
                             size: 13.sp,
@@ -302,7 +302,7 @@ class _ArenaViewState extends State<_ArenaView> {
                       index: _subTabIndex,
                       onChanged: (i) => setState(() => _subTabIndex = i),
                       labels: [
-                        'Duel Hub',
+                        LocaleKeys.duelHubTab.tr(),
                         LocaleKeys.myFriends.tr(),
                         LocaleKeys.battleHistory.tr(),
                       ],

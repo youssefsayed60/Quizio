@@ -205,7 +205,7 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                         ),
                         SizedBox(height: 2.h),
                         Text(
-                          'Set up your arena and challenge a friend',
+                          LocaleKeys.createBattleSubtitle.tr(),
                           style: textTheme.bodySmall?.copyWith(
                             color: AppColors.textMuted,
                             fontSize: 12.sp,
@@ -270,7 +270,7 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                   fontSize: 13.sp,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Or type a custom topic (e.g. Renal Physiology)',
+                  hintText: LocaleKeys.customTopicHint.tr(),
                   hintStyle: textTheme.bodySmall?.copyWith(
                     color: AppColors.textMuted,
                     fontSize: 12.sp,
@@ -349,7 +349,7 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Custom Quiz from Upload',
+                                LocaleKeys.customQuizUpload.tr(),
                                 style: textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary,
@@ -359,8 +359,13 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                               SizedBox(height: 2.h),
                               Text(
                                 _useCustomQuiz && _customQuiz != null
-                                    ? 'Quiz loaded: ${_customQuiz!.questions.length} questions'
-                                    : 'Upload documents to create custom quiz questions',
+                                    ? LocaleKeys.quizLoaded.tr(
+                                        namedArgs: {
+                                          'count':
+                                              '${_customQuiz!.questions.length}',
+                                        },
+                                      )
+                                    : LocaleKeys.uploadQuizHint.tr(),
                                 style: textTheme.bodySmall?.copyWith(
                                   color: AppColors.textSecondary,
                                   fontSize: 11.sp,
@@ -391,8 +396,8 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                           icon: Icon(Icons.upload_rounded, size: 18.sp),
                           label: Text(
                             _customQuiz != null
-                                ? 'Change Quiz'
-                                : 'Upload & Generate Quiz',
+                                ? LocaleKeys.changeQuiz.tr()
+                                : LocaleKeys.uploadGenerateQuiz.tr(),
                             style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w600,
@@ -505,7 +510,7 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
               // ---------------------------------------------------------------
               BattleSectionTitle(
                 icon: Icons.scoreboard_outlined,
-                label: 'Scoring',
+                label: LocaleKeys.scoringLabel.tr(),
               ),
               SizedBox(height: 10.h),
               Row(
@@ -568,8 +573,9 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                                   SizedBox(height: 4.h),
                                   Text(
                                     mode == BattleScoringMode.steal
-                                        ? 'Wrong answer gives\npoints to rival'
-                                        : 'Both answer;\ncorrect only scores',
+                                        ? LocaleKeys.scoringStealDesc.tr()
+                                        : LocaleKeys
+                                            .scoringIndependentDesc.tr(),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 9.5.sp,
@@ -598,14 +604,18 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                 children: [
                   Expanded(
                     child: BattleDropdownField<int>(
-                      label: 'Questions',
+                      label: LocaleKeys.questionsLabel.tr(),
                       icon: Icons.help_outline_rounded,
                       value: _questionCount,
                       enabled: !_useCustomQuiz,
                       items: const [5, 8, 10]
                           .map((c) => DropdownMenuItem(
                         value: c,
-                        child: Text('$c Qs'),
+                        child: Text(
+                          LocaleKeys.questionsShort.tr(
+                            namedArgs: {'count': '$c'},
+                          ),
+                        ),
                       ))
                           .toList(),
                       onChanged: (v) {
@@ -616,7 +626,7 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                   SizedBox(width: 12.w),
                   Expanded(
                     child: BattleDropdownField<int>(
-                      label: 'Timer / Q',
+                      label: LocaleKeys.timerPerQLabel.tr(),
                       icon: Icons.timer_outlined,
                       value: _timeLimitSeconds,
                       enabled: true,
@@ -658,7 +668,7 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                           : AppColors.textSecondary,
                     ),
                     title: Text(
-                      'Private Battle',
+                      LocaleKeys.privateBattle.tr(),
                       style: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
@@ -666,7 +676,7 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
                       ),
                     ),
                     subtitle: Text(
-                      'Only invited players can join',
+                      LocaleKeys.privateBattleDesc.tr(),
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary,
                         fontSize: 11.sp,
@@ -684,15 +694,16 @@ class _CreateBattleSheetState extends State<CreateBattleSheet> {
               // ---------------------------------------------------------------
               if (widget.friends.isNotEmpty) ...[
                 BattleDropdownField<ArenaPlayerModel?>(
-                  label: '${LocaleKeys.inviteFriend.tr()} (Optional)',
+                  label:
+                      '${LocaleKeys.inviteFriend.tr()} ${LocaleKeys.optionalSuffix.tr()}',
                   icon: Icons.person_add_alt_1_rounded,
                   value: _invitedFriend,
                   enabled: true,
                   items: [
-                    const DropdownMenuItem<ArenaPlayerModel?>(
+                    DropdownMenuItem<ArenaPlayerModel?>(
                       value: null,
                       child: Text(
-                        'Anyone with code / link',
+                        LocaleKeys.anyoneWithCode.tr(),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

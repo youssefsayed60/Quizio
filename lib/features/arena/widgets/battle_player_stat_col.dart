@@ -1,5 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 
 class BattlePlayerStatCol extends StatelessWidget {
@@ -30,7 +32,7 @@ class BattlePlayerStatCol extends StatelessWidget {
         ),
         SizedBox(height: 4.h),
         Text(
-          '$score pts',
+          LocaleKeys.pointsShort.tr(namedArgs: {'score': '$score'}),
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
@@ -38,7 +40,9 @@ class BattlePlayerStatCol extends StatelessWidget {
           ),
         ),
         Text(
-          '$correct/$total correct',
+          LocaleKeys.correctOverTotal.tr(
+            namedArgs: {'correct': '$correct', 'total': '$total'},
+          ),
           style: TextStyle(
             fontSize: 11.sp,
             color: AppColors.textSecondary,

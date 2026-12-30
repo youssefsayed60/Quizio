@@ -30,7 +30,9 @@ class BattleDetailsScreen extends StatelessWidget {
         isHost ? battle.hostCorrectCount : battle.guestCorrectCount;
     final oppCorrect =
         isHost ? battle.guestCorrectCount : battle.hostCorrectCount;
-    final oppName = isHost ? (battle.guestName ?? 'Opponent') : battle.hostName;
+    final oppName = isHost
+        ? (battle.guestName ?? LocaleKeys.opponent.tr())
+        : battle.hostName;
     final outcome = battle.outcomeFor(currentUid);
 
     final (outcomeLabel, outcomeColor) = switch (outcome) {
@@ -77,7 +79,7 @@ class BattleDetailsScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 10.h),
                 Text(
-                  '${battle.category} • ${battle.difficulty.value.toUpperCase()}',
+                  '${battle.category} • ${battle.difficulty.localizedLabel.toUpperCase()}',
                   style: textTheme.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -87,7 +89,7 @@ class BattleDetailsScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     BattlePlayerStatCol(
-                      name: 'You',
+                      name: LocaleKeys.you.tr(),
                       score: myScore,
                       correct: myCorrect,
                       total: battle.questionCount,
@@ -119,7 +121,7 @@ class BattleDetailsScreen extends StatelessWidget {
           ),
           SizedBox(height: 18.h),
           Text(
-            'Question Breakdown',
+            LocaleKeys.questionBreakdown.tr(),
             style: textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
@@ -147,7 +149,7 @@ class BattleDetailsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Q${idx + 1}. ${q.question}',
+                    '${LocaleKeys.questionNumbered.tr(namedArgs: {'index': '${idx + 1}'})} ${q.question}',
                     style: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -155,7 +157,9 @@ class BattleDetailsScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 6.h),
                   Text(
-                    'Answer: ${q.correctAnswer}',
+                    LocaleKeys.answerLabel.tr(
+                      namedArgs: {'answer': q.correctAnswer},
+                    ),
                     style: textTheme.bodySmall?.copyWith(
                       color: AppColors.success,
                       fontWeight: FontWeight.w600,

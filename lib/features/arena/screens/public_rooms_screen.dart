@@ -1,8 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../models/battle_models.dart';
@@ -70,7 +72,7 @@ class _PublicRoomsScreenState extends State<PublicRoomsScreen> {
         child: Column(
           children: [
             AppTopBar(
-              title: 'Public Rooms',
+              title: LocaleKeys.publicRooms.tr(),
               showBackButton: true,
             ),
             Expanded(
@@ -98,7 +100,7 @@ class _PublicRoomsScreenState extends State<PublicRoomsScreen> {
                     ),
                     SizedBox(height: 12.h),
                     Text(
-                      'No public rooms available right now.\nCreate one and share the code!',
+                      LocaleKeys.noPublicRooms.tr(),
                       textAlign: TextAlign.center,
                       style: textTheme.bodyMedium?.copyWith(
                         color: AppColors.textSecondary,

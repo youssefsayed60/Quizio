@@ -1,6 +1,8 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../models/battle_models.dart';
@@ -48,7 +50,7 @@ class PublicRoomCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        '${room.hostName} (Host)',
+                        '${room.hostName} ${LocaleKeys.hostTag.tr()}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodyMedium?.copyWith(
@@ -60,7 +62,9 @@ class PublicRoomCard extends StatelessWidget {
                     ),
                     SizedBox(width: 6.w),
                     AppBadge(
-                      label: 'Lvl ${room.hostLevel}',
+                      label: LocaleKeys.levelShort.tr(
+                        namedArgs: {'level': '${room.hostLevel}'},
+                      ),
                       backgroundColor:
                           AppColors.tertiary.withValues(alpha: 0.16),
                       textColor: AppColors.tertiary,
@@ -72,8 +76,9 @@ class PublicRoomCard extends StatelessWidget {
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  '${room.category} • ${room.difficulty.value.toUpperCase()} • '
-                  '${room.questionCount} Qs • ${room.questionTimeLimitSeconds}s/Q',
+                  '${room.category} • ${room.difficulty.localizedLabel.toUpperCase()} • '
+                  '${LocaleKeys.questionsShort.tr(namedArgs: {'count': '${room.questionCount}'})} • '
+                  '${LocaleKeys.secondsPerQ.tr(namedArgs: {'seconds': '${room.questionTimeLimitSeconds}'})}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(
@@ -128,7 +133,7 @@ class PublicRoomCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Join',
+                    LocaleKeys.joinBattle.tr(),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w700,

@@ -33,8 +33,9 @@ class BattleHistorySection extends StatelessWidget {
     return Column(
       children: history.map((battle) {
         final isHost = battle.hostUid == currentUid;
-        final oppName =
-            isHost ? (battle.guestName ?? 'Opponent') : battle.hostName;
+        final oppName = isHost
+            ? (battle.guestName ?? LocaleKeys.opponent.tr())
+            : battle.hostName;
         final myScore = isHost ? battle.hostScore : battle.guestScore;
         final oppScore = isHost ? battle.guestScore : battle.hostScore;
         final outcome = battle.outcomeFor(currentUid);

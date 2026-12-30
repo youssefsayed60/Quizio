@@ -74,7 +74,7 @@ class LiveBattleView extends StatelessWidget {
                 ),
                 Expanded(
                   child: ScoreBadge(
-                    name: room.guestName ?? 'Opponent',
+                    name: room.guestName ?? LocaleKeys.opponent.tr(),
                     photoUrl: room.guestPhotoUrl ?? '',
                     score: room.guestScore,
                     isMe: !state.isHost,
@@ -91,7 +91,12 @@ class LiveBattleView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Question ${qIndex + 1} / ${room.questions.length}',
+                  LocaleKeys.questionProgress.tr(
+                    namedArgs: {
+                      'current': '${qIndex + 1}',
+                      'total': '${room.questions.length}',
+                    },
+                  ),
                   style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
@@ -240,7 +245,7 @@ class LiveBattleView extends StatelessWidget {
               state.hasOpponentAnsweredCurrent
                   ? LocaleKeys.opponentAnswered.tr()
                   : (state.hasAnsweredCurrent
-                      ? 'Waiting for opponent...'
+                      ? LocaleKeys.waitingForOpponent.tr()
                       : LocaleKeys.yourTurn.tr()),
               style: textTheme.labelMedium?.copyWith(
                 color: state.hasOpponentAnsweredCurrent
@@ -280,7 +285,7 @@ class ScoreBadge extends StatelessWidget {
             alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Text(
-            isMe ? '$name (You)' : name,
+            isMe ? '$name (${LocaleKeys.you.tr()})' : name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -290,7 +295,7 @@ class ScoreBadge extends StatelessWidget {
             ),
           ),
           Text(
-            '$score pts',
+            LocaleKeys.pointsShort.tr(namedArgs: {'score': '$score'}),
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w800,

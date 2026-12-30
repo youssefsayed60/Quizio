@@ -1,5 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import 'player_avatar.dart';
 
@@ -55,7 +57,9 @@ class PlayerVersusTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(99.r),
           ),
           child: Text(
-            'Lvl $level',
+            LocaleKeys.levelShort.tr(
+              namedArgs: {'level': '$level'},
+            ),
             style: TextStyle(
               fontSize: 10.sp,
               fontWeight: FontWeight.w700,

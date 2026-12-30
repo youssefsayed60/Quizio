@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../models/battle_models.dart';
 import '../repository/arena_repository.dart';
 import 'arena_event.dart';
@@ -151,7 +153,9 @@ class ArenaBloc extends Bloc<ArenaEvent, ArenaState> {
       await _repository.sendFriendRequest(event.target);
       emit(
         state.copyWith(
-          feedbackMessage: 'Friend request sent to ${event.target.displayName}',
+          feedbackMessage: LocaleKeys.friendRequestSentTo.tr(
+            namedArgs: {'name': event.target.displayName},
+          ),
           isErrorFeedback: false,
         ),
       );
@@ -173,8 +177,9 @@ class ArenaBloc extends Bloc<ArenaEvent, ArenaState> {
       await _repository.acceptFriendRequest(event.request);
       emit(
         state.copyWith(
-          feedbackMessage:
-              '${event.request.otherName} added to your friends!',
+          feedbackMessage: LocaleKeys.friendAdded.tr(
+            namedArgs: {'name': event.request.otherName},
+          ),
           isErrorFeedback: false,
         ),
       );
@@ -212,7 +217,7 @@ class ArenaBloc extends Bloc<ArenaEvent, ArenaState> {
       await _repository.removeFriend(event.friendUid);
       emit(
         state.copyWith(
-          feedbackMessage: 'Friend removed.',
+          feedbackMessage: LocaleKeys.friendRemoved.tr(),
           isErrorFeedback: false,
         ),
       );

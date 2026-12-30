@@ -1,6 +1,8 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../models/battle_models.dart';
@@ -42,7 +44,7 @@ class JoinFindButton extends StatelessWidget {
             Icon(Icons.search_rounded, size: 16.sp),
             SizedBox(width: 5.w),
             Text(
-              'Find',
+              LocaleKeys.find.tr(),
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w700,
@@ -68,7 +70,12 @@ class JoinRoomPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final playersLabel = room.hasGuest ? '2/2 Players' : '1/2 Players';
+    final playersLabel = LocaleKeys.playersInRoom.tr(
+      namedArgs: {
+        'current': room.hasGuest ? '2' : '1',
+        'total': '2',
+      },
+    );
     final isFull = room.hasGuest;
 
     return Container(
@@ -123,7 +130,12 @@ class JoinRoomPreviewCard extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Host: ${room.hostName} • Lvl ${room.hostLevel}',
+                      LocaleKeys.hostInfo.tr(
+                        namedArgs: {
+                          'name': room.hostName,
+                          'level': '${room.hostLevel}',
+                        },
+                      ),
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary,
                         fontSize: 11.sp,
@@ -136,7 +148,7 @@ class JoinRoomPreviewCard extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
               AppBadge(
-                label: room.difficulty.value.toUpperCase(),
+                label: room.difficulty.localizedLabel.toUpperCase(),
                 backgroundColor: AppColors.primary.withValues(alpha: 0.2),
                 textColor: AppColors.primaryLight,
                 borderColor: AppColors.primaryLight.withValues(alpha: 0.4),
@@ -150,12 +162,16 @@ class JoinRoomPreviewCard extends StatelessWidget {
             children: [
               _MetaPill(
                 icon: Icons.help_outline_rounded,
-                label: '${room.questionCount} Questions',
+                label: LocaleKeys.questionsCount.tr(
+                  namedArgs: {'count': '${room.questionCount}'},
+                ),
                 color: AppColors.secondaryLight,
               ),
               _MetaPill(
                 icon: Icons.timer_outlined,
-                label: '${room.questionTimeLimitSeconds}s each',
+                label: LocaleKeys.secondsEach.tr(
+                  namedArgs: {'seconds': '${room.questionTimeLimitSeconds}'},
+                ),
                 color: AppColors.tertiary,
               ),
               _MetaPill(
@@ -188,7 +204,7 @@ class JoinRoomPreviewCard extends StatelessWidget {
                   SizedBox(width: 6.w),
                   Expanded(
                     child: Text(
-                      'This room is full',
+                      LocaleKeys.roomIsFull.tr(),
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.error,
                         fontSize: 11.sp,
